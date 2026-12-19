@@ -44,6 +44,7 @@ public class HUD : MonoBehaviour
     void OnGUI()
     {
         GUI.depth = 10; Begin(); if (Event.current.type == EventType.Repaint) overUI = false; var S = Game.S; var g = Game.I; if (g == null || World.I == null) return;
+        if (Overlay.Any) { Overlay.Draw(); return; }
         if (Menu.Open) { Menu.Draw(); return; }
         if (Event.current.type == EventType.Repaint && flashT < .35f) { if (flashTex == null) flashTex = MakeFlash(); GUI.DrawTexture(new Rect(0, 0, W, H), flashTex, ScaleMode.StretchToFill, true, 0, new Color(1, 1, 1, flashA * (1 - flashT / .35f)), 0, 0); }
         if (Event.current.type == EventType.Repaint && hurtT < .56f) { if (hurtTex == null) hurtTex = MakeHurt(); GUI.DrawTexture(new Rect(0, 0, W, H), hurtTex, ScaleMode.StretchToFill, true, 0, new Color(1, 1, 1, .95f * (1 - hurtT / .56f)), 0, 0); }
@@ -122,8 +123,8 @@ public class HUD : MonoBehaviour
     // throw (G) and grappling hook (3) beside the hotbar, with a cooldown shade
     static void ToolButtons()
     {
-        if (Game.realm != "base") ToolButton(new Rect(W / 2 + 72, H - 8 - 60, 58, 60), "Throw", "G", Game.throwMax > 0 ? Game.throwCD / Game.throwMax : 0, () => Game.I.ThrowTool());
-        ToolButton(new Rect(W / 2 - 72 - 58, H - 8 - 60, 58, 60), "Hook", "3", Game.hookMax > 0 ? Game.hookCD / Game.hookMax : 0, () => Game.I.Grapple());
+        if (Game.realm != "base") ToolButton(new Rect(W / 2 + 72, H - 8 - 60, 58, 60), "Throw", Settings.KeyName("throw"), Game.throwMax > 0 ? Game.throwCD / Game.throwMax : 0, () => Game.I.ThrowTool());
+        ToolButton(new Rect(W / 2 - 72 - 58, H - 8 - 60, 58, 60), "Hook", Settings.KeyName("hook"), Game.hookMax > 0 ? Game.hookCD / Game.hookMax : 0, () => Game.I.Grapple());
     }
     static void ToolButton(Rect r, string name, string key, float cd, System.Action act)
     {
@@ -246,14 +247,14 @@ public class HUD : MonoBehaviour
         string o = "Upgrades (Tab)" + (can > 0 ? " · " + can + " affordable" : "");
         float w = TextW(o, 13) + 24; if (Btn(new Rect(W - 8 - w, 136, w, 26), o, bg, Color.white, 13, true, 6)) Menu.Toggle(true);
         string f = "Full screen"; w = TextW(f, 13) + 20; if (Btn(new Rect(W - 8 - w, 170, w, 26), f, bg, Color.white, 13, true, 6)) Screen.fullScreen = !Screen.fullScreen;
-        string m = AudioListener.volume > 0 ? "Sound on" : "Sound off"; w = TextW(m, 13) + 20; if (Btn(new Rect(W - 8 - w, 204, w, 26), m, bg, Color.white, 13, true, 6)) AudioListener.volume = AudioListener.volume > 0 ? 0 : 1;
-        string c = "Settings"; w = TextW(c, 13) + 20; if (Btn(new Rect(W - 8 - w, 238, w, 26), c, bg, Color.white, 13, true, 6)) Toast("Settings come with the settings batch", 2.5f);
+        string m = Synth.muted ? "Sound off" : "Sound on"; w = TextW(m, 13) + 20; if (Btn(new Rect(W - 8 - w, 204, w, 26), m, bg, Color.white, 13, true, 6)) Settings.ToggleMute();
+        string c = "Settings"; w = TextW(c, 13) + 20; if (Btn(new Rect(W - 8 - w, 238, w, 26), c, bg, Color.white, 13, true, 6)) Overlay.OpenSettings();
     }
 
     // ---------- hotbar
     static void Hotbar()
     {
-        string[] names = { "Axe", "Pickaxe" }, keys = { "1", "2" }, ic = { "axe", "pick" };
+        string[] names = { "Axe", "Pickaxe" }, keys = { Settings.KeyName("axe"), Settings.KeyName("pick") }, ic = { "axe", "pick" };
         float w = 58, h = 60, gap = 5, x0 = W / 2 - (names.Length * w + (names.Length - 1) * gap) / 2, y = H - 8 - h;
         for (int i = 0; i < names.Length; i++)
         {

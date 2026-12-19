@@ -1,0 +1,74 @@
+using UnityEngine;
+using static R;
+
+// The synthesized sounds and the generative music of index.html (sfx, bossMusic, musicTick).
+public static class Snd
+{
+    static int bus = Synth.UI;
+    static void T(float f, float dur, float vol, string type = "sine", float to = 0, float delay = 0) { if (Synth.I != null) Synth.I.Tone(f, dur, vol, Synth.Wave(type), to, delay, bus); }
+    static void H(float f, float dur, float vol, string type = "lowpass", float delay = 0, float q = 1) { if (Synth.I != null) Synth.I.Hiss(f, dur, vol, type, delay, q, bus); }
+    static void P(float f, float dur, float vol, float delay = 0) { if (Synth.I != null) Synth.I.Pad(f, dur, vol, delay); }
+
+    public static void Play(string name, float v = 1)
+    {
+        switch (name)
+        {
+            case "chop": { bus = Synth.FX; float k = rnd(.9f, 1.12f); H(1100 * k, .11f, .8f); T(170 * k, .14f, .6f, "triangle", 70); H(3200, .04f, .25f, "highpass"); break; }
+            case "pick": { bus = Synth.FX; float k = rnd(.95f, 1.06f); T(2100 * k, .16f, .12f, "square", 2050 * k); T(3150 * k, .22f, .12f); T(190, .09f, .4f, "triangle", 80); H(2500, .06f, .45f, "bandpass"); break; }
+            case "creak": bus = Synth.FX; T(190, 1.2f, .09f * v, "sawtooth", 55); for (int i = 0; i < 7; i++) H(1800, .05f, .3f * v, "bandpass", i * i * .022f, 6); break;
+            case "crash": bus = Synth.FX; H(420, 1, 1 * v); T(95, .6f, .7f * v, "sine", 35); H(2600, .7f, .18f * v, "highpass", .04f); break;
+            case "shatter": bus = Synth.FX; H(900, .45f, .9f * v, "bandpass", 0, .7f); T(120, .3f, .6f * v, "triangle", 45); for (int i = 0; i < 9; i++) H(rnd(1500, 4500), .05f, .35f * v, "bandpass", rnd(.02f, .4f), 5); break;
+            case "hookThrow": bus = Synth.FX; H(2600, .18f, .4f, "bandpass", 0, 2); T(420, .22f, .1f, "sawtooth", 1500); break;
+            case "hookHit": bus = Synth.FX; T(1900, .12f, .25f, "square", 1500); T(700, .12f, .3f, "triangle", 260); H(3200, .05f, .3f, "highpass"); break;
+            case "reel": bus = Synth.FX; T(260, .05f, .07f, "square", 190); H(2200, .03f, .1f, "bandpass", 0, 3); break;
+            case "collect": { bus = Synth.UI; float f = 520 * Mathf.Pow(2, Mathf.Min(v, 14) / 12); T(f, .09f, .22f, "sine", f * 1.5f); T(f * 2, .12f, .1f, "triangle", f * 2, .05f); break; }
+            case "sell": bus = Synth.UI; H(3000, .05f, .4f, "highpass"); T(1319, .5f, .22f, "triangle", 1319, .06f); T(1760, .7f, .22f, "triangle", 1760, .15f); for (int i = 0; i < Mathf.Min(14, 4 + v); i++) { float r = rnd(2200, 4200); T(r, .09f, .08f, "sine", rnd(2200, 4200), .2f + i * .055f); } break;
+            case "buy": bus = Synth.UI; { float[] fs = { 523, 659, 784, 1047 }; for (int i = 0; i < 4; i++) T(fs[i], .22f, .2f, "triangle", fs[i], i * .07f); } break;
+            case "power": bus = Synth.UI; T(300, .5f, .22f, "sawtooth", 1500); { float[] fs = { 784, 988, 1319 }; for (int i = 0; i < 3; i++) T(fs[i], .3f, .18f, "sine", fs[i], .12f + i * .09f); } break;
+            case "bonus": bus = Synth.UI; { float[] fs = { 660, 880, 1175 }; for (int i = 0; i < 3; i++) { float q = fs[i] * Mathf.Pow(2, Mathf.Min(v, 8) / 12); T(q, .16f, .16f, "triangle", q, i * .05f); } } break;
+            case "deny": bus = Synth.UI; T(150, .12f, .2f, "square", 110); break;
+            case "bird": { bus = Synth.AMB; float f = rnd(2400, 3800); for (int i = 0; i < 3; i++) T(f * rnd(.9f, 1.15f), .09f, .035f, "sine", f * rnd(.8f, 1.3f), i * .13f); break; }
+            case "step": Step(); break;
+        }
+    }
+    static void Step()
+    {
+        bus = Synth.AMB; int st = Settings.steps;
+        if (st == 1) { T(rnd(70, 90), .09f, .5f, "sine", 45); H(rnd(300, 450), .06f, .12f); return; }
+        if (st == 2) { T(rnd(260, 320), .05f, .18f, "triangle", 200); T(rnd(500, 600), .03f, .08f); return; }
+        if (st == 3) { H(rnd(900, 1300), .05f, .2f, "bandpass", 0, 2); H(rnd(1800, 2400), .04f, .1f, "bandpass", .04f, 2); return; }
+        int sea = World.I != null ? World.I.seaIdx : 1;
+        if (Game.realm == "mine") { H(2200, .05f, .16f, "bandpass", 0, 3); T(rnd(300, 420), .04f, .1f, "square"); }
+        else if (sea == 3) { H(rnd(3200, 4800), .07f, .16f, "bandpass", 0, 2); H(rnd(2000, 3000), .1f, .1f, "bandpass", .05f, 2); }
+        else if (sea == 2) { H(rnd(2800, 4200), .14f, .13f, "bandpass", 0, 1.2f); H(1500, .1f, .08f, "bandpass", .04f); }
+        else if (sea == 0) { H(rnd(350, 550), .09f, .15f, "lowpass"); H(rnd(1800, 2400), .04f, .05f, "bandpass"); }
+        else H(rnd(500, 900), .08f, .12f);
+    }
+
+    // ---------- music: slow pads that follow the realm, and a driving loop during boss fights
+    static float musicT = 1.2f, bossT, birdT = 4; static int chordI, bossBeat;
+    public static void Tick(float dt)
+    {
+        if ((birdT -= dt) <= 0) { birdT = rnd(3, 9); Play("bird"); }
+        if ((bossT -= dt) <= 0) { bossT = .26f; BossMusic(); }
+        if ((musicT -= dt) <= 0) { musicT = 7.5f; MusicTick(); }
+    }
+    static bool Quiet { get { return Synth.muted || Settings.music <= 0 || !Application.isFocused; } }
+    static void BossMusic()
+    {
+        var b = Game.bs; if (Quiet || b == null || b.dead) return; bus = Synth.MUSIC;
+        float root = b.rock ? 73.4f : 82.4f; int[] pat = { 0, 0, 3, 0, 5, 0, 3, 7 }; int i = bossBeat++ % 8; float f = root * Mathf.Pow(2, pat[i] / 12f);
+        T(f, .26f, .14f, "sawtooth", f * .97f); if (i % 2 == 0) T(62, .18f, .5f, "sine", 38); if (i % 4 == 2) H(1800, .12f, .3f, "bandpass", 0, 1.5f); H(6000, .04f, .08f, "highpass");
+        if (i == 0) { P(root, 3, .06f); P(root * 1.5f, 3, .04f); }
+        if (b.enraged) T(f * 2, .12f, .06f, "square");
+    }
+    static void MusicTick()
+    {
+        if (Quiet || (Game.bs != null && !Game.bs.dead)) return;
+        string r = Game.realm; int[] sc = r == "mine" ? new[] { 0, 3, 5, 7, 10 } : new[] { 0, 2, 4, 7, 9 }; float root = r == "mine" ? 110 : r == "wood" ? 146.8f : 130.8f;
+        int prog = new[] { 0, 3, 1, 4, 2 }[chordI++ % 5];
+        for (int k = 0; k < 3; k++) { int n = sc[(prog + k * 2) % 5] + (prog + k * 2 >= 5 ? 12 : 0); P(root * Mathf.Pow(2, n / 12f), 9, .05f, k * .35f); }
+        P(root / 2, 10, .06f);
+        if (Random.value < .7f) { int n = sc[Random.Range(0, 5)] + 12; P(root * 2 * Mathf.Pow(2, n / 12f), 3.5f, .03f, rnd(1, 5)); }
+    }
+}

@@ -8,7 +8,7 @@ public class Hands
 {
     public const int LAYER = 31;
     public Transform root, axe, handle, axeHead, pickHead; public Transform[] props = new Transform[3];
-    public Material head, glove; public Camera cam;
+    public Material head, glove, heroSkin; public Camera cam;
     public static Hands I;
 
     public Hands(World W, Camera main)
@@ -62,7 +62,7 @@ public class Hands
             {
                 var o = part(Geo.Cylinder(r1, r2, len, 24), m); o.localPosition = bas + dir * (from + len / 2); o.localRotation = Quaternion.FromToRotation(V(0, -1, 0), dir);
             };
-            seg(.043f, .047f, 0, .085f, glove); seg(.053f, .055f, .075f, .05f, stitch); seg(.049f, .058f, .12f, .08f, W.skin); seg(.07f, .072f, .19f, .045f, W.plaidRed); seg(.066f, .098f, .23f, .5f, W.plaidRed);
+            seg(.043f, .047f, 0, .085f, glove); seg(.053f, .055f, .075f, .05f, stitch); seg(.049f, .058f, .12f, .08f, heroSkin = M.Std(0xbd8462, rough: .65f)); seg(.07f, .072f, .19f, .045f, W.plaidRed); seg(.066f, .098f, .23f, .5f, W.plaidRed);
         }
         SetLayer(root);
     }
