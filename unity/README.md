@@ -1,6 +1,6 @@
 # Timber trail - Unity port (work in progress)
 
-Unity 6 LTS (6000.0), Built-in render pipeline, old Input Manager.
+Unity 6 (6000.7.1f1), Built-in render pipeline, old Input Manager.
 Open this folder in Unity Hub, open any scene (an empty one is fine) and press Play.
 The game builds its whole world from code at startup, exactly like the web version
 paints its textures and meshes, so there are no scene or asset files to set up.
