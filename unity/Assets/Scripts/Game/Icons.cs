@@ -23,7 +23,7 @@ public static class Icons
     // ---------- a tiny path language: M x y, L x y, Q cx cy x y, Z (absolute, 32 grid)
     static List<Vector2> P(string d)
     {
-        var tok = d.Replace(",", " ").Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
+        var tok = System.Text.RegularExpressions.Regex.Replace(d.Replace(",", " "), "([A-Za-z])", " $1 ").Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
         var l = new List<Vector2>(); int i = 0; char cmd = 'M';
         float N() { return float.Parse(tok[i++], CultureInfo.InvariantCulture) * K; }
         while (i < tok.Length)
