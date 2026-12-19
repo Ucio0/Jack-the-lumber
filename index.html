@@ -49,6 +49,8 @@ h1{font:700 24px Georgia,serif;margin:0 0 6px}
 #target{left:50%;top:calc(50% + 18px);transform:translateX(-50%);text-align:center;font-size:13px;white-space:nowrap}
 #target i{display:block;width:120px;height:7px;margin:3px auto;background:#0009;border-radius:4px;overflow:hidden}
 #target i b{display:block;height:100%;background:#ffd23f}
+#prompt[hidden]{display:none}
+#prompt{left:40px;right:40px;bottom:140px;text-align:center;font-size:20px;font-weight:700;color:#ffd23f;text-shadow:0 2px 6px #000}
 #toast{left:40px;right:40px;bottom:100px;text-align:center;font-size:18px;transition:opacity .4s}
 #packinfo{left:12px;bottom:74px;right:12px;font-size:14px;text-align:center}
 .hp{left:0;top:0;width:176px;padding:5px 8px 6px;background:#15100bd9;border:1px solid #ffe2a855;border-radius:8px;font-size:13px}
@@ -167,7 +169,7 @@ button b{color:var(--accent)}
 <div id="view"><div id="cine" hidden><div class="bar t"></div><div class="bar b"></div><div class="ttl"><small></small><b></b></div></div>
  <div class="hud" id="flash"></div><div class="hud" id="fx"></div>
  <div class="hud" id="hurt"></div><div class="hud" id="boss" hidden><b></b><i><s></s><u></u></i></div><div class="hud" id="php" hidden><b>HP</b><i><u></u></i></div><div class="hud" id="wallet"><span class="chip" id="wGold"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><defs><radialGradient id="gc" cx="35%" cy="30%"><stop offset="0" stop-color="#fff3a8"/><stop offset=".55" stop-color="#ffc928"/><stop offset="1" stop-color="#b8780a"/></radialGradient></defs><circle cx="12" cy="12" r="10.5" fill="url(#gc)" stroke="#7a4a05" stroke-width="1.5"/><circle cx="12" cy="12" r="7" fill="none" stroke="#b8780a" stroke-width="1.2"/><path d="M12 7.5v9M9.6 9.6c0-1.3 4.8-1.3 4.8 0 0 1.5-4.8 1.1-4.8 2.8 0 1.4 4.8 1.4 4.8 0" fill="none" stroke="#8a5606" stroke-width="1.3" stroke-linecap="round"/></svg><b id="vcoins">0</b></span><span class="chip" id="wBag"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M7 8a5 5 0 0 1 10 0v1H7z" fill="#7a4a24"/><rect x="4.5" y="8.5" width="15" height="12.5" rx="4" fill="#c27a3a" stroke="#4a2a10" stroke-width="1.4"/><rect x="8" y="13.5" width="8" height="5" rx="1.6" fill="#e9a65e" stroke="#4a2a10" stroke-width="1.1"/><path d="M12 13.5v2.6" stroke="#4a2a10" stroke-width="1.2"/></svg><b id="vbag">0/10</b></span><span class="chip" id="wPet"></span><span class="chip" id="wSea"><em>☀️</em><b>Summer</b></span></div><div class="hud" id="goal"></div><div id="realms"></div><div class="hud" id="buffs"></div><canvas class="hud" id="map" width="240" height="240" aria-label="Map"></canvas>
- <div class="hud" id="cross"></div><div class="hud" id="target"></div><div class="hud" id="toast" aria-live="polite">Loading the forest…</div>
+ <div class="hud" id="cross"></div><div class="hud" id="target"></div><div class="hud" id="prompt" hidden></div><div class="hud" id="toast" aria-live="polite">Loading the forest…</div>
  <div class="hud" id="packinfo"></div><div class="hud" id="stick" hidden><i></i></div>
  <button id="full">Full screen</button>
  <button id="open">Upgrades (Tab)</button>
@@ -912,7 +914,7 @@ function toggle(open=!menu){if(!$("class").hidden||!$("settings").hidden||!$("cr
 $("open").onclick=()=>toggle(true);$("close").onclick=()=>toggle(false);
 // input
 const keys={},look=(dx,dy,s)=>{me.yaw-=dx*s;me.pitch=clamp(me.pitch-dy*s,-1.2,1.2)};
-addEventListener("keydown",e=>{if(e.code==="Tab"){e.preventDefault();if(!e.repeat)toggle();return}if(menu){if(e.code==="Escape")toggle(false);return}keys[e.code]=true;const d=/^Digit([1-2])$/.exec(e.code);if(d&&!e.repeat)select(d[1]-1);if(e.code==="KeyG"&&!e.repeat)throwTool();if(e.code==="KeyF"&&!e.repeat)inspect();if(e.code==="Space"){e.preventDefault();if(!e.repeat)jump()}if(e.code==="Digit3"&&!e.repeat)grapple();if(e.code==="KeyE"&&!e.repeat)petIt();if(e.code==="KeyM"&&!e.repeat)mute();if(e.code.startsWith("Arrow"))e.preventDefault()});
+addEventListener("keydown",e=>{if(e.code==="Tab"){e.preventDefault();if(!e.repeat)toggle();return}if(menu){if(e.code==="Escape")toggle(false);return}keys[e.code]=true;const d=/^Digit([1-2])$/.exec(e.code);if(d&&!e.repeat)select(d[1]-1);if(e.code==="KeyG"&&!e.repeat)throwTool();if(e.code==="KeyF"&&!e.repeat)inspect();if(e.code==="Space"){e.preventDefault();if(!e.repeat)jump()}if(e.code==="Digit3"&&!e.repeat)grapple();if(e.code==="KeyE"&&!e.repeat)interact();if(e.code==="KeyM"&&!e.repeat)mute();if(e.code.startsWith("Arrow"))e.preventDefault()});
 addEventListener("keyup",e=>keys[e.code]=false);
 let stick=null,drag=null;
 addEventListener("blur",()=>{for(const k in keys)keys[k]=false;stick=drag=null;$("stick").hidden=true});
@@ -988,7 +990,7 @@ function update(dt){if(!Number.isFinite(me.x+me.z+me.vx+me.vz+me.yaw+me.pitch)){
   const d=Math.hypot(p.x-me.x,p.z-me.z);if(bag()<cap()&&d<reach){const m=Math.min(1,dt*(5+9/(d+.3)));p.x+=(me.x-p.x)*m;p.z+=(me.z-p.z)*m;p.y+=(.8-p.y)*m;
    if(Math.hypot(p.x-me.x,p.z-me.z)<.5){S.inv[g.item]++;S.extra+=ITEMS[g.item].v*((g.mult||1)-1);scene.remove(g.m);logs.splice(i,1);combo++;comboT=1.5;sfx.collect(combo);floater("+1 "+ITEMS[g.item].n,g.item==="gem"?"#7fe8ff":"#fff",vw()/2+rnd(-70,70),vh()*.66,17,-60,800)}}}
  if(pet&&petKind==="boar"&&bag()<cap())for(let i=logs.length-1;i>=0;i--){const g=logs[i],p=g.m.position,bd=Math.hypot(p.x-pet.x,p.z-pet.z);if(bd<2.8&&g.vy<=0&&Math.hypot(p.x-me.x,p.z-me.z)>=reach){const m=Math.min(1,dt*(5+9/(bd+.3)));p.x+=(pet.x-p.x)*m;p.z+=(pet.z-p.z)*m;p.y+=(.6-p.y)*m;if(Math.hypot(p.x-pet.x,p.z-pet.z)<.5&&bag()<cap()){S.inv[g.item]++;S.extra+=ITEMS[g.item].v*((g.mult||1)-1);scene.remove(g.m);logs.splice(i,1);sfx.collect(1);floater("🐗 +1 "+ITEMS[g.item].n,"#ffd9a0",vw()/2+rnd(-90,90),vh()*.6,16,-50,900)}}}
- if(bag()&&Math.hypot(me.x,me.z)<6){const c=pay(S.inv,S.extra),n=bag();stock(S.inv);S.extra=0;earn(c);toast("Sold "+n+(n===1?" item":" items"));sfx.sell(n);coins(c);flash(.6);floater("+"+c+" coins","#ffd23f",vw()/2,vh()*.55,44,-90,1600);deliver(S.inv,me);for(const k in S.inv)S.inv[k]=0;save()}
+ {const at=realm!=="base"&&bag()>0&&Math.hypot(me.x,me.z)<6&&!menu&&!cine;sellReady=at;const pe=$("prompt");pe.hidden=!at;if(at){const t="Sell all your resources for "+pay(S.inv,S.extra)+" gold, press E";if(pe.textContent!==t)pe.textContent=t}}
  cartT-=dt;if(S.up.cart&&bag()>=cap()&&cartT<=0&&Math.hypot(me.x,me.z)>=6){const r=.5+.125*S.up.cart,c=Math.round(pay(S.inv,S.extra)*r),n=bag();stock(S.inv);S.extra=0;earn(c);cartT=4;sfx.sell(n);floater("Cart sold "+n+" for "+c,"#9fe8ff",vw()/2,vh()*.5,26,-80,1500);deliver(S.inv,me);for(const k in S.inv)S.inv[k]=0}
  // power-ups
  orbT-=dt;if(orbT<=0&&orbs.length<3){orbT=rnd(10,18)/(1+S.up.luckorb*.2);const a=rnd(0,TAU),r=rnd(8,18),keysB=Object.keys(BUFFS),ox2=me.x+Math.cos(a)*r,oz2=me.z+Math.sin(a)*r;if(allowed(ox2,oz2))addOrb(keysB[Math.random()*keysB.length|0],ox2,oz2);else orbT=1}
@@ -1256,6 +1258,9 @@ function grapple(){if(menu||cine||me.stun>0||hook)return;if(hookCD>0){sfx.deny()
 function hookStep(dt){const h=hook;h.t+=dt;const tx=h.x,tz=h.z,ty=Math.max(0,Math.min(8,h.y-1.5)),dx=tx-me.x,dz=tz-me.z,dy=ty-me.y,dh=Math.hypot(dx,dz),len=Math.hypot(dh,dy);
  if(len<=h.stand+.6||h.t>1.4){hook=null;const l=dh||1;me.vx=dx/l*7;me.vz=dz/l*7;me.vy=h.y>1?3:0;if(h.boss)hookBoss=1.6;return}
  const sp=34,st=Math.min(1,sp*dt/len);me.vx=dx/(dh||1)*Math.min(sp,dh/dt);me.vz=dz/(dh||1)*Math.min(sp,dh/dt);if(dh<h.stand){me.vx=me.vz=0}me.y=Math.max(0,me.y+dy*st);me.vy=0;me.pitch+=0;me.fovK=Math.max(me.fovK,2)}
+let sellReady=false;
+function sellAll(){if(!sellReady||!bag())return false;const c=pay(S.inv,S.extra),n=bag();stock(S.inv);S.extra=0;earn(c);toast("Sold "+n+(n===1?" item":" items"));sfx.sell(n);coins(c);flash(.6);floater("+"+c+" coins","#ffd23f",vw()/2,vh()*.55,44,-90,1600);deliver(S.inv,me);for(const k in S.inv)S.inv[k]=0;save();return true}
+function interact(){if(!sellAll())petIt()}
 let throwCD=0,thrown=[];const metal=std({color:0xc9d0d6,metalness:.85,roughness:.3});
 function throwTool(){if(menu||cine||realm==="base")return;if(throwCD>0||me.equip<.5){if(throwCD>0)sfx.deny();return}
  const pick=tool===1,g=new T.Group(),inner=new T.Group();g.add(inner);cyl(.03,.035,.9,beam,0,0,0,inner,8);
@@ -1409,7 +1414,7 @@ $("clsW").onclick=()=>pick("lumberjack");$("clsM").onclick=()=>pick("miner");
 function realmTick(dt){portals.forEach(q=>{if(q.g.visible)q.disc.rotation.z+=dt*.8});if(travelCD>0)travelCD-=dt;else for(const q of portals)if(q.g.visible&&Math.hypot(me.x-q.x,me.z-q.z)<1.5){travel(q.to);break}}
 seaIdx=seasonNow();applySeason(true);applyHero();
 rebuild();paintGates();
-window.GAME={inspect,jump,grapple,petIt,get pet(){return pet},petTick,applyHero,showClass,SET:()=>SET,setSea:v=>{SET.season=v},addOrb,power,setMenu:v=>{menu=v;for(const k in keys)keys[k]=false},applyLocks,get cine(){return cine},throwTool,liveOf,get thrown(){return thrown},get boss(){return bs},spawnBoss,bossDie,hurt,flights,get queue(){return queue},travel,get realm(){return realm},paintGates,houses,beavers,moles,deliver,shown,me,trees,rocks,logs,power,addOrb,toggle,select,use,sfx,audio,get tool(){return tool}};
+window.GAME={interact,inspect,jump,grapple,petIt,get pet(){return pet},petTick,applyHero,showClass,SET:()=>SET,setSea:v=>{SET.season=v},addOrb,power,setMenu:v=>{menu=v;for(const k in keys)keys[k]=false},applyLocks,get cine(){return cine},throwTool,liveOf,get thrown(){return thrown},get boss(){return bs},spawnBoss,bossDie,hurt,flights,get queue(){return queue},travel,get realm(){return realm},paintGates,houses,beavers,moles,deliver,shown,me,trees,rocks,logs,power,addOrb,toggle,select,use,sfx,audio,get tool(){return tool}};
 travel(S.rl||"base",true);if(!S.ch)openCreator(true);else showClass();
 live=true;hud();{const back=S.t?away((Date.now()-S.t)/1000):0;toast(back?"Welcome back! Your workers earned "+back.c.toLocaleString("en-US")+" coins in "+Math.round(back.sec/60)+" min":"Sell at the depot in the middle of the realm. Your base turns sales into a village",back?8:6);if(back)hud()}
 {let hiddenAt=0;document.addEventListener("visibilitychange",()=>{if(document.hidden)hiddenAt=Date.now();else if(hiddenAt){const b=away((Date.now()-hiddenAt)/1000);hiddenAt=0;if(b){toast("Welcome back! Your workers earned "+b.c.toLocaleString("en-US")+" coins in "+Math.round(b.sec/60)+" min",8);sfx.sell(6);hud()}}})}
