@@ -10,7 +10,7 @@ public class Village
 {
     public static Village I;
     readonly World W;
-    public static readonly Vector2 SAW = new Vector2(-7.5f, -4.5f), KILN = new Vector2(7.5f, -4.5f), GEM = new Vector2(0, -9.5f), CARVE = new Vector2(-13, -9), CUT = new Vector2(13, -9);
+    public static readonly Vector2 SAW = new Vector2(-14, -23), KILN = new Vector2(14, -23), GEM = new Vector2(0, -31), CARVE = new Vector2(-30, -13), CUT = new Vector2(30, -13);
     public class Station { public string id, n; public float x, z, r; }
     public readonly List<Station> STATIONS = new List<Station>();
     public class House { public Transform g, door; public List<Transform> parts = new List<Transform>(); public Label zzz; public float x, z, ry, swing, doorRy; public int sleepers; public Vector2 step, inside; }
@@ -90,23 +90,31 @@ public class Village
             var cobble = Tex.Make(cp, new Vector2(1, 8));
             Action<float, float, Material, float> road = (w, x0, m, y) =>
             {
-                var g = Geo.Plane(w, 28, 1, 56).RotateX(-Mathf.PI / 2).Translate(0, 0, 13);
+                var g = Geo.Plane(w, 40, 1, 80).RotateX(-Mathf.PI / 2).Translate(0, 0, 18);
                 for (int i = 0; i < g.pos.Count; i++) { var p = g.pos[i]; p.x += StreetX(p.z) + x0; g.pos[i] = p; }
                 var o = Sc.Mesh(g, m, null, false); o.At(0, y, 0);
             };
             road(3.6f, 0, M.Std(map: cobble, normal: Tex.Normals(cp, cobble, 3), offset: -4), .025f);
             foreach (var s in new[] { -1, 1 }) road(.22f, s * 1.9f, M.Std(0x8a8478, offset: -5), .035f);
-            for (int z = 5; z < 26; z += 6) foreach (var s in new[] { -1, 1 }) { float x = StreetX(z) + s * 2.35f; Cyl(.05f, .07f, 2.3f, beam, x, 1.15f, z); Box(.24f, .3f, .24f, glow, x, 2.42f, z); Cyl(.02f, .22f, .14f, black, x, 2.66f, z); }
-            for (int z = 2; z <= 20; z += 6) foreach (var s in new[] { -1, 1 }) foreach (var off in new[] { -1.9f, 1.9f })
+            for (int z = 6; z < 36; z += 9) foreach (var s in new[] { -1, 1 }) { float x = StreetX(z) + s * 2.35f; Cyl(.05f, .07f, 2.3f, beam, x, 1.15f, z); Box(.24f, .3f, .24f, glow, x, 2.42f, z); Cyl(.02f, .22f, .14f, black, x, 2.66f, z); }
+            for (int z = 3; z <= 30; z += 9) foreach (var s in new[] { -1, 1 }) foreach (var off in new[] { -1.9f, 1.9f })
                     {
                         float x = StreetX(z) + s * 3.1f, zz = z + off; Box(.5f, .22f, 1.2f, beam, x, .11f, zz);
                         for (int k = 0; k < 6; k++) Sc.Ball(.07f, M.Std(new[] { 0xd8452f, 0xf2c230, 0xf4efe2, 0x9a78e8 }[k % 4], rough: .6f), x + rnd(-.14f, .14f), .3f + rnd(0, .06f), zz + rnd(-.5f, .5f));
                     }
         }
+        {
+            var pathM = M.Std(0x8a8478, Tex.stone, offset: -5);
+            foreach (var d in new[] { SAW, KILN, GEM, CARVE, CUT })
+            {
+                var from = new Vector2(0, -5); var to = new Vector2(d.x, d.y + 3.2f); var dir = to - from; float len = dir.magnitude;
+                var pth = Box(1.7f, .03f, len, pathM, (from.x + to.x) / 2, .03f, (from.y + to.y) / 2); pth.RotY(Mathf.Atan2(dir.x, dir.y));
+            }
+        }
         var shutterM = M.Std(0x3f6b52, Tex.plank, rough: .7f); var flowerCols = new[] { 0xd8452f, 0xf2c230, 0xf4efe2, 0xff8aa8 };
         for (int hi = 0; hi < 8; hi++)
         {
-            int side = hi % 2 == 1 ? 1 : -1; float z = 2 + (hi / 2) * 6, px = StreetX(z) + side * 6.5f, pz = z, ry = -side * Mathf.PI / 2;
+            int side = hi % 2 == 1 ? 1 : -1; float z = 3 + (hi / 2) * 9, px = StreetX(z) + side * 8.5f, pz = z, ry = -side * Mathf.PI / 2;
             var g = Sc.Group(px, 0, pz); g.RotY(ry); g.Sc1(1.55f);
             var h = new House { g = g, x = px, z = pz, ry = ry };
             Func<Transform[], Transform> add = (o) => { var q = Sc.Group(0, 0, 0, g); foreach (var x in o) x.SetParent(q, false); h.parts.Add(q); return q; };

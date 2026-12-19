@@ -39,8 +39,7 @@ public static partial class Data
         {"coffee",new Buff{n="Coffee rush",c=0xff7a3c,t=15,i="coffee",d="Swing twice as fast"}},
         {"axe",new Buff{n="Golden tools",c=0xffd23f,t=12,i="tools",d="Damage x6"}},
         {"magnet",new Buff{n="Loot magnet",c=0x4aa8ff,t=20,i="magnet",d="Loot flies to you"}},
-        {"double",new Buff{n="Double pay",c=0x66e055,t=25,i="moneybag",d="Sales pay x2"}},
-        {"storm",new Buff{n="Thunder strike",c=0xc87bff,t=12,i="bolt",d="Hits chain to 3 more"}}};
+        {"double",new Buff{n="Double pay",c=0x66e055,t=25,i="moneybag",d="Sales pay x2"}}};
     public static readonly string[] COSK = { "tool", "glove", "roof", "lamp" };
     public static readonly Dictionary<string, (string n, CosItem[] items)> COS = new Dictionary<string, (string, CosItem[])> {
         {"tool",("Tool finish",new[]{new CosItem{id="steel",n="Steel",cost=0,col=0xaab2b8},new CosItem{id="bronze",n="Bronze +5% dmg",cost=2500,col=0xc58a4a},new CosItem{id="gilded",n="Gilded +5% dmg +5% speed",cost=9000,col=0xe2bd4a},new CosItem{id="ruby",n="Ruby +10% dmg +5% speed",cost=25000,col=0xd8343c},new CosItem{id="frost",n="Frostsilver +10% dmg +10% speed",cost=60000,col=0x8fd8ff}})},

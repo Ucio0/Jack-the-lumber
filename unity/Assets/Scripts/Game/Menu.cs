@@ -516,7 +516,8 @@ public static class Menu
         if (e.type == EventType.ScrollWheel) { stScroll = Mathf.Clamp(stScroll + e.delta.y * 22, 0, Mathf.Max(0, h + 20 - H)); e.Use(); }
         float y = h + 20 < H ? (H - h) / 2 : 10 - stScroll;
         var card = new Rect(x, y, w, h); Panel(card, Hex("#1a140d"), Hex("#ffffff20"), 14);
-        float yy = y + 18; Text(new Rect(x + 18, yy, inner, 30), title, 22, cream, true, TextAnchor.UpperLeft, false, true); yy += 32;
+        float yy = y + 18; Icon(new Rect(x + 18, yy, 30, 30), station == "saw" ? "saw" : station == "kiln" ? "bricks" : station == "cut" ? "cutter" : station == "carve" ? "chisel" : "ring");
+        Text(new Rect(x + 56, yy, inner - 38, 30), title, 22, cream, true, TextAnchor.UpperLeft, false, true); yy += 32;
         if (intro != null) { float ih = TextH(intro, 12, inner); Text(new Rect(x + 18, yy, inner, ih), intro, 12, mute2, false, TextAnchor.UpperLeft, true); yy += ih + 4; }
         foreach (var r in rows)
         {
@@ -524,10 +525,11 @@ public static class Menu
             if (r.plain != null) Text(new Rect(x + 18, yy + 8, inner, rh - 16), r.plain, 15, cream, false, TextAnchor.UpperLeft, true);
             else
             {
-                float bw = TextW(r.label, 15) + 22, tw = inner - bw - 10, th = TextH(r.t, 15, tw, true);
-                Text(new Rect(x + 18, yy + 8, tw, th), r.t, 15, cream, true, TextAnchor.UpperLeft, true);
+                float bw = TextW(r.label, 15) + 22, tw = inner - bw - 10 - 28, th = TextH(r.t, 15, tw, true);
+                Icon(new Rect(x + 18, yy + 8, 22, 22), RowIcon(r.t));
+                Text(new Rect(x + 46, yy + 8, tw, th), r.t, 15, cream, true, TextAnchor.UpperLeft, true);
                 string sm = (r.d ?? "") + (r.cost != null ? (string.IsNullOrEmpty(r.d) ? "" : " · ") + "Costs " + Rules.Cs(r.cost) : "");
-                if (sm != "") Text(new Rect(x + 18, yy + 8 + th + 4, tw, rh), sm, 12, mute2, false, TextAnchor.UpperLeft, true);
+                if (sm != "") Text(new Rect(x + 46, yy + 8 + th + 4, tw, rh), sm, 12, mute2, false, TextAnchor.UpperLeft, true);
                 bool ok = r.cost == null || Rules.Can(r.cost);
                 if (Btn(new Rect(x + 18 + inner - bw, yy + 8, bw, 32), r.label, Hex("#2a2016"), cream, 15, ok, 8, Hex("#ffffff30")))
                 { if (r.cost != null) Rules.Pays(r.cost); r.fn(); Game.I.Sfx("buy"); Done(); }
@@ -561,10 +563,16 @@ public static class Menu
         yy += 12;
         if (Btn(new Rect(x + 18, yy, inner, 40), "Close (Esc)", accent, Hex("#1a1008"), 15, true, 8, null, true)) CloseStation();
     }
+    static string RowIcon(string t)
+    {
+        if (t.StartsWith("Refine planks")) return "wood"; if (t.StartsWith("Refine bricks")) return "bricks"; if (t.StartsWith("Build house")) return "home"; if (t.StartsWith("Upgrade")) return "up";
+        if (t.StartsWith("Cut an emerald") || t.Contains("emerald")) return "emerald"; if (t.StartsWith("Cut a diamond") || t.Contains("diamond")) return "diamond";
+        return "chisel";
+    }
     static float RowH(string t, string d, (string k, int n)[] cost, string plain, float inner)
     {
         if (plain != null) return 16 + TextH(plain, 15, inner);
-        float bw = 90, tw = inner - bw - 10; string sm = (d ?? "") + (cost != null ? (string.IsNullOrEmpty(d) ? "" : " · ") + "Costs " + Rules.Cs(cost) : "");
+        float bw = 90, tw = inner - bw - 10 - 28; string sm = (d ?? "") + (cost != null ? (string.IsNullOrEmpty(d) ? "" : " · ") + "Costs " + Rules.Cs(cost) : "");
         return 16 + Mathf.Max(32, TextH(t, 15, tw, true) + (sm != "" ? 4 + TextH(sm, 12, tw) : 0));
     }
 }

@@ -201,11 +201,6 @@ public partial class Game : MonoBehaviour
         var g = miss[Random.Range(0, miss.Count)]; S.gear[set + "_" + g.sl] = 1; S.geq[set + "_" + g.sl] = 1;
         HUD.Toast("Found: " + g.n + "!" + (Rules.SetOn(set) ? " Set complete: +10% damage to " + GEAR[set].t : ""), 6); HUD.Floater(g.n, Painter.Hex("#9fe0ff"), HUD.vw / 2, HUD.vh * .45f, 30, -40, 3000); Sfx("power"); HUD.Flash(.6f); S.Save();
     }
-    void Chain(Node from, List<Node> list)
-    {
-        int n = 0;
-        foreach (var t in list) if (n < 3 && t != from && t.d == from.d && t.state == "up" && hypot(t.x - from.x, t.z - from.z) < 11) { if (t.rock) Shatter(t, true); else Fell(t, true); n++; }
-    }
     void Land(Node t)
     {
         var dr = t.dir; float n = Near(t); Sfx("crash", n);
@@ -361,7 +356,7 @@ public partial class Game : MonoBehaviour
     void OrbTick(float dt)
     {
         orbT -= dt;
-        if (orbT <= 0 && orbs.Count < 3)
+        if (orbT <= 0 && orbs.Count < 3 && realm != "base")
         {
             orbT = rnd(10, 18) / (1 + S.up["luckorb"] * .2f); float a = rnd(0, TAU), r = rnd(8, 18); var keys = new List<string>(BUFFS.Keys); float ox = me.x + Mathf.Cos(a) * r, oz = me.z + Mathf.Sin(a) * r;
             if (Allowed(ox, oz)) AddOrb(keys[Random.Range(0, keys.Count)], ox, oz); else orbT = 1;
@@ -395,7 +390,7 @@ public partial class Game : MonoBehaviour
         float f = (free && (Settings.Held("fwd") || Key(KeyCode.UpArrow)) ? 1 : 0) - (free && (Settings.Held("back") || Key(KeyCode.DownArrow)) ? 1 : 0);
         float s = (free && Settings.Held("right") ? 1 : 0) - (free && Settings.Held("left") ? 1 : 0);
         if (me.stun > 0) { me.stun -= dt; f = s = 0; }
-        if (me.insp > 0 && (me.swing > 0 || hook != null)) me.insp = 0;
+        if (me.insp > 0) { me.insp -= dt; if (me.swing > 0 || hook != null) me.insp = 0; }
         float l = Mathf.Max(1, hypot(f, s)), sp = (4.6f + S.up["boots"] * .45f) * (1 + S.pk["feet"] * .05f) * (1 + Rules.Ab("walk") + Rules.GearWalk() + Rules.BonusWalk()) * (me.rootT > 0 ? .35f : 1) * (Rules.Buff("coffee") ? 1.6f : 1) * (Key(KeyCode.LeftShift) || Key(KeyCode.RightShift) ? 1.45f : 1);
         float sin = Mathf.Sin(me.yaw), cos = Mathf.Cos(me.yaw), k = ease(f != 0 || s != 0 ? 8 : 11, dt);
         me.vx += ((-sin * f + cos * s) / l * sp - me.vx) * k; me.vz += ((-cos * f - sin * s) / l * sp - me.vz) * k;
@@ -483,7 +478,7 @@ public partial class Game : MonoBehaviour
                 else
                 {
                     Strike(t, lucky);
-                    if (t.hp <= 0) { if (t.rock) Shatter(t, true); else Fell(t, true); if (Rules.Buff("storm")) Chain(t, t.rock ? wld.rocks : wld.trees); }
+                    if (t.hp <= 0) { if (t.rock) Shatter(t, true); else Fell(t, true); }
                 }
             }
         }
