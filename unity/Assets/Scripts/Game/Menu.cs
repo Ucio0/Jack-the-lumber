@@ -215,11 +215,101 @@ public static class Menu
     // ---------- crew (hiring arrives with the crew batch)
     static void Crew()
     {
-        Note((Base ? "" : "Visit your Base to hire, assign and train. ") + "Beds 0/" + Rules.Beds() + " · Crew 0/" + WMAX, 14);
+        int n = S.wk.Count, beds = Rules.Beds(); long k = Rules.HireCost(); bool full = n >= WMAX;
+        Note((Base ? "" : "Visit your Base to hire, assign and train. ") + "Beds " + Mathf.Min(n, beds) + "/" + beds + (n > beds ? " · build more houses so everyone can sleep" : "") + " · Crew " + n + "/" + WMAX, 14);
         sy += 14;
-        var cards = new[] { new Card { icon = "axe", nm = "Hire a lumberjack", ds = "Fells trees in the Forest · next hire costs more each time", cost = "Next batch", no = true, disabled = true }, new Card { icon = "pick", nm = "Hire a miner", ds = "Breaks rocks in the Mine · next hire costs more each time", cost = "Next batch", no = true, disabled = true } };
-        Grid(2, 270, (i, w) => CardH(cards[i], w), (i, r) => DrawCard(cards[i], r));
-        Note("Workers, beds, training and assignments are ported in the crew batch.");
+        var hire = new[] { ("lumberjack", "axe", "Hire a lumberjack", "Fells trees in the Forest"), ("miner", "pick", "Hire a miner", "Breaks rocks in the Mine") };
+        Card Hc(int i) { var h = hire[i]; return new Card { icon = h.Item2, nm = h.Item3, ds = h.Item4 + " · next hire costs more each time", cost = full ? "Crew full" : N(k) + " coins", maxed = full, disabled = !Base || full || S.coins < k }; }
+        Grid(2, 270, (i, w) => CardH(Hc(i), w), (i, r) => { if (DrawCard(Hc(i), r)) Game.I.Hire(hire[i].Item1); });
+        // send a whole class to one district
+        sy += 8; float bx = x0;
+        foreach (var (c, rl, lab) in new[] { ("lumberjack", "wood", "Send all lumberjacks"), ("miner", "mine", "Send all miners") })
+        {
+            int mx = Mathf.Min(NR - 1, S.lv[rl]); if (!bulkSel.ContainsKey(c)) bulkSel[c] = 0; bulkSel[c] = Mathf.Clamp(bulkSel[c], 0, mx);
+            string dn = (bulkSel[c] + 1) + ". " + DIST[(rl == "mine" ? NR : 0) + bulkSel[c]].n; float sw = Mathf.Max(150, TextW(dn, 14, true) + 56), bw = TextW(lab, 14, true) + 26;
+            if (bx + sw + bw + 6 > x0 + cw) { bx = x0; sy += 40; }
+            int v = Stepper(new Rect(bx, sy, sw, 32), dn, bulkSel[c], mx, true); bulkSel[c] = v; bx += sw + 6;
+            if (Btn(new Rect(bx, sy, bw, 32), lab, Hex("#ffffff10"), cream, 14, Base, 10, Hex("#ffffff14"), true))
+            {
+                var l = S.wk.FindAll(w => w.c == c); foreach (var w in l) w.d = v;
+                HUD.Toast(l.Count + " " + (c == "miner" ? "miners" : "lumberjacks") + " sent to " + DIST[(c == "miner" ? NR : 0) + v].n, 3); Game.I.Sfx("step"); S.Save();
+            }
+            bx += bw + 12;
+        }
+        sy += 32;
+        foreach (var w in S.wk.ToArray()) WorkerCard(w);
+    }
+    static readonly Dictionary<string, int> bulkSel = new Dictionary<string, int>();
+    // a select box stand-in: arrows step through the choices
+    static int Stepper(Rect r, string label, int v, int max, bool enabled)
+    {
+        Box(r, Hex("#00000088"), 8); Border(r, Hex("#ffffff22"), 1, 8);
+        Text(new Rect(r.x + 26, r.y, r.width - 52, r.height), label, 14, enabled ? cream : A(cream, .5f), true, TextAnchor.MiddleCenter);
+        var l = new Rect(r.x, r.y, 26, r.height); var rr = new Rect(r.xMax - 26, r.y, 26, r.height);
+        Text(l, "◀", 12, enabled && v > 0 ? goldT : A(mute, .5f), true, TextAnchor.MiddleCenter); Text(rr, "▶", 12, enabled && v < max ? goldT : A(mute, .5f), true, TextAnchor.MiddleCenter);
+        if (Click(l, enabled && v > 0)) { v--; Game.I.Sfx("step"); }
+        if (Click(rr, enabled && v < max)) { v++; Game.I.Sfx("step"); }
+        return v;
+    }
+    static void WorkerCard(Worker w)
+    {
+        sy += 12; string rl = Rules.Wrl(w); int mx = Mathf.Min(NR - 1, S.lv[rl]), ri = Mathf.Min(w.d, mx), off = rl == "mine" ? NR : 0;
+        int pl = Rules.ProfLv(w, ri); float px = w.Px(ri), lo = pl * pl * 3, hi = (pl + 1) * (pl + 1) * 3;
+        string trait = "Trait: " + Rules.TRAITS[w.tr][0] + " · " + Rules.TRAITS[w.tr][1] + " · " + (w.c == "miner" ? "digs" : "chops") + " " + (1 + .14f * (w.str - 1)).ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) + "× speed";
+        float inner = cw - 28; int barCols = inner >= 368 ? 2 : 1; float trH = TextH(trait, 12, inner);
+        float h = 12 + 32 + 8 + 16 + 8 + (barCols == 2 ? 16 : 40) + 8 + 32 + 8 + 46 + 8 + trH + 12; var r = new Rect(x0, sy, cw, h);
+        if (Vis(r))
+        {
+            Grad(r, Hex("#ffffff0c"), Hex("#ffffff05"), 14); Border(r, Hex("#ffffff14"), 1, 14);
+            float y = r.y + 12, x = r.x + 14;
+            Icon(new Rect(x, y + 6, 20, 20), w.c == "miner" ? "pick" : "axe");
+            w.n = NameField(new Rect(x + 28, y, 130, 32), w.n);
+            float cx = x + 28 + 138;
+            foreach (var (t, lvChip) in new[] { (w.c == "miner" ? "Miner" : "Lumberjack", false), (Mathf.RoundToInt(w.tot) + " jobs done", true) })
+            { float tw = TextW(t, 11, true) + 16; var cr = new Rect(cx, y + 6, tw, 20); Box(cr, Hex("#ffffff14"), 10); Text(cr, t, 11, goldT, true, TextAnchor.MiddleCenter); cx += tw + 8; }
+            y += 40; Text(new Rect(x, y, inner, 16), string.IsNullOrEmpty(w.st) ? "Ready to work" : w.st, 12, mute2); y += 24;
+            float bw = barCols == 2 ? (inner - 8) / 2 : inner;
+            for (int i = 0; i < 2; i++)
+            {
+                var br = new Rect(x + (barCols == 2 ? i * (bw + 8) : 0), y + (barCols == 2 ? 0 : i * 24), bw, 16); Box(br, Hex("#00000099"), 8);
+                float f = i == 0 ? Mathf.Clamp01(w.en / 100) : pl >= 10 ? 1 : Mathf.Clamp01((px - lo) / (hi - lo));
+                if (f > 0) Grad(new Rect(br.x, br.y, br.width * f, br.height), Hex(i == 0 ? "#a6f06a" : "#f2c25c"), Hex(i == 0 ? "#3f9e2c" : "#b8741a"), 8);
+                string t = i == 0 ? "Energy " + Mathf.RoundToInt(w.en) + "%" : "Proficiency " + pl + (pl >= 10 ? " (max)" : "") + " · " + DIST[off + ri].n;
+                Text(new Rect(br.x, br.y + 1, br.width, br.height), t, 10, Color.black, true, TextAnchor.MiddleCenter); Text(br, t, 10, Color.white, true, TextAnchor.MiddleCenter);
+            }
+            y += (barCols == 2 ? 16 : 40) + 8;
+            int nd = Stepper(new Rect(x, y, inner, 32), "District " + (ri + 1) + " · " + DIST[off + ri].n, ri, mx, Base);
+            if (nd != ri) { w.d = nd; S.Save(); }
+            y += 40; float sw = (inner - 12) / 3;
+            int si = 0;
+            foreach (var (sk, lab) in new[] { ("str", "Strength"), ("spd", "Speed"), ("end", "Stamina") })
+            {
+                int l = sk == "str" ? w.str : sk == "spd" ? w.spd : w.end; long c = Rules.StatCost(l); bool en = Base && l < SMAX && S.coins >= c;
+                var sr = new Rect(x + si * (sw + 6), y, sw, 46); bool hov = en && Hover(sr);
+                Box(sr, A(Hex("#ffffff0d"), en ? 1 : .5f), 10); Border(sr, hov ? Hex("#eca352aa") : A(Hex("#ffffff1c"), en ? 1 : .5f), 1, 10);
+                Text(new Rect(sr.x, sr.y + 6, sr.width, 18), lab + " " + l + (l >= SMAX ? " (max)" : ""), 13, A(accent, en ? 1 : .5f), true, TextAnchor.MiddleCenter);
+                Text(new Rect(sr.x, sr.y + 24, sr.width, 16), l >= SMAX ? "Maxed" : N(c) + " coins", 12, A(cream, en ? 1 : .5f), false, TextAnchor.MiddleCenter);
+                if (Click(sr))
+                {
+                    if (!Base) { HUD.Toast("Visit your Base to train workers.", 3); Game.I.Sfx("deny"); }
+                    else if (l >= SMAX || S.coins < c) Game.I.Sfx("deny");
+                    else { S.coins -= c; if (sk == "str") w.str++; else if (sk == "spd") w.spd++; else w.end++; Game.I.Sfx("buy"); S.Save(); }
+                }
+                si++;
+            }
+            y += 54; Text(new Rect(x, y, inner, trH), trait, 12, mute, false, TextAnchor.UpperLeft, true);
+        }
+        sy += h;
+    }
+    static GUIStyle nameSt;
+    static string NameField(Rect r, string v)
+    {
+        Box(r, Hex("#00000088"), 8); Border(r, Hex("#ffffff22"), 1, 8);
+        if (nameSt == null) { nameSt = new GUIStyle(St(14, true)) { alignment = TextAnchor.MiddleLeft, clipping = TextClipping.Clip }; nameSt.normal.textColor = nameSt.focused.textColor = nameSt.hover.textColor = cream; }
+        nameSt.fontSize = Mathf.RoundToInt(14 * UI.s);
+        var m = GUI.matrix; var p = m.MultiplyPoint3x4(new Vector3(r.x + 8, r.y, 0)); GUI.matrix = Matrix4x4.identity;
+        var nv = GUI.TextField(new Rect(p.x, p.y, (r.width - 16) * UI.s, r.height * UI.s), v ?? "", 14, nameSt); GUI.matrix = m;
+        return nv;
     }
 
     // ---------- gear and forge
@@ -449,10 +539,17 @@ public static class Menu
             foreach (var p in S.acc.ToArray())
             {
                 Box(new Rect(x + 18, yy, inner, 1), Hex("#ffffff18"));
-                string who = p.on == "me" ? "worn by you" : p.on != null ? "worn by a helper" : "unworn";
+                var holder = p.on != null && p.on != "me" ? S.wk.Find(w => w.Id == p.on) : null;
+                string who = p.on == "me" ? "worn by you" : p.on != null ? "worn by " + (holder != null ? holder.n : "a helper") : "unworn";
                 Icon(new Rect(x + 18, yy + 15, 18, 18), p.s == "emerald" ? "emerald" : "diamond");
-                Text(new Rect(x + 42, yy + 8, inner - 150, 32), p.s + " " + p.t + " · " + who, 15, cream, true, TextAnchor.MiddleLeft);
-                string bt = p.on == "me" ? "Take off" : "Wear"; float bw = TextW(bt, 15) + 22;
+                string bt = p.on == "me" ? "Take off" : "Wear"; float bw = TextW(bt, 15) + 22, gw = S.wk.Count > 0 ? TextW("Give to…", 15) + 22 : 0;
+                Text(new Rect(x + 42, yy + 8, inner - 34 - bw - gw - 12, 32), p.s + " " + p.t + " · " + who, 15, cream, true, TextAnchor.MiddleLeft);
+                // the web game's "Give to…" list: each press hands it to the next helper
+                if (gw > 0 && Btn(new Rect(x + 18 + inner - bw - gw - 6, yy + 9, gw, 32), "Give to…", Hex("#2a2016"), cream, 15, true, 8, Hex("#ffffff30")))
+                {
+                    int cur = holder != null ? S.wk.IndexOf(holder) : -1; var nw = S.wk[(cur + 1) % S.wk.Count];
+                    foreach (var q in S.acc) if (q.on == nw.Id) q.on = null; p.on = nw.Id; Game.I.Sfx("buy"); S.Save();
+                }
                 if (Btn(new Rect(x + 18 + inner - bw, yy + 9, bw, 32), bt, Hex("#2a2016"), cream, 15, true, 8, Hex("#ffffff30")))
                 {
                     if (p.on == "me") p.on = null;

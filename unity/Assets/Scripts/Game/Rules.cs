@@ -130,7 +130,35 @@ public static class Rules
     public static float Boost() { return (1 + S.pk["gold"] * .15f) * (1 + AchN() * .02f) * (1 + Ab("sell")); }
     public static int Pending() { return (int)Math.Floor(Math.Sqrt(S.run / 100.0)); }
     public static int Cl() { return S.lv["wood"] + S.lv["mine"]; }
-    public static int Staff() { return 0; } // crew arrives with the crew batch
+    public static int Staff() { return S.wk.Count; }
+
+    // ---------- crew
+    public static readonly string[] NAMES_ = { "Alder", "Bram", "Cora", "Dov", "Elm", "Fenn", "Gus", "Hale", "Ivo", "Juno", "Kit", "Lark", "Mabel", "Nell", "Orrin", "Pip", "Quill", "Rue", "Sorrel", "Tamsin", "Ulf", "Vera", "Wren", "Yarrow", "Ziva", "Birch", "Clay", "Dunn", "Edda", "Flint", "Gwen", "Hob", "Ines", "Jory", "Knut", "Lena", "Moss", "Nico", "Opal", "Pike" };
+    public static readonly string[][] TRAITS = { new[] { "Early riser", "Recovers energy 50% faster" }, new[] { "Iron lungs", "Works 30% longer between rests" }, new[] { "Quick learner", "Gains proficiency 50% faster" }, new[] { "Sprinter", "Walks 20% faster" } };
+    public static long HireCost() { return 100L * Data.FIB[Mathf.Min(S.wk.Count + 4, Data.FIB.Length - 1)]; }
+    public static long StatCost(int l) { return 30L * Data.FIB[Mathf.Min(l + 4, Data.FIB.Length - 1)]; }
+    public static Worker MkW(string c, int ri = 0)
+    {
+        int Sm() { return 1 + UnityEngine.Random.Range(0, 3); }
+        var taken = new HashSet<string>(); foreach (var w in S.wk) taken.Add(w.n);
+        var pool = new List<string>(); foreach (var n in NAMES_) if (!taken.Contains(n)) pool.Add(n);
+        return new Worker { id = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() + UnityEngine.Random.Range(0, 1000000), n = pool.Count > 0 ? pool[UnityEngine.Random.Range(0, pool.Count)] : "Worker " + (S.wk.Count + 1), c = c, d = ri, str = Sm(), spd = Sm(), end = Sm(), tr = UnityEngine.Random.Range(0, 4) };
+    }
+    public static string Wrl(Worker w) { return w.c == "miner" ? "mine" : "wood"; }
+    public static int ProfLv(Worker w, int ri) { return Mathf.Min(10, Mathf.FloorToInt(Mathf.Sqrt(w.Px(ri) / 3))); }
+    public static float DutyOf(Worker w, float bf) { float mw = (50 + w.end * 8) * (w.tr == 1 ? 1.3f : 1), rt = (bf * 14 + (1 - bf) * 45) / (w.tr == 0 ? 1.5f : 1); return mw / (mw + rt); }
+    public static float WkRate(Worker w, int ri, float bf)
+    {
+        return .16f * (1 + ri * .5f) * (1 + .14f * (w.str - 1)) * (1 + .07f * ProfLv(w, ri)) * DutyOf(w, bf) * Boost() * (1 + S.up["train"] * .2f + S.pk["meals"] * .08f) * (1 + S.pk["dream"] * .25f) * (1 + Ab("crew")) * (S.pet == "cat" ? 1.05f : 1);
+    }
+    public static float BonusHelp(Worker w) { float a = ArtB("help") + S.hc * .04f; foreach (var p in S.acc) if (p.on == w.Id) a += AccV(p); return a; }
+    // what the crew earned while the game was closed (at most two hours)
+    public static (long c, float sec) Away(float sec)
+    {
+        if (S.wk.Count == 0 || sec < 60) return (0, 0); sec = Mathf.Min(sec, 7200); float bf = Mathf.Min(1, Beds() / (float)S.wk.Count); double c = 0;
+        foreach (var w in S.wk) { int ri = Mathf.Min(w.d, S.lv[Wrl(w)]); c += WkRate(w, ri, bf) * sec * .9f; w.AddPx(ri, sec * .02f); }
+        long r = (long)Math.Round(c); Game.Earn(r); return (r, sec);
+    }
     public static int Beds() { int h = Mathf.Min(Data.HOUSEMAX, S.houses); return h > 0 ? (2 + S.hc / 2) * h + S.pk["beds"] : 0; }
     public static int Pseq(int n) { return n < Data.PSEQ.Length ? Data.PSEQ[n] : Mathf.RoundToInt(Data.PSEQ[5] * Mathf.Pow(1.5f, n - 5)); }
     public static int Pcost(Perk q) { return Pseq(S.pk[q.k]) * q.c; }

@@ -8,6 +8,7 @@ using static Data;
 public class Node
 {
     public float x, z, s = 1, age, hp, max, bend, bendV, sq, sqV, barT, ghost = 1, rotY, bump;
+    public bool carried;
     public int d, k; public bool live, rock;
     public string state = "up";
     public Transform g, top, trunk, leaves, stump, body, rubble, notch, crack;
@@ -581,6 +582,11 @@ public class Label : MonoBehaviour
             c.GetComponent<MeshRenderer>().sharedMaterial = t.font.material;
         }
         return l;
+    }
+    public void Set(string s, Color c)
+    {
+        int i = 0, n = transform.childCount;
+        foreach (Transform ch in transform) { var t = ch.GetComponent<TextMesh>(); t.text = s; if (++i == n) t.color = c; }
     }
     void LateUpdate()
     {

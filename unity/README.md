@@ -36,10 +36,12 @@ The editor script in `Assets/Editor` switches the project to Linear colour on fi
   lantern glow), gear sets, stockpile, forge with all 7 tiers, companions (adoption), relics, rebirth and the acorn tree
 - Stations: sawmill and house-maker, brickworks, gem cutter, carve bench, jeweller with wearable accessories
 - Power-up orbs, combo streaks, gear drops, relic rewards, thunder chains, all bonus formulas
+- Crew: hiring, district duty, hauling, beds and rest, training, proficiency, away earnings
+- Pets in the world: dog fetches, cat follows, boar rams rocks, petting
 - Saving to PlayerPrefs (key `timber-trail-v1`) every 5 seconds and on quit
 
 ## Still to port
-Crew (hiring, beds, training), pets in the world, bosses and the corrupted district,
+Bosses and the corrupted district,
 throwing and grapple, character creator, class choice, settings, sounds and music.
 
 Controls: WASD move, Shift run, Space jump, mouse look (click to lock), 1/2 or wheel switch tools,
