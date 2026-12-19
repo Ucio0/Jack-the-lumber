@@ -402,7 +402,7 @@ const applyVol=()=>{if(!AC)return;out.gain.value=muted?0:SET.master;for(const k 
 try{muted=localStorage.getItem(KEY+"-mute")==="1"}catch(e){}
 function audio(){try{if(!AC){AC=new (window.AudioContext||window.webkitAudioContext)();const comp=AC.createDynamicsCompressor();out=AC.createGain();out.gain.value=muted?0:SET.master;out.connect(comp);comp.connect(AC.destination);for(const k of["music","amb","fx","ui"]){bus[k]=AC.createGain();bus[k].gain.value=SET[k];bus[k].connect(out)}
   noiseBuf=AC.createBuffer(1,AC.sampleRate*2,AC.sampleRate);const d=noiseBuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
-  {const w=AC.createBufferSource(),f=AC.createBiquadFilter();w.buffer=noiseBuf;w.loop=true;f.type="bandpass";f.frequency.value=380;f.Q.value=.6;windG=AC.createGain();windG.gain.value=.05;w.connect(f);f.connect(windG);windG.connect(bus.amb);w.start()}}
+}
  if(AC.state==="suspended")AC.resume()}catch(e){}}
 function env(node,t,dur,vol){const g=AC.createGain();g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(Math.max(.0002,vol),t+.006);g.gain.exponentialRampToValueAtTime(.0001,t+dur);node.connect(g);g.connect(bus[curBus]||out)}
 function tone(f,dur,vol,type="sine",to=f,delay=0){if(!AC||vol<=0)return;const t=AC.currentTime+delay,o=AC.createOscillator();o.type=type;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(to,t+dur);env(o,t,dur,vol);o.start(t);o.stop(t+dur+.02)}
