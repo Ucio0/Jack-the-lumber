@@ -127,6 +127,7 @@ public static class Icons
             case "coal": F("M4 22 Q3 12 11 8 Q19 4 25 10 Q30 16 27 24 Q16 28 4 22 Z", "#2a2a2e"); E(13, 13, 2, 1.4f, "#6a6a72"); E(21, 18, 1.6f, 1.2f, "#5a5a62"); break;
             case "iron": F("M3 22 L8 12 L28 12 L29 22 Z", "#8a9097"); F("M8 12 L28 12 L25 16 L6 16 Z", "#c8d0d6"); break;
             case "lock": Rr(7, 14, 18, 15, 2, "#c8a040"); O(16, 13, 5.5f, 2.6f, "#a8b0b8"); E(16, 21, 2, 2, "#5a4010"); break;
+            case "plank": for (int i = 0; i < 3; i++) { Rr(3, 6 + i * 8, 26, 6.5f, 1.5f, i == 1 ? "#d9a866" : "#c99255"); S($"M{6 + i * 3} {9 + i * 8} L{26 - i * 2} {9 + i * 8}", .8f, "#8a5a2c"); } break;
             case "bricks": for (int r = 0; r < 3; r++) for (int c = 0; c < 2; c++) Rr(3 + c * 13 + (r % 2) * 6.5f - (r % 2) * 0, 6 + r * 7.5f, 12, 6, 1, r == 1 ? "#a8452a" : "#c0532f"); break;
             case "chisel": S("M7 27 L19 15", 4, "#b8783a"); F("M17 17 L27 4 L29 6 L21 21 Z", "#cfd8de"); F("M4 28 L10 28 L10 30 L4 30 Z", "#8a8a8a"); break;
             case "ring": O(16, 20, 8, 3, "#f2c230"); F("M11 10 L21 10 L24 5 L16 1 L8 5 Z", "#5fd8ff"); F("M8 5 L24 5 L21 10 L11 10 Z", "#b8f0ff"); break;
