@@ -525,15 +525,17 @@ public static class Menu
             if (r.plain != null) Text(new Rect(x + 18, yy + 8, inner, rh - 16), r.plain, 15, cream, false, TextAnchor.UpperLeft, true);
             else
             {
-                float bw = TextW(r.label, 15) + 22, tw = inner - bw - 10 - 28, th = TextH(r.t, 15, tw, true);
+                float bw = TextW(r.label, 15) + 22 + 24, tw = inner - bw - 10 - 28, th = TextH(r.t, 15, tw, true);
                 Icon(new Rect(x + 18, yy + 8, 22, 22), RowIcon(r.t));
                 Text(new Rect(x + 46, yy + 8, tw, th), r.t, 15, cream, true, TextAnchor.UpperLeft, true);
-                string sm = (r.d ?? "") + (r.cost != null ? (string.IsNullOrEmpty(r.d) ? "" : " · ") + "Costs " + Rules.Cs(r.cost) : "");
-                if (sm != "") Text(new Rect(x + 46, yy + 8 + th + 4, tw, rh), sm, 12, mute2, false, TextAnchor.UpperLeft, true);
+                float cy = yy + 8 + th + 4;
+                if (!string.IsNullOrEmpty(r.d)) { float dh = TextH(r.d, 12, tw); Text(new Rect(x + 46, cy, tw, dh), r.d, 12, mute2, false, TextAnchor.UpperLeft, true); cy += dh + 4; }
+                if (r.cost != null) DrawCost(x + 46, cy, tw, r.cost);
                 bool ok = r.cost == null || Rules.Can(r.cost);
                 if (Btn(new Rect(x + 18 + inner - bw, yy + 8, bw, 32), r.label, Hex("#2a2016"), cream, 15, ok, 8, Hex("#ffffff30")))
                 { if (r.cost != null) Rules.Pays(r.cost); r.fn(); Game.I.Sfx("buy"); Done(); }
                 else if (!ok && Click(new Rect(x + 18 + inner - bw, yy + 8, bw, 32))) Game.I.Sfx("deny");
+                Icon(new Rect(x + 18 + inner - bw + 8, yy + 14, 20, 20), ActIcon(r.label), ok ? 1 : .5f);
             }
             yy += rh;
         }
@@ -563,16 +565,43 @@ public static class Menu
         yy += 12;
         if (Btn(new Rect(x + 18, yy, inner, 40), "Close (Esc)", accent, Hex("#1a1008"), 15, true, 8, null, true)) CloseStation();
     }
+    static string CostIcon(string k)
+    {
+        switch (k) { case "pl": return "plank"; case "br": return "bricks"; case "gold": return "coin"; case "wood": return "log"; case "acorns": return "acorn"; default: return k; }
+    }
+    static string ActIcon(string label)
+    {
+        switch (label) { case "Build": return "home"; case "Upgrade": return "up"; case "Cut": case "Carve": return "chisel"; case "Craft": return "ring"; default: return "anvil"; }
+    }
+    static float CostH((string k, int n)[] cost, float w)
+    {
+        float cx = 0, lines = 1;
+        foreach (var c in cost) { float cw = 20 + TextW(Rules.N(c.n) + " " + Rules.NM[c.k], 12) + 12; if (cx > 0 && cx + cw > w) { lines++; cx = 0; } cx += cw; }
+        return lines * 20;
+    }
+    static void DrawCost(float x, float y, float w, (string k, int n)[] cost)
+    {
+        float cx = 0, cy = y;
+        foreach (var c in cost)
+        {
+            string t = Rules.N(c.n) + " " + Rules.NM[c.k]; float cw = 20 + TextW(t, 12) + 12;
+            if (cx > 0 && cx + cw > w) { cx = 0; cy += 20; }
+            bool have = Rules.Hv(c.k) >= c.n;
+            Icon(new Rect(x + cx, cy, 16, 16), CostIcon(c.k));
+            Text(new Rect(x + cx + 20, cy, cw - 20, 16), t, 12, have ? mute2 : Hex("#ff8a7a"), false, TextAnchor.MiddleLeft);
+            cx += cw;
+        }
+    }
     static string RowIcon(string t)
     {
-        if (t.StartsWith("Refine planks")) return "wood"; if (t.StartsWith("Refine bricks")) return "bricks"; if (t.StartsWith("Build house")) return "home"; if (t.StartsWith("Upgrade")) return "up";
+        if (t.StartsWith("Necklace")) return "necklace"; if (t.StartsWith("Ring")) return "ring"; if (t.StartsWith("Refine planks")) return "plank"; if (t.StartsWith("Refine bricks")) return "bricks"; if (t.StartsWith("Build house")) return "home"; if (t.StartsWith("Upgrade")) return "up";
         if (t.StartsWith("Cut an emerald") || t.Contains("emerald")) return "emerald"; if (t.StartsWith("Cut a diamond") || t.Contains("diamond")) return "diamond";
         return "chisel";
     }
     static float RowH(string t, string d, (string k, int n)[] cost, string plain, float inner)
     {
         if (plain != null) return 16 + TextH(plain, 15, inner);
-        float bw = 90, tw = inner - bw - 10 - 28; string sm = (d ?? "") + (cost != null ? (string.IsNullOrEmpty(d) ? "" : " · ") + "Costs " + Rules.Cs(cost) : "");
-        return 16 + Mathf.Max(32, TextH(t, 15, tw, true) + (sm != "" ? 4 + TextH(sm, 12, tw) : 0));
+        float bw = 114, tw = inner - bw - 10 - 28;
+        return 16 + Mathf.Max(34, TextH(t, 15, tw, true) + (!string.IsNullOrEmpty(d) ? 4 + TextH(d, 12, tw) : 0) + (cost != null ? 4 + CostH(cost, tw) : 0));
     }
 }
