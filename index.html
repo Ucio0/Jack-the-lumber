@@ -871,7 +871,7 @@ let axeM,pickM,gemM=null,gemA,gemP;const axeHead=new T.Group(),pickHead=new T.Gr
  const bev={depth:.035,bevelEnabled:true,bevelSize:.008,bevelThickness:.008,bevelSegments:2};
  const m=axeM=mesh(new T.ExtrudeGeometry(sh,bev).translate(0,0,-.018),head,axeHead,false);m.position.y=.45;m.rotation.y=Math.PI/2;
  const pk=new T.Shape();pk.moveTo(-.24,-.085);pk.quadraticCurveTo(-.12,.05,0,.055);pk.quadraticCurveTo(.12,.05,.24,-.085);pk.quadraticCurveTo(.11,0,0,-.005);pk.quadraticCurveTo(-.11,0,-.24,-.085);
- const q=pickM=mesh(new T.ExtrudeGeometry(pk,bev).translate(0,0,-.018),head,pickHead,false);q.position.y=.46;q.rotation.y=.6;pickHead.visible=false}
+ const q=pickM=mesh(new T.ExtrudeGeometry(pk,bev).translate(0,0,-.018),head,pickHead,false);q.position.y=.46;q.rotation.y=Math.PI/2;pickHead.visible=false}
 // one gloved hand with jointed fingers wrapped round the handle
 {const glove=gloveMat=std({map:cloth("#7a4f2a"),normalMap:normals(cloth("#808080"),1.5),roughness:.55}),stitch=std({map:cloth("#3d2614"),roughness:.6});
  const hand=group(0,.03,0,axe);
@@ -1239,7 +1239,9 @@ const gates=DIST.map((D,i)=>{const gg=new T.Group();scene.add(gg);const a=gateAn
  const p=polar(a,26.85),board=mesh(new T.BoxGeometry(5.6,1.5,.12),[beam,beam,beam,beam,face,beam],gg);board.position.set(p.x,3.45,p.z);board.rotation.y=a+Math.PI;
  for(const s of[-2.8,2.8]){const m=mesh(new T.CylinderGeometry(.11,.13,4.2,10),beam,gg);m.position.set(p.x+Math.cos(a)*s,2.1,p.z-Math.sin(a)*s)}
  return{D,i,gg,side,front,c,t}});
-const fogW=gates.map(g=>{const a=gateAngle(g.D.ri),m=new T.Mesh(new T.CylinderGeometry(33,33,16,16,1,true,a-HALF*DEG,SEC*DEG),new T.MeshBasicMaterial({color:0xaaaaaa,transparent:true,opacity:.97,side:T.DoubleSide,depthWrite:false}));m.position.y=8;m.renderOrder=5;scene.add(m);return m});
+const fogW=gates.map(g=>{const a=gateAngle(g.D.ri),FR=27.4,FO=ROUT+1.5,FH=60,parts=[new T.CylinderGeometry(FR,FR,FH,16,1,true,a-HALF*DEG,SEC*DEG).translate(0,FH/2,0),new T.CylinderGeometry(FO,FO,FH,16,1,true,a-HALF*DEG,SEC*DEG).translate(0,FH/2,0)];
+ for(const e of[-HALF,HALF])parts.push(new T.PlaneGeometry(FO-FR,FH).rotateY(Math.PI/2).translate(0,FH/2,(FO+FR)/2).rotateY(a+e*DEG));
+ const m=new T.Mesh(merge(parts),new T.MeshBasicMaterial({color:0xaaaaaa,transparent:true,opacity:.97,side:T.DoubleSide,depthWrite:false}));m.renderOrder=5;m.frustumCulled=false;scene.add(m);return m});
 function fogTick(){const rl=realm==="mine"?"mine":"wood";gates.forEach((g,i)=>{fogW[i].visible=realm!=="base"&&g.D.rl===rl&&!open(g.i);if(fogW[i].visible)fogW[i].material.color.copy(scene.fog.color)})}
 function paintGates(){const rl=realm==="mine"?"mine":"wood";
  for(const g of gates){if(g.D.rl!==rl)continue;const ri=g.D.ri,g2=g.c.getContext("2d"),done=S.level>ri,now=S.level===ri,locked=!open(g.i);
