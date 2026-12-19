@@ -21,23 +21,26 @@ public static class Icons
     }
 
     // ---------- a tiny path language: M x y, L x y, Q cx cy x y, Z (absolute, 32 grid)
-    static List<Vector2> P(string d)
+    // returns one point list per subpath (each M starts a new one)
+    static List<List<Vector2>> P(string d)
     {
         var tok = System.Text.RegularExpressions.Regex.Replace(d.Replace(",", " "), "([A-Za-z])", " $1 ").Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
-        var l = new List<Vector2>(); int i = 0; char cmd = 'M';
+        var all = new List<List<Vector2>>(); List<Vector2> l = null; int i = 0; char cmd = 'M';
         float N() { return float.Parse(tok[i++], CultureInfo.InvariantCulture) * K; }
         while (i < tok.Length)
         {
-            if (char.IsLetter(tok[i][0])) cmd = tok[i++][0];
-            if (cmd == 'Z') continue;
-            if (cmd == 'M' || cmd == 'L') l.Add(new Vector2(N(), N()));
-            else if (cmd == 'Q') { var c = new Vector2(N(), N()); var e = new Vector2(N(), N()); Painter.Quad(l, c, e, 10); }
+            if (char.IsLetter(tok[i][0])) { cmd = char.ToUpperInvariant(tok[i++][0]); if (cmd == 'Z') continue; }
+            else if (cmd == 'Z') { i++; continue; }
+            if (cmd == 'M') { l = new List<Vector2>(); all.Add(l); l.Add(new Vector2(N(), N())); cmd = 'L'; }
+            else if (cmd == 'L') { if (l == null) { l = new List<Vector2>(); all.Add(l); } l.Add(new Vector2(N(), N())); }
+            else if (cmd == 'Q') { if (l == null) { l = new List<Vector2>(); all.Add(l); } var c = new Vector2(N(), N()); var e = new Vector2(N(), N()); Painter.Quad(l, c, e, 10); }
+            else i++;
         }
-        return l;
+        return all;
     }
     static Color C(string h) { return Painter.Hex(h); }
-    static void F(string d, string c) { g.Fill(P(d), C(c)); }
-    static void S(string d, float w, string c) { g.Stroke(P(d), w * K, C(c)); }
+    static void F(string d, string c) { foreach (var l in P(d)) if (l.Count > 2) g.Fill(l, C(c)); }
+    static void S(string d, float w, string c) { foreach (var l in P(d)) if (l.Count > 1) g.Stroke(l, w * K, C(c)); }
     static void E(float x, float y, float rx, float ry, string c, float rot = 0) { g.Ellipse(x * K, y * K, rx * K, ry * K, rot, C(c)); }
     static void O(float x, float y, float r, float w, string c) { var l = new List<Vector2>(); for (int i = 0; i <= 40; i++) { float a = i / 40f * Mathf.PI * 2; l.Add(new Vector2((x + Mathf.Cos(a) * r) * K, (y + Mathf.Sin(a) * r) * K)); } g.Stroke(l, w * K, C(c)); }
     static void Rr(float x, float y, float w, float h, float r, string c)
