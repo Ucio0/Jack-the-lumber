@@ -66,6 +66,19 @@ public class Hands
         }
         SetLayer(root);
     }
+    // forge tier look: head colour, emissive and the gem set into tiers 3 and up
+    Material gemM; Transform[] gems;
+    public void Look(Color col, int em, int gem, bool showGem)
+    {
+        if (gemM == null)
+        {
+            gemM = M.Std(0xffffff, emissive: 0xffffff, emissiveIntensity: 1.6f); gems = new Transform[2]; int i = 0;
+            foreach (var (h, y) in new[] { (axeHead, .52f), (pickHead, .53f) }) { var o = Sc.Mesh(Geo.Octahedron(.03f), gemM, h, false); o.localPosition = new Vector3(0, y, 0); o.gameObject.layer = LAYER; gems[i++] = o; }
+        }
+        head.SetColor("_Color", col); head.SetColor("_EmissionColor", C(em));
+        gemM.SetColor("_Color", C(gem)); gemM.SetColor("_EmissionColor", C(gem) * 1.6f);
+        foreach (var g in gems) g.Vis(showGem);
+    }
     static void SetLayer(Transform t) { t.gameObject.layer = LAYER; foreach (Transform c in t) SetLayer(c); }
 
     // the swing pose, sway and bob from frame() in index.html

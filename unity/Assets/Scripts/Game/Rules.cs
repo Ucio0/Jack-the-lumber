@@ -1,0 +1,178 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+// Tables from the outer script of index.html: perks, power-ups, cosmetics, carvings, forge tiers,
+// gear sets, pets, achievements and relics.
+public class Perk { public string k, b, i, n; public Func<int, string> d; public int max, c, g; public string req; }
+public class Buff { public string n, i, d; public int c; public float t; }
+public class CosItem { public string id, n; public int cost, col, col2; }
+public class Carving { public string k, n, d; public int pl, g; public string bk; public float bv; }
+public class Tier { public string n; public int col, em, gem; public float dmg, luck, x; public (string r, int n)[] c; }
+public class GearPiece { public string sl, n, i, d; }
+public class GearSet { public string n, i, t; public GearPiece[] p; }
+public class Pet { public string n, i, d; public int c; }
+
+public static partial class Data
+{
+    public static readonly Perk[] PERKS = {
+        new Perk{k="wblood",b="wood",i="axe",n="Woodcutter's blood",d=l=>"+"+l*8+"% axe damage",max=10,c=1,g=1},
+        new Perk{k="wcrit",b="wood",i="target",n="Heavy swing",d=l=>"+"+l*3+"% chance of a double hit on trees",max=8,c=2,g=1,req="wblood"},
+        new Perk{k="wharvest",b="wood",i="log",n="Rich timber",d=l=>"+"+l*4+"% chance of an extra log",max=8,c=2,g=2,req="wcrit"},
+        new Perk{k="wmarket",b="wood",i="saw",n="Timber baron",d=l=>"Wood sells for "+l*15+"% more",max=8,c=2,g=2,req="wharvest"},
+        new Perk{k="wbounty",b="wood",i="trophy",n="Forest bounty",d=l=>"+"+l*25+"% forest district rewards",max=8,c=3,g=2,req="wmarket"},
+        new Perk{k="mblood",b="mine",i="pick",n="Miner's grit",d=l=>"+"+l*8+"% pickaxe damage",max=10,c=1,g=1},
+        new Perk{k="mcrit",b="mine",i="burst",n="Vein sense",d=l=>"+"+l*3+"% chance of a double hit on rocks",max=8,c=2,g=1,req="mblood"},
+        new Perk{k="mharvest",b="mine",i="gem",n="Rich seams",d=l=>"+"+l*4+"% chance of an extra ore",max=8,c=2,g=2,req="mcrit"},
+        new Perk{k="mmarket",b="mine",i="scales",n="Ore broker",d=l=>"Ore and gems sell for "+l*15+"% more",max=8,c=2,g=2,req="mharvest"},
+        new Perk{k="mbounty",b="mine",i="trophy",n="Mine bounty",d=l=>"+"+l*25+"% mine district rewards",max=8,c=3,g=2,req="mmarket"},
+        new Perk{k="gold",b="village",i="coin",n="Golden touch",d=l=>"+"+l*15+"% coins from every sale",max=10,c=1,g=1},
+        new Perk{k="head",b="village",i="gift",n="Head start",d=l=>"Begin each run with "+l*150+" coins",max=8,c=1,g=1,req="gold"},
+        new Perk{k="meals",b="village",i="stew",n="Hearty meals",d=l=>"Helpers work "+l*8+"% faster",max=10,c=1,g=1,req="head"},
+        new Perk{k="beds",b="village",i="bed",n="Cozy beds",d=l=>"+"+l+" helper bed"+(l==1?"":"s")+" once a house stands",max=4,c=3,g=2,req="meals"},
+        new Perk{k="soil",b="time",i="seeds",n="Fertile soil",d=l=>"Trees and rocks regrow "+l*8+"% faster",max=8,c=1,g=1},
+        new Perk{k="feet",b="time",i="shoe",n="Fleet feet",d=l=>"Walk "+l*5+"% faster",max=6,c=2,g=1,req="soil"},
+        new Perk{k="dream",b="time",i="moon",n="Sleepless village",d=l=>"+"+l*25+"% helper earnings while you are elsewhere",max=4,c=3,g=2,req="feet"}};
+    public static readonly Dictionary<string, (string n, string i, string d)> BR = new Dictionary<string, (string, string, string)> {
+        {"wood",("Lumberjack","axe","Forest realm")},{"mine",("Miner","pick","Mine realm")},{"village",("Base","home","Village and wealth")},{"time",("Time","hourglass","Growth, travel and rest")}};
+    public static readonly Dictionary<string, Buff> BUFFS = new Dictionary<string, Buff> {
+        {"coffee",new Buff{n="Coffee rush",c=0xff7a3c,t=15,i="coffee",d="Swing twice as fast"}},
+        {"axe",new Buff{n="Golden tools",c=0xffd23f,t=12,i="tools",d="Damage x6"}},
+        {"magnet",new Buff{n="Loot magnet",c=0x4aa8ff,t=20,i="magnet",d="Loot flies to you"}},
+        {"double",new Buff{n="Double pay",c=0x66e055,t=25,i="moneybag",d="Sales pay x2"}},
+        {"storm",new Buff{n="Thunder strike",c=0xc87bff,t=12,i="bolt",d="Hits chain to 3 more"}}};
+    public static readonly string[] COSK = { "tool", "glove", "roof", "lamp" };
+    public static readonly Dictionary<string, (string n, CosItem[] items)> COS = new Dictionary<string, (string, CosItem[])> {
+        {"tool",("Tool finish",new[]{new CosItem{id="steel",n="Steel",cost=0,col=0xaab2b8},new CosItem{id="bronze",n="Bronze +5% dmg",cost=2500,col=0xc58a4a},new CosItem{id="gilded",n="Gilded +5% dmg +5% speed",cost=9000,col=0xe2bd4a},new CosItem{id="ruby",n="Ruby +10% dmg +5% speed",cost=25000,col=0xd8343c},new CosItem{id="frost",n="Frostsilver +10% dmg +10% speed",cost=60000,col=0x8fd8ff}})},
+        {"glove",("Gloves",new[]{new CosItem{id="leather",n="Leather",cost=0,col=0xffffff},new CosItem{id="ember",n="Ember",cost=120,col=0xff8a6a},new CosItem{id="forest",n="Forest",cost=300,col=0x86d686},new CosItem{id="midnight",n="Midnight",cost=800,col=0x8a96ff}})},
+        {"roof",("House roofs",new[]{new CosItem{id="terra",n="Terracotta",cost=0,col=0xffffff},new CosItem{id="slate",n="Slate grey",cost=200,col=0x8a94a8},new CosItem{id="moss",n="Mossy green",cost=400,col=0x7aa860},new CosItem{id="royal",n="Royal blue",cost=900,col=0x5a78d8}})},
+        {"lamp",("Lantern glow",new[]{new CosItem{id="warm",n="Warm amber",cost=0,col=0xff9a2a,col2=0xc89050},new CosItem{id="moon",n="Moonlight",cost=250,col=0x70a8ff,col2=0x90b0d8},new CosItem{id="jade",n="Jade",cost=500,col=0x40e080,col2=0x70c890},new CosItem{id="rose",n="Rose",cost=1000,col=0xff70a8,col2=0xd890a8}})}};
+    public static readonly Dictionary<string, (float dmg, float spd)> TOOLB = new Dictionary<string, (float, float)> { { "bronze", (.05f, 0) }, { "gilded", (.05f, .05f) }, { "ruby", (.1f, .05f) }, { "frost", (.1f, .1f) } };
+    public static readonly Carving[] ART = {
+        new Carving{k="totem",n="Lucky totem",pl=6,g=200,d="+5% lucky hits",bk="luck",bv=.05f},
+        new Carving{k="fox",n="Fox statue",pl=8,g=300,d="+4% walk speed",bk="walk",bv=.04f},
+        new Carving{k="bear",n="Bear idol",pl=12,g=600,d="+6% damage",bk="dmg",bv=.06f},
+        new Carving{k="owl",n="Owl carving",pl=15,g=900,d="+6% helper speed",bk="help",bv=.06f}};
+    public static readonly int[] PSEQ = { 1, 3, 8, 15, 28, 40 };
+    public static readonly Dictionary<string, Pet> PETS = new Dictionary<string, Pet> {
+        {"dog",new Pet{n="Dog",i="dog",c=800,d="Fetches sticks and carries them to the depot for coins (Forest and Mine)."}},
+        {"cat",new Pet{n="Cat",i="cat",c=3000,d="Purrs while your crew works: all workers are 5% faster."}},
+        {"boar",new Pet{n="Boar",i="boar",c=12000,d="Rams rocks in the Mine and collects the drops for you."}}};
+    public static readonly Dictionary<string, string> GN = new Dictionary<string, string> { { "Tools", "Tools" }, { "Character", "Adventurer" }, { "Trade and land", "Trade & land" }, { "Helpers", "Village" } };
+    public static readonly Tier[] FG = {
+        new Tier{n="Stone",col=0xaab2b8,em=0x111111,gem=0,dmg=0,luck=0,x=0},
+        new Tier{n="Iron",col=0xc4c9cf,em=0x111111,gem=0,dmg=.08f,luck=.02f,x=.03f,c=new[]{("wood",40),("stone",40),("gold",400),("acorns",0)}},
+        new Tier{n="Steel",col=0x9fb8d0,em=0x1a2a3a,gem=0,dmg=.16f,luck=.04f,x=.06f,c=new[]{("wood",120),("coal",60),("iron",40),("gold",3000),("acorns",0)}},
+        new Tier{n="Runed Bronze",col=0xc98a4a,em=0x3a2008,gem=0x3fe0ff,dmg=.26f,luck=.07f,x=.10f,c=new[]{("wood",300),("stone",250),("iron",150),("gold",20000),("acorns",2)}},
+        new Tier{n="Golden",col=0xffd23f,em=0x5a4000,gem=0xff4aa0,dmg=.38f,luck=.10f,x=.14f,c=new[]{("wood",700),("coal",400),("iron",300),("gem",40),("gold",120000),("acorns",5)}},
+        new Tier{n="Emberfall",col=0xff6a2a,em=0xff3a00,gem=0xffe14a,dmg=.55f,luck=.14f,x=.20f,c=new[]{("wood",1500),("iron",900),("gem",150),("gold",800000),("acorns",12)}},
+        new Tier{n="Corrupted",col=0xff00cc,em=0x00ffee,gem=0x00ffee,dmg=.80f,luck=.20f,x=.30f,c=new[]{("wood",3000),("stone",3000),("coal",2000),("iron",2000),("gem",400),("gold",6000000),("acorns",30)}}};
+    public static readonly Dictionary<string, GearSet> GEAR = new Dictionary<string, GearSet> {
+        {"lj",new GearSet{n="Lumberjack set",i="axe",t="trees",p=new[]{new GearPiece{sl="hat",n="Lumberjack's Cap",i="cap",d="+3% lucky hits"},new GearPiece{sl="shirt",n="Lumberjack's Flannel",i="shirt",d="+12 max HP"},new GearPiece{sl="shoes",n="Lumberjack's Boots",i="boots",d="+5% walk speed"}}}},
+        {"mn",new GearSet{n="Miner set",i="pick",t="rocks",p=new[]{new GearPiece{sl="hat",n="Miner's Helmet",i="helmet",d="+3% lucky hits"},new GearPiece{sl="shirt",n="Miner's Overalls",i="vest",d="+12 max HP"},new GearPiece{sl="shoes",n="Miner's Boots",i="boots",d="+5% walk speed"}}}}};
+    public static readonly string[] RELIC_N = { "Fang", "Signet", "Bracer", "Charm", "Boots", "Pendant" };
+    public static readonly (string k, string d, string i, float v)[] RELIC_T = { ("dmg", "+5% damage", "sword", .05f), ("sell", "+5% sell price", "coin", .05f), ("swing", "+5% swing speed", "bolt", .05f), ("drop", "+4% extra drop chance", "clover", .04f), ("walk", "+4% walk speed", "shoe", .04f), ("crew", "+5% crew work speed", "worker", .05f) };
+    public static readonly Dictionary<string, (string n, string d, Dictionary<string, float> b)> RACES = new Dictionary<string, (string, string, Dictionary<string, float>)> {
+        {"human",("Human","+5% sell price",new Dictionary<string,float>{{"sell",.05f}})},
+        {"orc",("Orc","+8% damage",new Dictionary<string,float>{{"dmg",.08f}})},
+        {"dwarf",("Dwarf","+6% damage, +4% extra drops",new Dictionary<string,float>{{"dmg",.06f},{"drop",.04f}})},
+        {"elf",("Elf","+7% walk speed, +5% swing speed",new Dictionary<string,float>{{"walk",.07f},{"swing",.05f}})}};
+    public static readonly Dictionary<string, string> UIC = new Dictionary<string, string> {
+        {"axe","axe"},{"pick","pick"},{"swing","bolt"},{"luck","target"},{"bonus","gem"},{"bag","bag"},{"boots","boots"},{"reach","magnet"},{"luckorb","clover"},{"grapcd","hook"},{"grapr","chain"},
+        {"long","hourglass"},{"saw","saw"},{"cart","cart"},{"smelt","flame"},{"seeds","seeds"},{"geo","compass"},{"beaver","beard"},{"mole","worker"},{"train","scroll"}};
+    public const int HOUSEMAX = 8, HCMAX = 6, WMAX = 16, SMAX = 12;
+    public static readonly int[] FIB = { 0, 1, 1, 2, 3, 5, 8, 13, 21, 34, 55, 89, 144, 233, 377, 610, 987, 1597, 2584, 4181, 6765 };
+
+    // achievements: name, description, test, reward
+    public static readonly (string n, string d, Func<State, bool> ok, int c)[] ACH = {
+        ("First cut","Fell 1 tree",S=>S.total>=1,25),("Lumberjack","Fell 50 trees",S=>S.total>=50,100),("Forester","Fell 300 trees",S=>S.total>=300,600),
+        ("Pebble pusher","Break 1 rock",S=>S.mined>=1,25),("Quarryman","Break 40 rocks",S=>S.mined>=40,150),("Deep miner","Break 200 rocks",S=>S.mined>=200,800),
+        ("Pocket money","Earn 1,000 coins in total",S=>S.life>=1000,50),("Merchant","Earn 25,000 coins in total",S=>S.life>=25000,500),("Tycoon","Earn 1,000,000 coins in total",S=>S.life>=1000000,10000),
+        ("Hired hand","Hire a worker",S=>Rules.Staff()>=1,100),("Crew boss","Employ 6 workers",S=>Rules.Staff()>=6,1500),("Homeowner","Build a house",S=>S.houses>=1,100),("Village","Build 4 houses",S=>S.houses>=4,1000),
+        ("Jeweller's friend","Sell 5 gems or iron",S=>S.made["gem"]+S.made["iron"]>=5,300),("Pathfinder","Clear 3 districts",S=>Rules.Cl()>=3,200),("Trailblazer","Clear 10 districts",S=>Rules.Cl()>=10,3000),("Halfway there","Clear 15 districts",S=>Rules.Cl()>=15,12000),("Deep delver","Clear 22 districts",S=>Rules.Cl()>=22,25000),
+        ("Valley master","Clear all 30 districts",S=>Rules.Cl()>=30,100000),("Reborn","Rebirth once",S=>S.rebirths>=1,500)};
+}
+
+// The bonus and cost formulas, word for word from index.html.
+public static class Rules
+{
+    static State S { get { return Game.S; } }
+    public static readonly Dictionary<string, float> buffs = new Dictionary<string, float>();
+    public static bool Buff(string k) { return buffs.ContainsKey(k); }
+
+    public static float RaceB(string k) { if (S.ch == null || !(S.ch.TryGetValue("race", out var r) && r is string rs) || !Data.RACES.ContainsKey(rs)) return 0; return Data.RACES[rs].b.TryGetValue(k, out var v) ? v : 0; }
+    public static float Ab(string k)
+    {
+        float v = RaceB(k); int ti = Array.FindIndex(Data.RELIC_T, t => t.k == k); if (ti < 0) return v;
+        int c = 0; foreach (var kv in S.bk) if (kv.Value != 0 && int.TryParse(kv.Key, out var g) && g % 6 == ti) c++;
+        return v + c * Data.RELIC_T[ti].v;
+    }
+    public static float ArtB(string k) { float a = 0; foreach (var x in Data.ART) if (State.Get(S.art, x.k) != 0 && x.bk == k) a += x.bv; return a; }
+    public static float AccV(Acc p) { return p.t == "necklace" ? .12f : .06f; }
+    public static float BonusDmg() { float a = ArtB("dmg"); foreach (var p in S.acc) if (p.on == "me" && p.s == "diamond") a += AccV(p); return a; }
+    public static float BonusLuck() { float a = ArtB("luck"); foreach (var p in S.acc) if (p.on == "me" && p.s == "emerald") a += AccV(p) * .8f; return a; }
+    public static float BonusWalk() { return ArtB("walk"); }
+    public static string CosEq(string c) { return S.cosEq.TryGetValue(c, out var v) ? v : Data.COS[c].items[0].id; }
+    public static CosItem CosNow(string c) { var id = CosEq(c); foreach (var it in Data.COS[c].items) if (it.id == id) return it; return Data.COS[c].items[0]; }
+    public static float ToolB(int i) { return S.cosEq.TryGetValue("tool", out var id) && Data.TOOLB.TryGetValue(id, out var b) ? (i == 0 ? b.dmg : b.spd) : 0; }
+    public static bool GOn(string set, string sl) { return State.Get(S.gear, set + "_" + sl) != 0 && State.Get(S.geq, set + "_" + sl) != 0; }
+    public static bool SetOn(string set) { return GOn(set, "hat") && GOn(set, "shirt") && GOn(set, "shoes"); }
+    public static float GearDmg(bool rock) { return SetOn(rock ? "mn" : "lj") ? .10f : 0; }
+    static Tier F(bool rock) { return Data.FG[Mathf.Clamp(rock ? S.fg["p"] : S.fg["a"], 0, Data.FG.Length - 1)]; }
+    public static float FgDmg(bool rock) { return F(rock).dmg; }
+    public static float FgX(bool rock) { return F(rock).x; }
+    public static float Lk(bool rock) { return F(rock).luck + (GOn("lj", "hat") || GOn("mn", "hat") ? .03f : 0); }
+    public static int GearHp() { return GOn("lj", "shirt") || GOn("mn", "shirt") ? 12 : 0; }
+    public static float GearWalk() { return GOn("lj", "shoes") || GOn("mn", "shoes") ? .05f : 0; }
+    public static bool CanCorrupt(bool rock) { return (rock ? S.fg["p"] : S.fg["a"]) >= 6; }
+    public static float Hs() { return 1 + .35f * S.rebirths; }
+    public static int AchN() { return S.ach.Count; }
+    public static float Boost() { return (1 + S.pk["gold"] * .15f) * (1 + AchN() * .02f) * (1 + Ab("sell")); }
+    public static int Pending() { return (int)Math.Floor(Math.Sqrt(S.run / 100.0)); }
+    public static int Cl() { return S.lv["wood"] + S.lv["mine"]; }
+    public static int Staff() { return 0; } // crew arrives with the crew batch
+    public static int Beds() { int h = Mathf.Min(Data.HOUSEMAX, S.houses); return h > 0 ? (2 + S.hc / 2) * h + S.pk["beds"] : 0; }
+    public static int Pseq(int n) { return n < Data.PSEQ.Length ? Data.PSEQ[n] : Mathf.RoundToInt(Data.PSEQ[5] * Mathf.Pow(1.5f, n - 5)); }
+    public static int Pcost(Perk q) { return Pseq(S.pk[q.k]) * q.c; }
+    public static long Price(ShopItem s) { return (long)Math.Ceiling(s.c * Math.Pow(s.m, S.up[s.k])); }
+    public static int bulk = 1; // 1, 10 or 0 for max
+    public static int Limit(ShopItem s) { return s.max > 0 ? s.max : 1000000000; }
+    public static (int n, long cost) Plan(ShopItem s)
+    {
+        int lv = S.up[s.k], n = 0; long coins = S.coins, cost = 0; int want = bulk == 0 ? 1000000000 : bulk, top = Limit(s);
+        while (n < want && lv < top) { long c = (long)Math.Ceiling(s.c * Math.Pow(s.m, lv)); if (c > coins) break; coins -= c; cost += c; lv++; n++; }
+        return (n, cost);
+    }
+    public static bool Buy(ShopItem s) { var p = Plan(s); if (p.n == 0) return false; S.coins -= p.cost; S.up[s.k] += p.n; return true; }
+    public static string Cost2(ShopItem s) { var p = Plan(s); return p.n > 1 ? "×" + p.n + " · " + N(p.cost) + " coins" : N(Price(s)) + " coins"; }
+    public static string N(long v) { return v.ToString("#,0", System.Globalization.CultureInfo.InvariantCulture); }
+
+    // pay for a district sale
+    public static int Pay(Dictionary<string, int> inv, float extra = 0)
+    {
+        bool ore = false; int n = 0; foreach (var kv in inv) { if (Data.ITEMS[kv.Key].ore) ore = true; n += kv.Value; }
+        return Mathf.RoundToInt((n + extra) * (1 + S.up[ore ? "smelt" : "saw"] * .25f) * (1 + S.pk[ore ? "mmarket" : "wmarket"] * .15f) * (S.cls == (ore ? "miner" : "lumberjack") ? 1.1f : 1) * (Buff("double") ? 2 : 1) * Boost());
+    }
+
+    // ---------- materials (stations and forge)
+    public static int WoodN() { return State.Get(S.mat, "pine") + State.Get(S.mat, "oak") + State.Get(S.mat, "birch"); }
+    public static long Hv(string k)
+    {
+        switch (k) { case "gold": return S.coins; case "pl": return S.pl; case "br": return S.br; case "wood": return WoodN(); case "acorns": return S.acorns; case "emerald": return S.cut["emerald"]; case "diamond": return S.cut["diamond"]; default: return State.Get(S.mat, k); }
+    }
+    public static bool Can((string k, int n)[] c) { foreach (var x in c) if (Hv(x.k) < x.n) return false; return true; }
+    public static readonly Dictionary<string, string> NM = new Dictionary<string, string> { { "pl", "planks" }, { "br", "bricks" }, { "gold", "gold" }, { "wood", "wood" }, { "stone", "stone" }, { "gem", "gems" }, { "iron", "iron" }, { "emerald", "emerald" }, { "diamond", "diamond" }, { "coal", "coal" }, { "acorns", "golden acorns" } };
+    public static string Cs((string k, int n)[] c) { var l = new List<string>(); foreach (var x in c) l.Add(N(x.n) + " " + NM[x.k]); return string.Join(", ", l); }
+    public static void Pays((string k, int n)[] c)
+    {
+        foreach (var (k, n) in c)
+        {
+            if (k == "gold") S.coins -= n; else if (k == "pl") S.pl -= n; else if (k == "br") S.br -= n; else if (k == "acorns") S.acorns -= n;
+            else if (k == "emerald" || k == "diamond") S.cut[k] -= n;
+            else if (k == "wood") { int l = n; foreach (var w in new[] { "pine", "oak", "birch" }) { int t = Mathf.Min(l, State.Get(S.mat, w)); S.mat[w] = State.Get(S.mat, w) - t; l -= t; } }
+            else S.mat[k] = State.Get(S.mat, k) - n;
+        }
+    }
+    public static (string k, int n)[] HCost(int n) { return new[] { ("pl", Mathf.RoundToInt(12 * Mathf.Pow(1.7f, n))), ("br", Mathf.RoundToInt(8 * Mathf.Pow(1.7f, n))), ("gold", Mathf.RoundToInt(300 * Mathf.Pow(2, n))) }; }
+    public static (string k, int n)[] HcCost(int l) { return new[] { ("pl", Mathf.RoundToInt(20 * Mathf.Pow(1.8f, l))), ("br", Mathf.RoundToInt(14 * Mathf.Pow(1.8f, l))), ("gold", Mathf.RoundToInt(500 * Mathf.Pow(2.2f, l))) }; }
+}

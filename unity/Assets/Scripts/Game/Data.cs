@@ -14,7 +14,7 @@ public class District
 
 public class ShopItem { public string g, k, n, d; public int c; public float m; public int max; }
 
-public static class Data
+public static partial class Data
 {
     public const int NR = 15;
     public const float SEC = 360f / NR, HALF = SEC / 2, ROUT = 65, GWD = 5.4f;
@@ -104,27 +104,3 @@ public static class Data
         new[]{new Vector3(1.4f,1.6f,.9f),new Vector3(1,1,1),new Vector3(4.6f,3,.3f),new Vector3(1,1,1)}};
 }
 
-// The saved state (only what the ported parts use so far).
-public class State
-{
-    public long run, life;
-    public Dictionary<string, int> mat = new Dictionary<string, int>();
-    public int coins, houses, pl, br, necklaces, rings;
-    public Dictionary<string, int> made = new Dictionary<string, int> { { "wood", 0 }, { "stone", 0 }, { "gem", 0 }, { "iron", 0 } };
-    public int rebirths;
-    public int total, mined;
-    public float extra;
-    public string rl = "base";
-    public Dictionary<string, int> lv = new Dictionary<string, int> { { "wood", 0 }, { "mine", 0 } };
-    public Dictionary<string, int> pg = new Dictionary<string, int> { { "wood", 0 }, { "mine", 0 } };
-    public Dictionary<string, int> inv = new Dictionary<string, int> { { "pine", 0 }, { "oak", 0 }, { "birch", 0 }, { "stone", 0 }, { "coal", 0 }, { "iron", 0 }, { "gem", 0 } };
-    public Dictionary<string, int> up = new Dictionary<string, int>();
-    public Dictionary<string, int> pk = new Dictionary<string, int>();
-    public string cls = "";
-    public State() { foreach (var s in Data.SHOP) up[s.k] = 0; foreach (var k in new[] { "wblood", "wcrit", "wharvest", "wmarket", "wbounty", "mblood", "mcrit", "mharvest", "mmarket", "mbounty", "gold", "head", "meals", "beds", "soil", "feet", "dream" }) pk[k] = 0; }
-    string RK { get { return Game.realm == "mine" ? "mine" : "wood"; } }
-    public int level { get { return lv[RK]; } set { lv[RK] = value; } }
-    public int prog { get { return pg[RK]; } set { pg[RK] = value; } }
-    public int Bag() { int n = 0; foreach (var v in inv.Values) n += v; return n; }
-    public int Cap() { return 12 + up["bag"] * 6; }
-}
