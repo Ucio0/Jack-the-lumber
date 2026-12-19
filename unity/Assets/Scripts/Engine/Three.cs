@@ -33,7 +33,7 @@ public static class R
 }
 
 // Geometry in three.js layout: same vertex order, uvs, normals and groups.
-public class Geo
+public partial class Geo
 {
     public List<Vector3> pos = new List<Vector3>(), nrm = new List<Vector3>();
     public List<Vector2> uv = new List<Vector2>();
@@ -44,7 +44,7 @@ public class Geo
     Mesh cached;
 
     public int Count { get { return pos.Count; } }
-    void AddV(float x, float y, float z, float nx, float ny, float nz, float u, float v) { pos.Add(new Vector3(x, y, z)); nrm.Add(new Vector3(nx, ny, nz)); uv.Add(new Vector2(u, v)); }
+    internal void AddV(float x, float y, float z, float nx, float ny, float nz, float u, float v) { pos.Add(new Vector3(x, y, z)); nrm.Add(new Vector3(nx, ny, nz)); uv.Add(new Vector2(u, v)); }
 
     public Geo Clone()
     {

@@ -107,7 +107,10 @@ public static class Data
 // The saved state (only what the ported parts use so far).
 public class State
 {
-    public int coins;
+    public long run, life;
+    public Dictionary<string, int> mat = new Dictionary<string, int>();
+    public int coins, houses, pl, br, necklaces, rings;
+    public Dictionary<string, int> made = new Dictionary<string, int> { { "wood", 0 }, { "stone", 0 }, { "gem", 0 }, { "iron", 0 } };
     public int rebirths;
     public int total, mined;
     public float extra;

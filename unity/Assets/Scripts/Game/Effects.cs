@@ -132,9 +132,10 @@ public class Weather
 [RequireComponent(typeof(Camera))]
 public class PostFX : MonoBehaviour
 {
-    Material m;
-    void OnRenderImage(RenderTexture src, RenderTexture dst)
+    Material m; public static RenderTexture source;
+    void OnRenderImage(RenderTexture src0, RenderTexture dst)
     {
+        var src = source != null ? source : src0;
         if (m == null) m = new Material(M.Sh("TT/Post"));
         int w = Mathf.Max(1, src.width >> 2), h = Mathf.Max(1, src.height >> 2);
         var a = RenderTexture.GetTemporary(w, h, 0, RenderTextureFormat.ARGBHalf); var b = RenderTexture.GetTemporary(w, h, 0, RenderTextureFormat.ARGBHalf);
