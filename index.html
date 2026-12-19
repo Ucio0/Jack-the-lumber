@@ -416,7 +416,7 @@ crewUpdate();relicUpdate();gearUpdate();$("tabAc").textContent=S.acorns?"· "+S.
  checkAch()}
 // all sounds are synthesized, so nothing has to download
 let seaIdx=1,AC=null,out=null,muted=false,noiseBuf=null,bus={},curBus="ui",windG=null;
-const SET0={master:.2,music:.5,amb:.7,fx:.9,ui:.8,season:"auto"};let SET=Object.assign({},SET0);
+const SET0={master:.2,music:.5,amb:.7,fx:.9,ui:.8,season:"auto",steps:1};let SET=Object.assign({},SET0);
 try{Object.assign(SET,JSON.parse(localStorage.getItem("timber-trail-v1-set")||"{}"))}catch(e){}
 const saveSet=()=>{try{localStorage.setItem("timber-trail-v1-set",JSON.stringify(SET))}catch(e){}};
 const applyVol=()=>{if(!AC)return;out.gain.value=muted?0:SET.master;for(const k of["music","amb","fx","ui"])bus[k].gain.value=SET[k];if(windG)windG.gain.value=.05*(SET.amb>0?1:0)};
@@ -445,10 +445,15 @@ const sfx={
 sfx.step=()=>{curBus="amb";if(realm==="mine"){hiss(2200,.05,.16,"bandpass",0,3);tone(rnd(300,420),.04,.1,"square")}else if(seaIdx===3){hiss(rnd(3200,4800),.07,.16,"bandpass",0,2);hiss(rnd(2000,3000),.1,.1,"bandpass",.05,2)}else if(seaIdx===2){hiss(rnd(2800,4200),.14,.13,"bandpass",0,1.2);hiss(1500,.1,.08,"bandpass",.04)}else if(seaIdx===0){hiss(rnd(350,550),.09,.15,"lowpass");hiss(rnd(1800,2400),.04,.05,"bandpass")}else hiss(rnd(500,900),.08,.12)};
 sfx.bonus=n=>[660,880,1175].forEach((f,i)=>{const q=f*Math.pow(2,Math.min(n,8)/12);tone(q,.16,.16,"triangle",q,i*.05)});
 for(const[b,names]of Object.entries({fx:["chop","pick","creak","crash","shatter"],amb:["bird","step"],ui:["collect","sell","buy","power","bonus","deny"]}))for(const n of names){const f=sfx[n];sfx[n]=(...a)=>{curBus=b;f(...a)}}
+{const old=sfx.step;sfx.step=()=>{if(!SET.steps){old();return}curBus="amb";const v=SET.steps;if(v===1){tone(rnd(70,90),.09,.5,"sine",45);hiss(rnd(300,450),.06,.12)}else if(v===2){tone(rnd(260,320),.05,.18,"triangle",200);tone(rnd(500,600),.03,.08,"sine")}else{hiss(rnd(900,1300),.05,.2,"bandpass",0,2);hiss(rnd(1800,2400),.04,.1,"bandpass",.04,2)}}}
+let bossBeat=0;
+function bossMusic(){if(!AC||muted||SET.music<=0||document.hidden)return;const b=window.GAME&&GAME.boss;if(!b||b.dead)return;curBus="music";const root=b.rock?73.4:82.4,pat=[0,0,3,0,5,0,3,7],i=bossBeat++%8,f=root*Math.pow(2,pat[i]/12);
+ tone(f,.26,.14,"sawtooth",f*.97);if(i%2===0)tone(62,.18,.5,"sine",38);if(i%4===2)hiss(1800,.12,.3,"bandpass",0,1.5);hiss(6000,.04,.08,"highpass");if(i===0){pad(root,3,.06);pad(root*1.5,3,.04)}if(b.enraged)tone(f*2,.12,.06,"square")}
+setInterval(bossMusic,260);
 // gentle generative music: slow pads that follow the realm and season
 function pad(f,dur,vol,delay=0){if(!AC||vol<=0)return;const t=AC.currentTime+delay,g=AC.createGain();g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+dur*.4);g.gain.exponentialRampToValueAtTime(.0001,t+dur);for(const ty of["sine","triangle"]){const o=AC.createOscillator();o.type=ty;o.frequency.value=f*(ty==="triangle"?1.003:1);const m=AC.createGain();m.gain.value=ty==="triangle"?.35:1;o.connect(m);m.connect(g);o.start(t);o.stop(t+dur+.1)}g.connect(bus.music)}
 let chordI=0;
-function musicTick(){if(!AC||muted||SET.music<=0||document.hidden)return;const r=typeof realm==="string"?realm:"base",sc=r==="mine"?[0,3,5,7,10]:r==="wood"?[0,2,4,7,9]:[0,2,4,7,9],root=r==="mine"?110:r==="wood"?146.8:130.8,prog=[0,3,1,4,2][chordI++%5];
+function musicTick(){if(!AC||muted||SET.music<=0||document.hidden)return;if(window.GAME&&GAME.boss&&!GAME.boss.dead)return;const r=typeof realm==="string"?realm:"base",sc=r==="mine"?[0,3,5,7,10]:r==="wood"?[0,2,4,7,9]:[0,2,4,7,9],root=r==="mine"?110:r==="wood"?146.8:130.8,prog=[0,3,1,4,2][chordI++%5];
  for(let k=0;k<3;k++){const n=sc[(prog+k*2)%5]+(prog+k*2>=5?12:0);pad(root*Math.pow(2,n/12),9,.05,k*.35)}pad(root/2,10,.06);if(Math.random()<.7){const n=sc[Math.random()*5|0]+12;pad(root*2*Math.pow(2,n/12),3.5,.03,rnd(1,5))}}
 setInterval(musicTick,7500);setTimeout(musicTick,1200);
 addEventListener("pointerdown",audio,true);addEventListener("keydown",audio,true);
@@ -462,7 +467,10 @@ let hardT=0;const hardEl=$("hard");
 hardEl.onclick=()=>{if(Date.now()-hardT<5000){NOSAVE=true;try{localStorage.removeItem(KEY)}catch(e){}hardEl.textContent="Erasing…";location.reload();setTimeout(()=>{hardEl.textContent="Saved data erased. Reload the page."},1500)}else{hardT=Date.now();hardEl.textContent="Click again to erase everything";setTimeout(()=>{if(Date.now()-hardT>=4900)hardEl.textContent="Hard reset"},5100)}};
 $("setx").innerHTML="<b>Season</b><div class=seg id=seg></div><small style='color:#d8cbb0'>Auto changes the season every 200 seconds, so a full year takes about 13 minutes.</small>";
 const segs=[["auto","Auto"],[0,"🌸 Spring"],[1,"☀️ Summer"],[2,"🍂 Autumn"],[3,"❄️ Winter"]];
-function paintSeg(){$("seg").innerHTML="";for(const[v,n]of segs){const b=document.createElement("button");b.textContent=n;b.className=String(SET.season)===String(v)?"on":"";b.onclick=()=>{SET.season=v;saveSet();paintSeg()};$("seg").append(b)}}paintSeg();
+$("setx").insertAdjacentHTML("beforeend","<b style='display:block;margin-top:10px'>Walking sound</b><div class=seg id=seg2></div>");
+const stepSegs=[[1,"Soft thud"],[2,"Wooden tap"],[3,"Gravel crunch"],[0,"Classic"]];
+function paintSeg2(){$("seg2").innerHTML="";for(const[v,n]of stepSegs){const b=document.createElement("button");b.textContent=n;b.className=SET.steps===v?"on":"";b.onclick=()=>{SET.steps=v;saveSet();paintSeg2();audio();sfx.step()};$("seg2").append(b)}}
+function paintSeg(){$("seg").innerHTML="";for(const[v,n]of segs){const b=document.createElement("button");b.textContent=n;b.className=String(SET.season)===String(v)?"on":"";b.onclick=()=>{SET.season=v;saveSet();paintSeg()};$("seg").append(b)}}paintSeg();paintSeg2();
 const HAIRS=["Bald","Short","Long","Mohawk","Ponytail"],SKINS={human:["#f1c9a5","#e0a97c","#c98d5f","#9a6340","#6b4128"],elf:["#f4dcc8","#e8c9a6","#d6b48c","#cfd6e8"],orc:["#6f9a4a","#5a8a3c","#7ea35a","#4f6f3a","#8a9a62"],dwarf:["#e9b995","#d59a6e","#b87a52","#f0c8ae"]},HCOL=["#2a1a10","#5a3720","#a56a2b","#d8b25a","#b8b8b8","#a8341a","#2d4a8a"];
 const RACEH={human:1,orc:1.08,dwarf:.82,elf:1.05},RACEW={human:1,orc:1.25,dwarf:1.2,elf:.85};
 let cc=null,cEdit=false,hr=null;
@@ -909,7 +917,7 @@ const pay0=(inv,extra=0)=>Math.round((extra*(1+S.up.saw*.25)+Object.entries(inv)
 const info=t=>(t.rock?ROCKS:KINDS)[t.k];
 const dropCount=t=>info(t).drops+(Math.random()<S.up.bonus*.1+ab("drop")+fgX(t.rock)+S.pk[t.rock?"mharvest":"wharvest"]*.04?1:0);
 const near=t=>clamp(1-dist(me,t)/30,0,1);
-function dropGear(rock){const set=rock?"mn":"lj",miss=GEAR[set].p.filter(x=>!S.gear[set+"_"+x[0]]);if(!miss.length||Math.random()>.02*(1+S.up.luck*.15))return;const x=miss[Math.random()*miss.length|0];S.gear[set+"_"+x[0]]=1;S.geq[set+"_"+x[0]]=1;toast("Found: "+x[1]+"!"+(setOn(set)?" Set complete: +10% damage to "+GEAR[set].t:""),6);floater(x[2]+" "+x[1],"#9fe0ff",vw()/2,vh()*.45,30,-40,3000);sfx.power();flash(.6);save()}
+function dropGear(rock){const set=rock?"mn":"lj",miss=GEAR[set].p.filter(x=>!S.gear[set+"_"+x[0]]);if(!miss.length||Math.random()>.001*(1+S.up.luck*.15))return;const x=miss[Math.random()*miss.length|0];S.gear[set+"_"+x[0]]=1;S.geq[set+"_"+x[0]]=1;toast("Found: "+x[1]+"!"+(setOn(set)?" Set complete: +10% damage to "+GEAR[set].t:""),6);floater(x[2]+" "+x[1],"#9fe0ff",vw()/2,vh()*.45,30,-40,3000);sfx.power();flash(.6);save()}
 function reward(t){dropGear(t.rock);streak++;streakT=9;const n=Math.min(streak,10);if(n>1){const c=n*2;S.coins+=c;sfx.bonus(n);floater("COMBO ×"+streak+"  +"+c,"#ffd23f",vw()/2,vh()*.36,20+n*1.5,-50,1100)}flash(.35+n*.03)}
 function fell(t,own){t.state="falling";t.age=0;const dx=t.x-me.x,dz=t.z-me.z,l=Math.hypot(dx,dz)||1;t.dir={x:dx/l,z:dz/l};
  // fall axis expressed in the tree's own rotated frame
@@ -981,7 +989,7 @@ function rebirth(){const g=pending();if(cl()<3||g<1)return;S=Object.assign(fresh
 rebirthFn=rebirth;
 let armed;$("wipe").onclick=()=>{if(armed){S=fresh();resetWorld();travel("base",true);openCreator(true);armed=clearTimeout(armed);$("wipe").textContent="Erase save"}else{$("wipe").textContent="Press again to erase";armed=setTimeout(()=>{armed=0;$("wipe").textContent="Erase save"},3000)}};
 function revive(t){if(t.crack)t.crack.visible=false;t.sq=t.sqV=0;t.ghost=1;t.barT=0;t.state="up";t.hp=t.max;t.age=0;t.body.visible=true;t.rubble.visible=false}
-function update(dt){if(!Number.isFinite(me.x+me.z+me.vx+me.vz+me.yaw+me.pitch)){me.x=0;me.z=5.5;me.vx=me.vz=0;me.yaw=0;me.pitch=0}clock+=dt;wind.value=clock;me.shake=Math.max(0,me.shake-dt);
+function update(dt){if(me.ko){me.ko=false;doKO()}if(!Number.isFinite(me.x+me.z+me.vx+me.vz+me.yaw+me.pitch)){me.x=0;me.z=5.5;me.vx=me.vz=0;me.yaw=0;me.pitch=0}clock+=dt;wind.value=clock;me.shake=Math.max(0,me.shake-dt);
  if(toastT>0&&(toastT-=dt)<=0)$("toast").style.opacity=0;
  if((streakT-=dt)<=0)streak=0;if((comboT-=dt)<=0)combo=0;denyT-=dt;for(let i=2;i<5;i++)cool[i]=Math.max(0,cool[i]-dt);
  if((birdT-=dt)<=0){birdT=rnd(3,9);sfx.bird()}
@@ -989,7 +997,7 @@ function update(dt){if(!Number.isFinite(me.x+me.z+me.vx+me.vz+me.yaw+me.pitch)){
  me.yaw+=((keys.ArrowLeft?1:0)-(keys.ArrowRight?1:0))*2.2*dt;
  let f=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0),s=(keys.KeyD?1:0)-(keys.KeyA?1:0);
  if(stick){f=-stick.dy;s=stick.dx}
- if(me.stun>0){me.stun-=dt;f=s=0}if(me.insp>0)me.insp-=dt;if(me.inspQ&&!menu&&!cine&&tool<2){me.inspQ=false;me.insp=2.4;sfx.power()}
+ if(me.stun>0){me.stun-=dt;f=s=0}if(me.insp>0){me.insp-=dt;if(me.swing>0||hook)me.insp=0}if(me.inspQ&&!menu&&!cine&&tool<2){me.inspQ=false;me.insp=2.4;sfx.power()}
  const l=Math.max(1,Math.hypot(f,s)),sp=(4.6+S.up.boots*.45)*(1+S.pk.feet*.05)*(1+ab("walk")+gearWalk()+bonusWalk())*(me.rootT>0?.35:1)*(buffs.coffee?1.6:1)*(keys.ShiftLeft||keys.ShiftRight?1.45:1),sin=Math.sin(me.yaw),cos=Math.cos(me.yaw);
  const k=ease(f||s?8:11,dt);me.vx+=((-sin*f+cos*s)/l*sp-me.vx)*k;me.vz+=((-cos*f-sin*s)/l*sp-me.vz)*k;
  if(hook)hookStep(dt);
@@ -1287,7 +1295,8 @@ const ABIL={wood:[
  ["Magnet pull","Pulls you toward the guardian",{pull:4.5,col:0x9aa0b8}],["Gem resonance","Shockwaves throw you back",{knock:6,col:0x80ffd0}],["Frost breath","Icy air slows and hurts you",{dust:2.5,slow:1,col:0xa0e0ff}],
  ["Sulphur gas","Poison gas hurts over time",{dust:4.5,col:0xd8d040}],["Deep regrowth","Heals itself and gets invulnerable",{regen:.01,shield:15,col:0x9a70c0}],["Eruption","Fiery strikes and scorching heat",{strikes:2.8,scorch:5,col:0xff6a20}],
  ["Gravity well","Pulls you in and shoves you out",{pull:3.5,knock:8,col:0x6a70ff}],["Mithril armor","Invulnerable phases and thorns",{shield:12,thorns:10,col:0xaad0f0}],["Heart's fury","Poison, strikes, healing and shockwaves",{dust:3,strikes:3.5,regen:.008,knock:9,col:0xffe040}]]};
-function knockedOut(){S.prog=Math.floor(S.prog*.5);toast("You were knocked out! The guardian left and half of this district's progress is lost",5);me.hp=me.hpMax;me.x=0;me.z=5.5;me.vx=me.vz=0;me.yaw=0;me.y=me.vy=0;me.rootT=0;me.stun=0;bossClear();save()}
+function knockedOut(){me.ko=true}
+function doKO(){S.prog=Math.floor(S.prog*.5);hook=null;me.insp=0;me.stun=0;me.vx=me.vz=0;me.y=me.vy=0;me.rootT=0;me.hurtT=9;travel("base",true);me.hp=me.hpMax;toast("You were knocked out! You wake up in the village. Half of this district's progress is lost.",6);save()}
 function abilityTick(dt){const a=bs.ab;if(!a||bs.dead)return;const f=a.fx,dd=Math.hypot(me.x-bs.x,me.z-bs.z),dps=(f.dust||f.scorch||0)*(1+bs.D.ri*.25)*bs.rm;
  if(f.dust&&dd<bs.r+14){if((bs.dp=(bs.dp||0)-dt)<=0){bs.dp=.1;dust(me.x+rnd(-3,3),rnd(.3,2.6),me.z+rnd(-3,3),2,f.col,1.4,1.2)}me.hp-=dps*dt;me.hurtT=0;if(f.slow)me.rootT=Math.max(me.rootT,.25)}
  else if(f.slow&&dd<bs.r+16){me.rootT=Math.max(me.rootT,.25);if((bs.dp=(bs.dp||0)-dt)<=0){bs.dp=.12;dust(me.x+rnd(-3,3),rnd(.3,2.4),me.z+rnd(-3,3),1,f.col,1.4,1.2)}}
@@ -1324,7 +1333,7 @@ function grapple(){if(menu||cine||me.stun>0||hook)return;if(hookCD>0){sfx.deny()
  if(realm!=="base"){for(const t of realm==="wood"?trees:rocks)if(t.state==="up"&&t.g.visible&&open(t.d))cand(t.x,t.rock?1.4:4,t.z,false,1.6)}
  if(!best&&d.y<-.05){const l=o.y/-d.y;if(l<=R&&l>3)best={x:o.x+d.x*l,y:0,z:o.z+d.z*l,boss:false,stand:.3}}
  if(!best){hookCD=.5;hookMax=.5;toast("Nothing to hook onto in range",1.5);sfx.deny();return}
- hook={...best,t:0};hookCD=hookMax=hookCool();sfx.creak(1);flash(.15)}
+ me.insp=0;hook={...best,t:0};hookCD=hookMax=hookCool();sfx.creak(1);flash(.15)}
 function hookStep(dt){const h=hook;h.t+=dt;const tx=h.x,tz=h.z,ty=Math.max(0,Math.min(8,h.y-1.5)),dx=tx-me.x,dz=tz-me.z,dy=ty-me.y,dh=Math.hypot(dx,dz),len=Math.hypot(dh,dy);
  if(len<=h.stand+.6||h.t>1.4){hook=null;const l=dh||1;me.vx=dx/l*7;me.vz=dz/l*7;me.vy=h.y>1?3:0;if(h.boss)hookBoss=1.6;return}
  const sp=34,st=Math.min(1,sp*dt/len);me.vx=dx/(dh||1)*Math.min(sp,dh/dt);me.vz=dz/(dh||1)*Math.min(sp,dh/dt);if(dh<h.stand){me.vx=me.vz=0}me.y=Math.max(0,me.y+dy*st);me.vy=0;me.pitch+=0;me.fovK=Math.max(me.fovK,2)}
@@ -1332,7 +1341,7 @@ let sellReady=false;
 function sellAll(){if(!sellReady||!bag())return false;const c=pay(S.inv,S.extra),n=bag();stock(S.inv);S.extra=0;earn(c);toast("Sold "+n+(n===1?" item":" items"));sfx.sell(n);coins(c);flash(.6);floater("+"+c+" coins","#ffd23f",vw()/2,vh()*.55,44,-90,1600);deliver(S.inv,me);for(const k in S.inv)S.inv[k]=0;save();return true}
 function interact(){if(sellAll())return;if(nearSt&&!menu&&!cine){openStation(nearSt.id);return}petIt()}
 let throwCD=0,thrown=[];const metal=std({color:0xc9d0d6,metalness:.85,roughness:.3});
-function throwTool(){if(menu||cine||realm==="base")return;if(throwCD>0||me.equip<.5){if(throwCD>0)sfx.deny();return}
+function throwTool(){if(menu||cine||realm==="base")return;if(throwCD>0||me.equip<.5){if(throwCD>0)sfx.deny();return}me.insp=0;
  const pick=tool===1,g=new T.Group(),inner=new T.Group();g.add(inner);cyl(.03,.035,.9,beam,0,0,0,inner,8);
  if(pick){box(.8,.08,.08,metal,0,.43,0,inner);box(.1,.2,.08,metal,.38,.36,0,inner);box(.1,.2,.08,metal,-.38,.36,0,inner)}else{box(.05,.34,.4,metal,0,.34,.2,inner)}
  const d=cam.getWorldDirection(new T.Vector3()),p=cam.position.clone().addScaledVector(d,.9);p.y-=.22;g.position.copy(p);scene.add(g);thrown.push({g,inner,v:d.multiplyScalar(30),life:2,pick});
