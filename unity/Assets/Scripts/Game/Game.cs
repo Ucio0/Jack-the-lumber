@@ -22,7 +22,7 @@ public partial class Game : MonoBehaviour
     public static readonly List<Log> logs = new List<Log>();
     public class Orb { public Transform g; public Spr sp; public Label tag; public Transform halo; public float x, z, life; public string type; }
     public static readonly List<Orb> orbs = new List<Orb>();
-    public void Sfx(string name) { } // the synthesized sounds are ported with the sound batch
+    public void Sfx(string name, float v = 1) { Snd.Play(name, v); }
     static readonly Dictionary<string, string> REALM_NAMES = new Dictionary<string, string> { { "base", "Your base" }, { "wood", "The Forest" }, { "mine", "The Mine" } };
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -37,13 +37,13 @@ public partial class Game : MonoBehaviour
 
     void Start()
     {
-        I = this; S = State.Load(); realm = "base";
+        I = this; S = State.Load(); realm = "base"; Settings.Load();
         wld = new World(); vil = new Village(wld); fx = new FX(wld);
         var cg = new GameObject("Main Camera"); cg.tag = "MainCamera";
         cam = cg.AddComponent<Camera>(); cam.fieldOfView = 72; cam.nearClipPlane = .1f; cam.farClipPlane = 400; cam.allowHDR = true; cam.allowMSAA = true;
-        cam.clearFlags = CameraClearFlags.SolidColor; cam.backgroundColor = C(0xac9c88); cam.cullingMask = ~(1 << Hands.LAYER);
-        cg.AddComponent<AudioListener>();
-        wld.sun.cullingMask = ~(1 << Hands.LAYER);
+        cam.clearFlags = CameraClearFlags.SolidColor; cam.backgroundColor = C(0xac9c88); cam.cullingMask = ~(1 << Hands.LAYER | 1 << Hero.LAYER);
+        cg.AddComponent<AudioListener>(); cg.AddComponent<Synth>();
+        wld.sun.cullingMask = ~(1 << Hands.LAYER | 1 << Hero.LAYER);
         hands = new Hands(wld, cam);
         // world and hands render into one HDR target; a last camera runs the post chain to the screen
         var pg = new GameObject("Present"); var pc = pg.AddComponent<Camera>(); pc.cullingMask = 0; pc.clearFlags = CameraClearFlags.Nothing; pc.depth = hands.cam.depth + 1; pc.allowHDR = false; pc.allowMSAA = false;
@@ -53,14 +53,15 @@ public partial class Game : MonoBehaviour
         CosApply();
         foreach (var l in new[] { wld.trees, wld.rocks }) foreach (var t in l) if (t.d == 14 || t.d == 29) t.corrupt = true;
         wld.seaIdx = SeasonNow(); wld.ApplySeason(true);
-        Travel(S.rl, true);
+        Travel(S.rl, true); ApplyHero();
+        if (S.ch == null) Overlay.OpenCreator(true); else if (string.IsNullOrEmpty(S.cls)) Overlay.OpenClass(false);
         var back = S.t > 0 ? Rules.Away((System.DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() - S.t) / 1000f) : (0, 0);
         HUD.Toast(back.c > 0 ? "Welcome back! Your workers earned " + Rules.N(back.c) + " coins in " + Mathf.RoundToInt(back.sec / 60) + " min" : "Sell at the depot in the middle of the realm. Your base turns sales into a village", back.c > 0 ? 8 : 6);
     }
     void OnApplicationQuit() { S.Save(); }
     void OnApplicationPause(bool p) { if (p) S.Save(); }
 
-    int SeasonNow() { return (int)(System.DateTimeOffset.UtcNow.ToUnixTimeSeconds() / 200 % 4); }
+    int SeasonNow() { if (Settings.season != "auto" && int.TryParse(Settings.season, out var fixedSea)) return Mathf.Clamp(fixedSea, 0, 3); return (int)(System.DateTimeOffset.UtcNow.ToUnixTimeSeconds() / 200 % 4); }
 
     // ---------- realms
     public void Travel(string r, bool quiet = false)
@@ -108,7 +109,7 @@ public partial class Game : MonoBehaviour
         int c = Pay(), n = S.Bag();
         foreach (var kv in S.inv) S.mat[kv.Key] = (S.mat.TryGetValue(kv.Key, out var had) ? had : 0) + kv.Value;
         S.extra = 0; Earn(c);
-        HUD.Toast("Sold " + n + (n == 1 ? " item" : " items")); Sfx("sell"); HUD.Coins(c); HUD.Flash(.6f); HUD.Floater("+" + c + " coins", Painter.Hex("#ffd23f"), HUD.vw / 2, HUD.vh * .55f, 44, -90, 1600);
+        HUD.Toast("Sold " + n + (n == 1 ? " item" : " items")); Sfx("sell", n); HUD.Coins(c); HUD.Flash(.6f); HUD.Floater("+" + c + " coins", Painter.Hex("#ffd23f"), HUD.vw / 2, HUD.vh * .55f, 44, -90, 1600);
         vil.Deliver(new Dictionary<string, int>(S.inv), new Vector2(me.x, me.z));
         foreach (var k in new List<string>(S.inv.Keys)) S.inv[k] = 0;
         S.Save(); return true;
@@ -184,13 +185,13 @@ public partial class Game : MonoBehaviour
     {
         t.state = "falling"; t.age = 0; float dx = t.x - me.x, dz = t.z - me.z, l = hypot(dx, dz); if (l == 0) l = 1; t.dir = new Vector2(dx / l, dz / l);
         t.axis = Quaternion.AngleAxis(-t.rotY * Mathf.Rad2Deg, Vector3.up) * V(t.dir.y, 0, -t.dir.x);
-        t.stump.Vis(true); S.total++; Advance(t); Sfx("creak"); if (own) Reward(t);
+        t.stump.Vis(true); S.total++; Advance(t); Sfx("creak", Near(t)); if (own) Reward(t);
     }
     // gear drops, combo streak and the flash on every felled tree or broken rock
     void Reward(Node t)
     {
         DropGear(t.rock); streak++; streakT = 9; int n = Mathf.Min(streak, 10);
-        if (n > 1) { int c = n * 2; S.coins += c; Sfx("bonus"); HUD.Floater("COMBO ×" + streak + "  +" + c, Painter.Hex("#ffd23f"), HUD.vw / 2, HUD.vh * .36f, 20 + n * 1.5f, -50, 1100); }
+        if (n > 1) { int c = n * 2; S.coins += c; Sfx("bonus", n); HUD.Floater("COMBO ×" + streak + "  +" + c, Painter.Hex("#ffd23f"), HUD.vw / 2, HUD.vh * .36f, 20 + n * 1.5f, -50, 1100); }
         HUD.Flash(.35f + n * .03f);
     }
     void DropGear(bool rock)
@@ -207,7 +208,7 @@ public partial class Game : MonoBehaviour
     }
     void Land(Node t)
     {
-        var dr = t.dir; float n = Near(t);
+        var dr = t.dir; float n = Near(t); Sfx("crash", n);
         if (n > .45f) me.fovK = Mathf.Max(me.fovK, 2);
         fx.Flare(t.x + dr.x * 4, .5f, t.z + dr.y * 4, 0xffe6b0, 3.4f, .4f); fx.Wave(t.x + dr.x * 2, t.z + dr.y * 2, 0xd8c090, 3);
         for (int i = 1; i < 7; i++) fx.Dust(t.x + dr.x * i * .9f, .25f, t.z + dr.y * i * .9f, 3, 0xa89068, 1.3f, .5f);
@@ -221,7 +222,7 @@ public partial class Game : MonoBehaviour
     float Near(Node t) { return clamp(1 - Dist(t) / 30, 0, 1); }
     void Shatter(Node t, bool own = false, bool quiet = false)
     {
-        Sfx("shatter"); if (own) { Reward(t); slowT = Mathf.Max(slowT, .16f); me.fovK = Mathf.Max(me.fovK, 2.4f); HUD.Flash(.22f); }
+        Sfx("shatter", Near(t)); if (own) { Reward(t); slowT = Mathf.Max(slowT, .16f); me.fovK = Mathf.Max(me.fovK, 2.4f); HUD.Flash(.22f); }
         fx.Flare(t.x, .9f, t.z, t.k == 2 ? 0xffc080 : t.k == 3 ? 0x90e8ff : 0xfff0c8, 4.2f, .38f); fx.Shards(t.x, .7f, t.z, t.mat, 9, 3.2f, .2f, .38f); fx.Burst(t.x, 1, t.z, fx.sparkMat, 14, 6);
         fx.Shards(t.x, .65f, t.z, t.mat, 22, 4.2f, .09f, .3f); if (t.k > 0) fx.Shards(t.x, .8f, t.z, wld.veinMats[t.k], 10, 4.5f, .06f, .12f); fx.Burst(t.x, .8f, t.z, fx.sparkMat, 18, 5);
         fx.Dust(t.x, .4f, t.z, 12, 0x9a9288, 1.5f, .6f); fx.Wave(t.x, t.z, t.k == 2 ? 0xffa050 : t.k == 1 ? 0x8090ff : 0xe0d8c8, 3.2f);
@@ -247,21 +248,22 @@ public partial class Game : MonoBehaviour
     void Look(float dx, float dy, float s) { me.yaw -= dx * s; me.pitch = clamp(me.pitch - dy * s, -1.2f, 1.2f); }
     void Inputs()
     {
-        if (Input.GetKeyDown(KeyCode.Tab)) Menu.Toggle(!Menu.work);
+        if (Overlay.Any) { }
+        else if (Input.GetKeyDown(KeyCode.Tab)) Menu.Toggle(!Menu.work);
         else if (Menu.station != null && (Input.GetKeyDown(KeyCode.Escape) || Input.GetKeyDown(KeyCode.E))) Menu.CloseStation();
         else if (Menu.work && Input.GetKeyDown(KeyCode.Escape)) Menu.Toggle(false);
         else if (Input.GetKeyDown(KeyCode.Escape)) Cursor.lockState = CursorLockMode.None;
-        bool was = menu; menu = Menu.Open; if (menu && !was) { Cursor.lockState = CursorLockMode.None; me.vx = me.vz = 0; }
+        bool was = menu; menu = Menu.Open || Overlay.Any; if (menu && !was) { Cursor.lockState = CursorLockMode.None; me.vx = me.vz = 0; }
         if (Input.GetMouseButtonDown(0) && !menu && !was && !UI.overUI) Cursor.lockState = CursorLockMode.Locked;
         if (Cursor.lockState == CursorLockMode.Locked && !menu) Look(Input.GetAxisRaw("Mouse X") * 10, -Input.GetAxisRaw("Mouse Y") * 10, .0024f);
         if (menu) return;
-        if (Input.GetKeyDown(KeyCode.Alpha1)) Select(0);
-        if (Input.GetKeyDown(KeyCode.Alpha2)) Select(1);
+        if (Settings.Down("axe")) Select(0);
+        if (Settings.Down("pick")) Select(1);
         if (Input.mouseScrollDelta.y != 0 && Cursor.lockState == CursorLockMode.Locked) { tool = (tool + 1) % 2; me.equip = 0; }
-        if (Input.GetKeyDown(KeyCode.F) && cine == null && tool < 2 && me.insp <= 0) { me.insp = 2.4f; Sfx("power"); }
+        if (Settings.Down("inspect") && cine == null && tool < 2 && me.insp <= 0) { me.insp = 2.4f; Sfx("power"); }
         if (Input.GetKeyDown(KeyCode.Space) && cine == null && hook == null && me.y <= .02f && me.stun <= 0) { me.vy = 8.2f; me.y = .02f; Sfx("step"); }
-        if (Input.GetKeyDown(KeyCode.G)) ThrowTool();
-        if (Input.GetKeyDown(KeyCode.Alpha3)) Grapple();
+        if (Settings.Down("throw")) ThrowTool();
+        if (Settings.Down("hook")) Grapple();
         if (Input.GetKeyDown(KeyCode.E)) Interact();
     }
     public void Select(int i) { if (i == tool) return; tool = i; me.equip = 0; me.swing = 0; Sfx("step"); }
@@ -286,6 +288,20 @@ public partial class Game : MonoBehaviour
         toolCol = Painter.Hex(Rules.CosNow("tool").col);
         hands.glove.SetColor("_Color", C(Rules.CosNow("glove").col)); wld.thatch.SetColor("_Color", C(Rules.CosNow("roof").col));
         var l = Rules.CosNow("lamp"); wld.glow.SetColor("_EmissionColor", C(l.col) * .65f); wld.glow.SetColor("_Color", C(l.col2));
+    }
+    float HeroH() { return S.ch != null ? Overlay.CF(S.ch, "hh", 1) : 1; }
+    public void ApplyHero() { var sk = S.ch != null ? Overlay.CS(S.ch, "skin") : null; if (sk != null) hands.heroSkin.SetColor("_Color", Painter.Hex(sk)); }
+    public void PickClass(string c)
+    {
+        bool first = string.IsNullOrEmpty(S.cls); S.cls = c; if (first) S.coins += 50;
+        Travel(c == "miner" ? "mine" : "wood");
+        HUD.Toast(c == "miner" ? "Miner chosen. Break rocks, sell ore at the depot" : "Lumberjack chosen. Fell trees, sell logs at the depot", 5); S.Save();
+    }
+    // Settings > Hard reset: erase the save and start over at the character creator
+    public void HardReset()
+    {
+        PlayerPrefs.DeleteKey("timber-trail-v1"); S = new State(); ResetWorld(); Menu.Toggle(false); Menu.CloseStation();
+        me.hp = me.hpMax = 100; Travel("base", true); ApplyHero(); Overlay.OpenCreator(true);
     }
     public void Rebirth()
     {
@@ -376,8 +392,8 @@ public partial class Game : MonoBehaviour
         HUD.BarTick(dt);
         me.yaw += ((Key(KeyCode.LeftArrow) ? 1 : 0) - (Key(KeyCode.RightArrow) ? 1 : 0)) * 2.2f * dt;
         bool free = !menu && cine == null;
-        float f = (free && (Key(KeyCode.W) || Key(KeyCode.UpArrow)) ? 1 : 0) - (free && (Key(KeyCode.S) || Key(KeyCode.DownArrow)) ? 1 : 0);
-        float s = (free && Key(KeyCode.D) ? 1 : 0) - (free && Key(KeyCode.A) ? 1 : 0);
+        float f = (free && (Settings.Held("fwd") || Key(KeyCode.UpArrow)) ? 1 : 0) - (free && (Settings.Held("back") || Key(KeyCode.DownArrow)) ? 1 : 0);
+        float s = (free && Settings.Held("right") ? 1 : 0) - (free && Settings.Held("left") ? 1 : 0);
         if (me.stun > 0) { me.stun -= dt; f = s = 0; }
         if (me.insp > 0 && (me.swing > 0 || hook != null)) me.insp = 0;
         float l = Mathf.Max(1, hypot(f, s)), sp = (4.6f + S.up["boots"] * .45f) * (1 + S.pk["feet"] * .05f) * (1 + Rules.Ab("walk") + Rules.GearWalk() + Rules.BonusWalk()) * (me.rootT > 0 ? .35f : 1) * (Rules.Buff("coffee") ? 1.6f : 1) * (Key(KeyCode.LeftShift) || Key(KeyCode.RightShift) ? 1.45f : 1);
@@ -396,7 +412,7 @@ public partial class Game : MonoBehaviour
             float nx = me.x, nz = me.z; if (Allowed(nx, oz)) me.z = oz; else if (Allowed(ox, nz)) me.x = ox; else { me.x = ox; me.z = oz; }
             if (denyT <= 0 && hypot(me.x, me.z) < 28 && realm != "base" && !Open(World.SectorOf(nx, nz) + Off())) { denyT = 2.5f; HUD.Toast("Locked. Clear " + DIST[Off() + S.level].n + " first", 2); }
         }
-        float v = hypot(me.vx, me.vz); me.bob += v * dt * 1.9f; if (v > 1.5f && me.bob > stepAt) stepAt = me.bob + Mathf.PI;
+        float v = hypot(me.vx, me.vz); me.bob += v * dt * 1.9f; if (v > 1.5f && me.bob > stepAt) { stepAt = me.bob + Mathf.PI; Sfx("step"); }
 
         // aim, chop and mine
         float fwx = -Mathf.Sin(me.yaw), fwz = -Mathf.Cos(me.yaw); aimT = null; float best = 1e9f;
@@ -486,7 +502,7 @@ public partial class Game : MonoBehaviour
                 if (hypot(p.x - me.x, p.z - me.z) < .5f)
                 {
                     S.inv[g.item]++; S.extra += ITEMS[g.item].v * ((g.mult == 0 ? 1 : g.mult) - 1);
-                    Destroy(g.m.gameObject); logs.RemoveAt(i); combo++; comboT = 1.5f; Sfx("collect");
+                    Destroy(g.m.gameObject); logs.RemoveAt(i); combo++; comboT = 1.5f; Sfx("collect", combo);
                     HUD.Floater("+1 " + ITEMS[g.item].n, g.item == "gem" ? Painter.Hex("#7fe8ff") : Color.white, HUD.vw / 2 + rnd(-70, 70), HUD.vh * .66f, 17, -60, 800);
                     continue;
                 }
@@ -501,7 +517,7 @@ public partial class Game : MonoBehaviour
         {
             float rr = .5f + .125f * S.up["cart"]; int c = Mathf.RoundToInt(Pay() * rr), n = S.Bag();
             foreach (var kv in S.inv) S.mat[kv.Key] = State.Get(S.mat, kv.Key) + kv.Value; vil.Deliver(new Dictionary<string, int>(S.inv), new Vector2(me.x, me.z));
-            foreach (var key in new List<string>(S.inv.Keys)) S.inv[key] = 0; S.extra = 0; Earn(c); cartT = 4; Sfx("sell"); HUD.Floater("Cart sold " + n + " for " + c, Painter.Hex("#9fe8ff"), HUD.vw / 2, HUD.vh * .5f, 26, -80, 1500);
+            foreach (var key in new List<string>(S.inv.Keys)) S.inv[key] = 0; S.extra = 0; Earn(c); cartT = 4; Sfx("sell", n); HUD.Floater("Cart sold " + n + " for " + c, Painter.Hex("#9fe8ff"), HUD.vw / 2, HUD.vh * .5f, 26, -80, 1500);
         }
         OrbTick(dt); CrewTick(dt); PetTick(dt); BossTick(dt); ThrowTick(dt);
         // portals
@@ -519,10 +535,10 @@ public partial class Game : MonoBehaviour
         float rdt = Mathf.Clamp(Time.unscaledDeltaTime, 0, .05f), dt = rdt; if (slowT > 0) { slowT -= rdt; dt = rdt * .28f; }
         Inputs();
         me.fovK *= Mathf.Exp(-9 * rdt);
-        Tick(dt);
+        Tick(dt); Snd.Tick(rdt); Hero.Tick(Overlay.open == "creator");
         float v = hypot(me.vx, me.vz), amt = Mathf.Min(1, v / 5), q = me.shake * .12f;
         me.kick *= Mathf.Exp(-9 * dt);
-        var cp = V(me.x + Mathf.Sin(clock * 71) * q * .6f, 1.7f + me.y - (me.stun > 0 ? Mathf.Min(1, me.stun * 1.5f) * .9f : 0) + Mathf.Sin(me.bob * 2) * .045f * amt + Mathf.Sin(clock * 89) * q * .6f, me.z);
+        var cp = V(me.x + Mathf.Sin(clock * 71) * q * .6f, 1.7f * HeroH() + me.y - (me.stun > 0 ? Mathf.Min(1, me.stun * 1.5f) * .9f : 0) + Mathf.Sin(me.bob * 2) * .045f * amt + Mathf.Sin(clock * 89) * q * .6f, me.z);
         var cr = EulerYXZ(me.pitch + me.kick * .022f * Mathf.Cos(me.kick * 5), me.yaw, Mathf.Sin(me.bob) * .006f * amt + Mathf.Sin(clock * 53) * q * .12f);
         if (cine != null) { cp = cine.camPos; cr = cine.camRot; }
         camP = cp; camQ = cr; hands.cam.enabled = cine == null;

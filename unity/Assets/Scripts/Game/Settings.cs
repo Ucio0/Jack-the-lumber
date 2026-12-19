@@ -1,0 +1,68 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+// The settings of index.html (SET): volumes per bus, season, walking sound and key bindings.
+// Saved apart from the game in PlayerPrefs "timber-trail-v1-set"; the mute switch in "timber-trail-v1-mute".
+public static class Settings
+{
+    const string KEY = "timber-trail-v1-set", MUTE = "timber-trail-v1-mute";
+    public static float master = .2f, music = .5f, amb = .7f, fx = .9f, ui = .8f;
+    public static string season = "auto"; public static int steps = 1;
+    public static readonly string[] ACTIONS = { "fwd", "back", "left", "right", "axe", "pick", "throw", "hook", "inspect" };
+    public static readonly Dictionary<string, string> KBN = new Dictionary<string, string> { { "fwd", "Forward" }, { "back", "Back" }, { "left", "Left" }, { "right", "Right" }, { "axe", "Axe" }, { "pick", "Pickaxe" }, { "throw", "Throw" }, { "hook", "Hook" }, { "inspect", "Inspect" } };
+    public static readonly Dictionary<string, KeyCode> KB0 = new Dictionary<string, KeyCode> { { "fwd", KeyCode.W }, { "back", KeyCode.S }, { "left", KeyCode.A }, { "right", KeyCode.D }, { "axe", KeyCode.Alpha1 }, { "pick", KeyCode.Alpha2 }, { "throw", KeyCode.G }, { "hook", KeyCode.Alpha3 }, { "inspect", KeyCode.F } };
+    public static readonly Dictionary<string, KeyCode> KB = new Dictionary<string, KeyCode>(KB0);
+    static bool loaded;
+
+    public static void Load()
+    {
+        if (loaded) return; loaded = true;
+        try
+        {
+            if (Json.Read(PlayerPrefs.GetString(KEY, "{}")) is Dictionary<string, object> d)
+            {
+                float F(string k, float def) { return d.TryGetValue(k, out var v) && v is double x ? Mathf.Clamp01((float)x) : def; }
+                master = F("master", master); music = F("music", music); amb = F("amb", amb); fx = F("fx", fx); ui = F("ui", ui);
+                if (d.TryGetValue("season", out var s)) season = s is double sd ? ((int)sd).ToString() : s as string ?? "auto";
+                if (d.TryGetValue("steps", out var st) && st is double sv) steps = (int)sv;
+                if (d.TryGetValue("keys", out var ks) && ks is Dictionary<string, object> kd)
+                    foreach (var kv in kd) if (KB.ContainsKey(kv.Key) && kv.Value is string name && System.Enum.TryParse(name, out KeyCode kc)) KB[kv.Key] = kc;
+            }
+        }
+        catch { }
+        Synth.muted = PlayerPrefs.GetInt(MUTE, 0) == 1;
+        Apply();
+    }
+    public static void Save()
+    {
+        var keys = new Dictionary<string, object>(); foreach (var kv in KB) keys[kv.Key] = kv.Value.ToString();
+        PlayerPrefs.SetString(KEY, Json.Write(new Dictionary<string, object> { { "master", master }, { "music", music }, { "amb", amb }, { "fx", fx }, { "ui", ui }, { "season", season }, { "steps", steps }, { "keys", keys } }));
+        PlayerPrefs.Save();
+    }
+    public static void Apply() { Synth.master = master; Synth.bus[Synth.MUSIC] = music; Synth.bus[Synth.AMB] = amb; Synth.bus[Synth.FX] = fx; Synth.bus[Synth.UI] = ui; }
+    public static void ToggleMute() { Synth.muted = !Synth.muted; PlayerPrefs.SetInt(MUTE, Synth.muted ? 1 : 0); PlayerPrefs.Save(); }
+
+    public static KeyCode Key(string action) { return KB.TryGetValue(action, out var k) ? k : KeyCode.None; }
+    public static bool Down(string action) { return Input.GetKeyDown(Key(action)); }
+    public static bool Held(string action) { return Input.GetKey(Key(action)); }
+    public static void Bind(string action, KeyCode k)
+    {
+        foreach (var a in ACTIONS) if (a != action && KB[a] == k) KB[a] = KB[action];
+        KB[action] = k; Save();
+    }
+    public static void ResetKeys() { foreach (var kv in KB0) KB[kv.Key] = kv.Value; Save(); }
+    public static string KeyName(KeyCode k)
+    {
+        string s = k.ToString();
+        if (s.StartsWith("Alpha")) return s.Substring(5);
+        if (s.StartsWith("Keypad")) return "Num " + s.Substring(6);
+        switch (k)
+        {
+            case KeyCode.UpArrow: return "↑"; case KeyCode.DownArrow: return "↓"; case KeyCode.LeftArrow: return "←"; case KeyCode.RightArrow: return "→";
+            case KeyCode.LeftShift: return "Shift L"; case KeyCode.RightShift: return "Shift R"; case KeyCode.LeftControl: return "Ctrl L"; case KeyCode.RightControl: return "Ctrl R";
+            case KeyCode.LeftAlt: return "Alt L"; case KeyCode.RightAlt: return "Alt R";
+        }
+        return s;
+    }
+    public static string KeyName(string action) { return KeyName(Key(action)); }
+}

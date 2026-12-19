@@ -1,0 +1,348 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+using static UI;
+
+// The full-screen dialogs of index.html that sit above the game: Settings, the class picker and
+// the character creator with its turning 3D preview.
+public static class Overlay
+{
+    public static string open; // "settings", "class", "creator"
+    public static bool Any { get { return open != null; } }
+    static float scroll, contentH;
+    static readonly Color cream = Hex("#fff3dc"), mute = Hex("#d8cbb0"), accent = Hex("#eca352"), ink = Hex("#1a1008");
+
+    public static void Draw()
+    {
+        var e = Event.current;
+        if (open == "settings") SettingsPanel(e);
+        else if (open == "class") ClassPanel();
+        else if (open == "creator") CreatorPanel(e);
+    }
+    static void Wheel(Event e, float view)
+    {
+        if (e.type == EventType.ScrollWheel) { scroll = Mathf.Clamp(scroll + e.delta.y * 22, 0, Mathf.Max(0, contentH - view)); e.Use(); }
+        scroll = Mathf.Clamp(scroll, 0, Mathf.Max(0, contentH - view));
+    }
+    static void Show(string what) { open = what; scroll = 0; Cursor.lockState = CursorLockMode.None; Menu.Toggle(false); Menu.CloseStation(); }
+
+    // ---------- shared widgets
+    static float Seg(float x, float y, float w, IList<(string label, string icon, bool on, Action act)> items, float size = 13)
+    {
+        float cx = x, rowH = size * 1.4f + 12 + 2, h = rowH;
+        foreach (var it in items)
+        {
+            float bw = TextW(it.label, size, it.on) + 20 + (it.icon != null ? size + 4 : 0) + 2;
+            if (cx + bw > x + w && cx > x) { cx = x; y += rowH + 5; h += rowH + 5; }
+            var r = new Rect(cx, y, bw, rowH);
+            Box(r, it.on ? accent : Hex("#ffffff0d"), 8); Border(r, it.on ? accent : Hex("#ffffff22"), 1, 8);
+            float tx = r.x + 10; if (it.icon != null) { Icon(new Rect(tx, r.y + (rowH - size) / 2, size, size), it.icon); tx += size + 4; }
+            Text(new Rect(tx, r.y, bw, rowH), it.label, size, it.on ? ink : cream, it.on, TextAnchor.MiddleLeft);
+            if (Click(r)) it.act();
+            cx += bw + 5;
+        }
+        return h;
+    }
+    static string dragId;
+    static float Slider(string id, Rect r, float v)
+    {
+        var e = Event.current; float tx = r.x + 8, tw = r.width - 16;
+        if (e.type == EventType.MouseDown && r.Contains(e.mousePosition)) { dragId = id; e.Use(); }
+        if (dragId == id && (e.type == EventType.MouseDrag || e.type == EventType.MouseDown || e.type == EventType.Used)) v = Mathf.Clamp01((e.mousePosition.x - tx) / tw);
+        if (e.rawType == EventType.MouseUp && dragId == id) { dragId = null; changed = id; }
+        float cy = r.y + r.height / 2;
+        Box(new Rect(tx, cy - 3, tw, 6), Hex("#ffffff30"), 3); Box(new Rect(tx, cy - 3, tw * v, 6), accent, 3);
+        Box(new Rect(tx + tw * v - 8, cy - 8, 16, 16), accent, 8); Border(new Rect(tx + tw * v - 8, cy - 8, 16, 16), Hex("#ffffffcc"), 1, 8);
+        return v;
+    }
+    static string changed;
+    static bool Button(Rect r, string t, Color bg, Color border, Color fg, bool bold = false, float size = 15, TextAnchor al = TextAnchor.MiddleCenter)
+    {
+        Box(r, Hover(r) ? Color.Lerp(bg, Color.white, .06f) : bg, 6); Border(r, border, 1, 6);
+        Text(new Rect(r.x + 12, r.y, r.width - 24, r.height), t, size, fg, bold, al);
+        return Click(r);
+    }
+    static GUIStyle fieldSt;
+    static string Field(Rect r, string v, int max)
+    {
+        Box(r, Hex("#00000088"), 8); Border(r, Hex("#ffffff30"), 1, 8);
+        if (fieldSt == null) { fieldSt = new GUIStyle(St(16, true)) { alignment = TextAnchor.MiddleLeft, clipping = TextClipping.Clip }; fieldSt.normal.textColor = fieldSt.focused.textColor = fieldSt.hover.textColor = cream; }
+        fieldSt.fontSize = Mathf.RoundToInt(16 * s);
+        var m = GUI.matrix; var p = m.MultiplyPoint3x4(new Vector3(r.x + 10, r.y, 0)); GUI.matrix = Matrix4x4.identity;
+        GUI.SetNextControlName("cname");
+        var nv = GUI.TextField(new Rect(p.x, p.y, (r.width - 20) * s, r.height * s), v ?? "", max, fieldSt); GUI.matrix = m;
+        if (string.IsNullOrEmpty(nv) && GUI.GetNameOfFocusedControl() != "cname") Text(new Rect(r.x + 10, r.y, r.width - 20, r.height), "Enter a name", 16, Hex("#fff3dc66"), true, TextAnchor.MiddleLeft);
+        return nv;
+    }
+    // ================= settings
+    static string kbWait; static float hardT = -9;
+    public static void OpenSettings() { Show("settings"); kbWait = null; }
+    static readonly (string k, string n)[] SL = { ("master", "Master volume"), ("music", "Music"), ("amb", "Ambience & steps"), ("fx", "Combat & breaking"), ("ui", "Rewards & interface") };
+    static float lastH = 600;
+    static void SettingsPanel(Event e)
+    {
+        if (kbWait != null && e.type == EventType.KeyDown && e.keyCode != KeyCode.None)
+        {
+            if (e.keyCode != KeyCode.Escape && e.keyCode != KeyCode.Tab) { Settings.Bind(kbWait, e.keyCode); }
+            kbWait = null; e.Use(); return;
+        }
+        if (kbWait == null && e.type == EventType.KeyDown && e.keyCode == KeyCode.Escape) { Close(); e.Use(); return; }
+        Box(new Rect(0, 0, W, H), Hex("#0a0705e8"));
+        contentH = lastH + 20; Wheel(e, H);
+        float w = Mathf.Min(440, W * .92f), x = (W - w) / 2, y0 = Mathf.Max(10, (H - lastH) / 2) - scroll, y = y0 + 18, inner = w - 36, ix = x + 18;
+        { Box(new Rect(x, y0, w, lastH), Hex("#1a140d"), 14); Border(new Rect(x, y0, w, lastH), Hex("#ffffff20"), 1, 14); }
+        Text(new Rect(ix, y, inner, 30), "Settings", 22, cream, true, TextAnchor.MiddleLeft, false, true); y += 31 + 10;
+        foreach (var (k, n) in SL)
+        {
+            float v = k == "master" ? Settings.master : k == "music" ? Settings.music : k == "amb" ? Settings.amb : k == "fx" ? Settings.fx : Settings.ui;
+            Text(new Rect(ix, y, 110, 24), n, 14, cream, false, TextAnchor.MiddleLeft);
+            float nv = Slider(k, new Rect(ix + 118, y, inner - 118 - 48, 24), v);
+            Text(new Rect(ix + inner - 40, y, 40, 24), Mathf.RoundToInt(nv * 100) + "%", 14, mute, false, TextAnchor.MiddleRight);
+            if (nv != v) { if (k == "master") Settings.master = nv; else if (k == "music") Settings.music = nv; else if (k == "amb") Settings.amb = nv; else if (k == "fx") Settings.fx = nv; else Settings.ui = nv; Settings.Apply(); Settings.Save(); }
+            if (changed == k) { changed = null; Snd.Play(k == "fx" ? "chop" : k == "ui" ? "buy" : k == "amb" ? "bird" : "power"); }
+            y += 24 + 8;
+        }
+        Text(new Rect(ix, y, inner, 20), "Season", 15, accent, true); y += 22;
+        var segs = new List<(string, string, bool, Action)> { ("Auto", null, Settings.season == "auto", () => { Settings.season = "auto"; Settings.Save(); }) };
+        string[] sn = { "Spring", "Summer", "Autumn", "Winter" }, si = { "spring", "summer", "autumn", "winter" };
+        for (int i = 0; i < 4; i++) { int ii = i; segs.Add((sn[i], si[i], Settings.season == i.ToString(), () => { Settings.season = ii.ToString(); Settings.Save(); })); }
+        y += Seg(ix, y + 8, inner, segs) + 16;
+        string sm = "Auto changes the season every 200 seconds, so a full year takes about 13 minutes.";
+        float th = TextH(sm, 13, inner); Text(new Rect(ix, y - 8, inner, th), sm, 13, mute, false, TextAnchor.UpperLeft, true); y += th + 2;
+        Text(new Rect(ix, y + 10, inner, 20), "Keys", 15, accent, true); y += 32;
+        sm = "Click a key box, then press the new key. Esc cancels."; th = TextH(sm, 13, inner); Text(new Rect(ix, y, inner, th), sm, 13, mute, false, TextAnchor.UpperLeft, true); y += th;
+        var kb = new List<(string, string, bool, Action)>();
+        foreach (var a in Settings.ACTIONS) { var aa = a; kb.Add((Settings.KBN[a] + ": " + (kbWait == a ? "press a key" : Settings.KeyName(a)), null, kbWait == a, () => kbWait = aa)); }
+        y += Seg(ix, y + 8, inner, kb) + 16;
+        if (Button(new Rect(ix, y + 10, inner, 40), "Reset keys", Hex("#221d17"), Hex("#3d3528"), cream)) { Settings.ResetKeys(); kbWait = null; }
+        y += 50;
+        Text(new Rect(ix, y + 10, inner, 20), "Walking sound", 15, accent, true); y += 32;
+        var st = new List<(string, string, bool, Action)>();
+        foreach (var (v, n) in new[] { (1, "Soft thud"), (2, "Wooden tap"), (3, "Gravel crunch"), (0, "Classic") }) { int vv = v; st.Add((n, null, Settings.steps == v, () => { Settings.steps = vv; Settings.Save(); Snd.Play("step"); })); }
+        y += Seg(ix, y + 8, inner, st) + 16;
+        if (Button(new Rect(ix, y + 10, inner, 40), "Edit character", Hex("#221d17"), Hex("#3d3528"), cream)) OpenCreator(false);
+        y += 50;
+        if (Button(new Rect(ix, y + 10, inner, 40), "Change class", Hex("#221d17"), Hex("#3d3528"), cream)) OpenClass(true);
+        y += 50;
+        {
+            float dy = y + 14; string ds = "Erases everything: both realms, workers, relics, cosmetics, golden acorns and rebirths. This cannot be undone.";
+            float dh = TextH(ds, 13, inner - 20); var dr = new Rect(ix, dy, inner, 10 + 20 + 6 + dh + 6 + 40 + 10);
+            Border(dr, Hex("#ff6a5055"), 1, 10);
+            Text(new Rect(ix + 10, dy + 10, inner - 20, 20), "Hard reset", 15, accent, true);
+            Text(new Rect(ix + 10, dy + 36, inner - 20, dh), ds, 13, mute, false, TextAnchor.UpperLeft, true);
+            bool armed = Time.realtimeSinceStartup - hardT < 5;
+            if (Button(new Rect(ix + 10, dy + 42 + dh, inner - 20, 40), armed ? "Click again to erase everything" : "Hard reset", Hex("#5a1a12"), Hex("#ff6a50"), cream, false, 15, TextAnchor.MiddleLeft))
+            { if (armed) { hardT = -9; open = null; Game.I.HardReset(); } else hardT = Time.realtimeSinceStartup; }
+            y = dr.yMax;
+        }
+        if (Button(new Rect(ix, y + 12, inner, 40), "Close", accent, accent, ink, true)) Close();
+        y += 52 + 18;
+        if (e.type == EventType.Repaint) lastH = y - y0;
+    }
+    static void Close() { open = null; kbWait = null; }
+
+    // ================= class picker
+    static bool clsChange;
+    public static void OpenClass(bool change) { clsChange = change; Show("class"); }
+    static void ClassPanel()
+    {
+        var e = Event.current;
+        Grad(new Rect(0, 0, W, H), Hex("#2a2010f7"), Hex("#0b0805fb"));
+        if (clsChange && e.type == EventType.KeyDown && e.keyCode == KeyCode.Escape) { open = null; e.Use(); return; }
+        contentH = lastC + 24; Wheel(e, H);
+        float w = Mathf.Min(620, W - 24), x = (W - w) / 2, y0 = Mathf.Max(12, (H - lastC) / 2) - scroll, y = y0;
+        Text(new Rect(x, y, w, 36), "Choose your trade", 26, cream, true, TextAnchor.MiddleCenter, false, true); y += 36 + 6;
+        string p = "You can visit both realms later. Each realm has its own levels, helpers and skill tree, and your Base ties them together.";
+        float ph = TextH(p, 15, w); Text(new Rect(x, y, w, ph), p, 15, Hex("#cfc4ae"), false, TextAnchor.UpperCenter, true); y += ph + 16;
+        int cols = Mathf.Max(1, Mathf.FloorToInt((w + 12) / (230 + 12))); float cw = (w - 12 * (cols - 1)) / cols;
+        var cards = new[] {
+            ("axe", "Lumberjack", "Fell trees in the Forest realm", "Axe damage +15% · wood sells for 10% more", "lumberjack"),
+            ("pick", "Miner", "Break rocks in the Mine realm", "Pickaxe damage +15% · ore sells for 10% more", "miner"),
+            ("deer", "Skinner", "Hunt beasts for pelts", "Coming soon", null),
+            ("herb", "Botanist", "Grow and gather rare herbs", "Coming soon", null),
+            ("map", "Treasure finder", "Dig up buried loot", "Coming soon", null) };
+        for (int i = 0; i < cards.Length; i += cols)
+        {
+            float rowH = 0;
+            for (int j = i; j < Mathf.Min(cards.Length, i + cols); j++) rowH = Mathf.Max(rowH, CardH(cards[j].Item5 == null, cw));
+            for (int j = i; j < Mathf.Min(cards.Length, i + cols); j++)
+            {
+                var c = cards[j]; bool soon = c.Item5 == null; var r = new Rect(x + (j - i) * (cw + 12), y, cw, rowH);
+                bool hov = !soon && Hover(r); if (hov) r.y -= 2;
+                float a = soon ? .5f : 1;
+                Grad(r, A(Hex("#ffffff10"), a), A(Hex("#ffffff05"), a), 16); Border(r, hov ? accent : A(Hex("#ffffff22"), a), 1, 16);
+                float es = soon ? 28 : 46, cy = r.y + (rowH - CardH(soon, cw)) / 2 + (soon ? 10 : 18);
+                Icon(new Rect(r.center.x - es / 2, cy, es, es), c.Item1, a, soon); cy += es + 6;
+                float bs = soon ? 16 : 20; Text(new Rect(r.x, cy, cw, bs * 1.4f), c.Item2, bs, A(Hex("#ffe19a"), a), true, TextAnchor.MiddleCenter, false, true); cy += bs * 1.4f + 6;
+                float sh = TextH(c.Item3, 13, cw - 28); Text(new Rect(r.x + 14, cy, cw - 28, sh), c.Item3, 13, A(mute, a), false, TextAnchor.UpperCenter, true); cy += sh + 6;
+                float ih = TextH(c.Item4, 13, cw - 28); Text(new Rect(r.x + 14, cy, cw - 28, ih), c.Item4, 13, A(Hex(soon ? "#ffd66b" : "#8ee86a"), a), false, TextAnchor.UpperCenter, true);
+                if (!soon && Click(r)) { open = null; Game.I.PickClass(c.Item5); }
+            }
+            y += rowH + 12;
+        }
+        if (clsChange) { if (Button(new Rect(x, y + 4, w, 40), "Cancel", Hex("#221d17"), Hex("#3d3528"), cream, false, 15, TextAnchor.MiddleLeft)) open = null; y += 48; }
+        if (e.type == EventType.Repaint) lastC = y - y0;
+    }
+    static float lastC = 560;
+    static float CardH(bool soon, float cw) { return soon ? 10 + 28 + 6 + 22 + 6 + 18 + 6 + 18 + 10 : 18 + 46 + 6 + 28 + 6 + TextH("Fell trees in the Forest realm", 13, cw - 28) + 6 + TextH("Pickaxe damage +15% · ore sells for 10% more", 13, cw - 28) + 18; }
+
+    // ================= character creator
+    public static readonly string[] HAIRS = { "Bald", "Short", "Long", "Mohawk", "Ponytail" }, HCOL = { "#2a1a10", "#5a3720", "#a56a2b", "#d8b25a", "#b8b8b8", "#a8341a", "#2d4a8a" };
+    public static readonly Dictionary<string, string[]> SKINS = new Dictionary<string, string[]> {
+        { "human", new[] { "#f1c9a5", "#e0a97c", "#c98d5f", "#9a6340", "#6b4128" } }, { "elf", new[] { "#f4dcc8", "#e8c9a6", "#d6b48c", "#cfd6e8" } },
+        { "orc", new[] { "#6f9a4a", "#5a8a3c", "#7ea35a", "#4f6f3a", "#8a9a62" } }, { "dwarf", new[] { "#e9b995", "#d59a6e", "#b87a52", "#f0c8ae" } } };
+    public static readonly Dictionary<string, float> RACEH = new Dictionary<string, float> { { "human", 1 }, { "orc", 1.08f }, { "dwarf", .82f }, { "elf", 1.05f } }, RACEW = new Dictionary<string, float> { { "human", 1 }, { "orc", 1.25f }, { "dwarf", 1.2f }, { "elf", .85f } };
+    public class Ch { public string name = "", g = "m", race = "human", skin, hc; public int hair = 1; public bool beard; public float h = 50; }
+    static Ch cc; static bool cEdit, heroDirty;
+    public static void OpenCreator(bool first)
+    {
+        cEdit = !first; var c = Game.S.ch;
+        cc = c != null ? new Ch { name = CS(c, "name"), g = CS(c, "g") ?? "m", race = CS(c, "race") ?? "human", skin = CS(c, "skin"), hair = (int)CF(c, "hair", 1), hc = CS(c, "hc"), beard = c.TryGetValue("beard", out var b) && b is bool bb && bb, h = CF(c, "h", 50) }
+            : new Ch { skin = SKINS["human"][1], hc = HCOL[1] };
+        if (!SKINS.ContainsKey(cc.race)) cc.race = "human"; if (cc.skin == null) cc.skin = SKINS[cc.race][0]; if (cc.hc == null) cc.hc = HCOL[1];
+        Show("creator"); heroDirty = true;
+    }
+    public static string CS(Dictionary<string, object> d, string k) { return d.TryGetValue(k, out var v) ? v as string : null; }
+    public static float CF(Dictionary<string, object> d, string k, float def) { return d.TryGetValue(k, out var v) && v is double x ? (float)x : def; }
+    static Dictionary<string, object> Final()
+    {
+        string nm = (cc.name ?? "").Trim(); if (nm == "") nm = Rules.NAMES_[UnityEngine.Random.Range(0, Rules.NAMES_.Length)];
+        return new Dictionary<string, object> { { "name", nm }, { "g", cc.g }, { "race", cc.race }, { "skin", cc.skin }, { "hair", (double)cc.hair }, { "hc", cc.hc }, { "beard", cc.beard }, { "h", (double)cc.h }, { "hh", (double)(RACEH[cc.race] * (.92f + cc.h / 100 * .16f)) } };
+    }
+    static Texture2D heroBg;
+    static void CreatorPanel(Event e)
+    {
+        Box(new Rect(0, 0, W, H), Hex("#0a0705f2"));
+        contentH = lastK + 20; Wheel(e, H);
+        float w = Mathf.Min(640, W * .94f), x = (W - w) / 2, y0 = Mathf.Max(10, (H - lastK) / 2) - scroll, inner = w - 32, ix = x + 16, y = y0 + 16;
+        Box(new Rect(x, y0, w, lastK), Hex("#1a140d"), 14); Border(new Rect(x, y0, w, lastK), Hex("#ffffff20"), 1, 14);
+        Text(new Rect(ix, y, inner, 30), "Create your character", 22, cream, true, TextAnchor.MiddleLeft, false, true); y += 31 + 10;
+        bool wide = inner >= 200 + 16 + 230; float px = wide ? ix : ix + (inner - 200) / 2, fx = wide ? ix + 216 : ix, fw = wide ? inner - 216 : inner, fy = wide ? y : y + 267 + 16;
+        // preview
+        var pr = new Rect(px, y, 200, 267);
+        if (heroBg == null) { var p = new Painter(100, 134); p.RadialRect(50, 53.6f, 0, 90, 0, 0, 100, 134, new[] { 0f, 1f }, new[] { Hex("#4a3a28"), Hex("#1a120a") }); heroBg = p.ToTexture(true, false, false); }
+        if (e.type == EventType.Repaint) { GUI.DrawTexture(pr, heroBg, ScaleMode.StretchToFill, true, 0, Color.white, 0, 12); if (Hero.rt != null) GUI.DrawTexture(pr, Hero.rt, ScaleMode.StretchToFill, true, 0, Color.white, 0, 12); }
+        // fields
+        float cy = fy;
+        Text(new Rect(fx, cy, fw, 16), Spaced("Name"), 12, mute, false); cy += 18;
+        cc.name = Field(new Rect(fx, cy, fw, 38), cc.name, 16); cy += 38 + 9;
+        cy = Fld(fx, cy, fw, "Body", new List<(string, string, bool, Action)> { ("Male", null, cc.g == "m", () => { cc.g = "m"; heroDirty = true; }), ("Female", null, cc.g == "f", () => { cc.g = "f"; if (cc.hair < 2) cc.hair = 2; heroDirty = true; }) });
+        var races = new List<(string, string, bool, Action)>(); foreach (var kv in Data.RACES) { var k = kv.Key; races.Add((kv.Value.n, null, cc.race == k, () => { cc.race = k; cc.skin = SKINS[k][0]; heroDirty = true; })); }
+        cy = Fld(fx, cy, fw, "Race", races, 9 - 9);
+        { string d = Data.RACES[cc.race].n + ": " + Data.RACES[cc.race].d; float dh = TextH(d, 12, fw); Text(new Rect(fx, cy - 5, fw, dh), d, 12, mute, false, TextAnchor.UpperLeft, true); cy += dh + 4; }
+        cy = Swatches(fx, cy, fw, "Skin", SKINS[cc.race], cc.skin, v => { cc.skin = v; heroDirty = true; });
+        var hs = new List<(string, string, bool, Action)>(); for (int i = 0; i < HAIRS.Length; i++) { int ii = i; hs.Add((HAIRS[i], null, cc.hair == i, () => { cc.hair = ii; heroDirty = true; })); }
+        cy = Fld(fx, cy, fw, "Hair", hs);
+        cy = Swatches(fx, cy, fw, "Hair colour", HCOL, cc.hc, v => { cc.hc = v; heroDirty = true; });
+        Text(new Rect(fx, cy, fw, 16), Spaced("Height"), 12, mute, false); cy += 18;
+        float nh = Slider("chh", new Rect(fx - 8, cy, fw + 16, 24), cc.h / 100f) * 100; if (Mathf.Abs(nh - cc.h) > .01f) { cc.h = Mathf.Round(nh); heroDirty = true; } cy += 24 + 9;
+        if (cc.g != "f")
+        {
+            var cr = new Rect(fx, cy, fw, 22); var bx = new Rect(fx, cy + 3, 16, 16); Box(bx, cc.beard ? accent : Hex("#00000088"), 3); Border(bx, Hex("#ffffff55"), 1, 3);
+            if (cc.beard) Text(bx, "✓", 13, ink, true, TextAnchor.MiddleCenter);
+            Text(new Rect(fx + 24, cy, fw - 24, 22), "Beard", 14, cream, false, TextAnchor.MiddleLeft);
+            if (Click(cr)) { cc.beard = !cc.beard; heroDirty = true; }
+            cy += 22 + 9;
+        }
+        y = Mathf.Max(wide ? y + 267 : fy - 16, cy) + 12;
+        float bw = (inner - 8) / 2;
+        if (Button(new Rect(ix, y, bw, 42), "Randomize", Hex("#ffffff10"), Hex("#ffffff22"), cream)) Randomize();
+        if (Button(new Rect(ix + bw + 8, y, bw, 42), Game.S.ch != null ? "Save" : "Begin", accent, accent, ink, true))
+        {
+            Game.S.ch = Final(); open = null; Game.I.ApplyHero(); Game.S.Save();
+            if (string.IsNullOrEmpty(Game.S.cls)) OpenClass(false); else HUD.Toast("Welcome, " + CS(Game.S.ch, "name") + "!", 3);
+        }
+        y += 42 + 16;
+        if (e.type == EventType.Repaint) lastK = y - y0;
+        if (heroDirty && e.type == EventType.Repaint) { heroDirty = false; Hero.Build(Final()); }
+    }
+    static float lastK = 560;
+    static string Spaced(string t) { var sb = new System.Text.StringBuilder(); foreach (var ch in t.ToUpperInvariant()) { sb.Append(ch); sb.Append('\u200A'); } return sb.ToString(); }
+    static float Fld(float x, float y, float w, string label, List<(string, string, bool, Action)> items, float after = 9)
+    {
+        Text(new Rect(x, y, w, 16), Spaced(label), 12, mute, false); y += 18;
+        y += Seg(x, y, w, items) + 4 + after; return y;
+    }
+    static float Swatches(float x, float y, float w, string label, string[] cols, string cur, Action<string> set)
+    {
+        Text(new Rect(x, y, w, 16), Spaced(label), 12, mute, false); y += 18;
+        float cx = x;
+        foreach (var c in cols)
+        {
+            if (cx + 30 > x + w) { cx = x; y += 37; }
+            var r = new Rect(cx, y, 30, 30); bool on = c == cur;
+            if (on) Box(new Rect(r.x - 2, r.y - 2, 34, 34), accent, 17);
+            Box(r, on ? Color.white : Hex("#ffffff33"), 15); Box(new Rect(r.x + 2, r.y + 2, 26, 26), Hex(c), 13);
+            if (Click(r)) set(c);
+            cx += 37;
+        }
+        return y + 30 + 4 + 9;
+    }
+    static void Randomize()
+    {
+        var rs = new List<string>(Data.RACES.Keys); string r = rs[UnityEngine.Random.Range(0, rs.Count)];
+        T Pk<T>(T[] a) { return a[UnityEngine.Random.Range(0, a.Length)]; }
+        cc.g = Pk(new[] { "m", "f" }); cc.race = r; cc.skin = Pk(SKINS[r]); cc.hair = Pk(new[] { 1, 2, 3, 4, 0 }); cc.hc = Pk(HCOL); cc.h = UnityEngine.Random.Range(0, 100);
+        cc.beard = cc.g == "m" && UnityEngine.Random.value < .4f; cc.name = Rules.NAMES_[UnityEngine.Random.Range(0, Rules.NAMES_.Length)]; heroDirty = true;
+    }
+}
+
+// The creator's turning character, built like buildHero() and drawn by its own camera into a texture.
+public static class Hero
+{
+    public const int LAYER = 30;
+    public static RenderTexture rt; static Camera cam; static Transform root, g; static float ry = .5f;
+    static int HexI(string h) { var c = Painter.Hex(h); return (Mathf.RoundToInt(c.r * 255) << 16) | (Mathf.RoundToInt(c.g * 255) << 8) | Mathf.RoundToInt(c.b * 255); }
+    static void Setup()
+    {
+        if (cam != null) return;
+        var rg = new GameObject("Hero"); rg.transform.position = new Vector3(0, -500, 0); rg.transform.localScale = new Vector3(1, 1, -1); root = rg.transform;
+        rt = new RenderTexture(480, 640, 24, RenderTextureFormat.ARGB32) { antiAliasing = 4 };
+        var cg = new GameObject("Hero camera"); cam = cg.AddComponent<Camera>(); cam.fieldOfView = 28; cam.nearClipPlane = .1f; cam.farClipPlane = 50; cam.cullingMask = 1 << LAYER;
+        cam.clearFlags = CameraClearFlags.SolidColor; cam.backgroundColor = new Color(0, 0, 0, 0); cam.targetTexture = rt; cam.aspect = .75f; cam.allowHDR = false;
+        cg.transform.position = new Vector3(0, 1.05f - 500, -5.2f); cg.transform.LookAt(new Vector3(0, .92f - 500, 0));
+        var dl = new GameObject("Hero light").AddComponent<Light>(); dl.type = LightType.Directional; dl.color = Painter.Hex(0xfff0d8); dl.intensity = 2.2f * .6f; dl.cullingMask = 1 << LAYER; dl.shadows = LightShadows.None;
+        dl.transform.rotation = Quaternion.LookRotation(-new Vector3(2, 3, -4).normalized);
+        var fl = new GameObject("Hero fill").AddComponent<Light>(); fl.type = LightType.Directional; fl.color = Painter.Hex(0xffeedd); fl.intensity = .55f; fl.cullingMask = 1 << LAYER; fl.shadows = LightShadows.None;
+        fl.transform.rotation = Quaternion.LookRotation(Vector3.down + Vector3.forward * .3f);
+    }
+    public static void Tick(bool on)
+    {
+        if (cam == null) { if (!on) return; Setup(); }
+        cam.enabled = on; if (!on || g == null) return;
+        ry += .012f * 60 * Time.unscaledDeltaTime; g.localRotation = R.EulerXYZ(0, ry, 0);
+    }
+    public static void Build(Dictionary<string, object> ch)
+    {
+        Setup(); if (g != null) UnityEngine.Object.Destroy(g.gameObject);
+        g = Sc.Group(0, 0, 0, root); g.localRotation = R.EulerXYZ(0, ry, 0);
+        Material Mt(string c, float r = .7f) { return M.Std(HexI(c), rough: r); }
+        Material Mi(int c, float r = .7f) { return M.Std(c, rough: r); }
+        string skinS = Overlay.CS(ch, "skin") ?? "#e0a97c", hcS = Overlay.CS(ch, "hc") ?? "#5a3720", race = Overlay.CS(ch, "race") ?? "human", gen = Overlay.CS(ch, "g") ?? "m";
+        int hair = (int)Overlay.CF(ch, "hair", 1); bool beard = ch.TryGetValue("beard", out var b) && b is bool bb && bb; float hh = Overlay.CF(ch, "hh", 1);
+        var sk = Mt(skinS, .6f); var hm = Mt(hcS, .8f); bool fem = gen == "f"; float bw = Overlay.RACEW[race] * (fem ? .88f : 1);
+        Transform bx(float w, float h, float d, Material m, float x, float y, float z) { return Sc.Box(w, h, d, m, x, y, z, g); }
+        Transform bl(float r, Material m, float x, float y, float z, float sx = 1, float sy = 1, float sz = 1) { var o = Sc.Mesh(Geo.Sphere(r, 20, 16), m, g); o.At(x, y, z); o.Sc3(sx, sy, sz); return o; }
+        var pants = Mi(0x3c4a63); var boots = Mi(0x4a3020); var shirt = Mi(0x8a3a2a, .8f);
+        foreach (var x in new[] { -1f, 1f }) { bx(.17f * bw, .78f, .2f, pants, x * .1f * bw, .45f, 0); bx(.19f * bw, .14f, .3f, boots, x * .1f * bw, .07f, .03f); }
+        bx(.5f * bw, .62f, .28f, shirt, 0, 1.1f, 0); bx(.52f * bw, .07f, .3f, Mi(0x3a2410), 0, .82f, 0);
+        foreach (var x in new[] { -1f, 1f }) { bx(.13f, .32f, .15f, shirt, x * (.3f * bw + .05f), 1.22f, 0); bx(.11f, .3f, .13f, sk, x * (.3f * bw + .05f), .93f, 0); bl(.07f, sk, x * (.3f * bw + .05f), .77f, 0); }
+        bx(.1f, .1f, .1f, sk, 0, 1.45f, 0); bl(.21f, sk, 0, 1.62f, 0, .95f, 1.08f, 1);
+        var eyeM = Mi(0x1a1008); foreach (var x in new[] { -1f, 1f }) { bl(.028f, eyeM, x * .075f, 1.64f, .19f); bx(.07f, .014f, .02f, hm, x * .075f, 1.69f, .2f); }
+        bx(.05f, .012f, .02f, Mi(0x6a3030), 0, 1.53f, .2f);
+        if (race == "elf") foreach (var x in new[] { -1f, 1f }) { var e = Sc.Mesh(Geo.Cone(.045f, .24f, 8), sk, g); e.At(x * .25f, 1.68f, 0); e.Rot(0, 0, -x * 1.25f); }
+        else if (race == "orc") foreach (var x in new[] { -1f, 1f }) { var e = Sc.Mesh(Geo.Cone(.045f, .13f, 8), sk, g); e.At(x * .22f, 1.66f, 0); e.Rot(0, 0, -x * 1.1f); var t = Sc.Mesh(Geo.Cone(.02f, .07f, 6), Mi(0xf2ead2), g); t.At(x * .07f, 1.55f, .19f); }
+        else foreach (var x in new[] { -1f, 1f }) bl(.05f, sk, x * .2f, 1.62f, 0, .5f, 1, .8f);
+        if (hair > 0)
+        {
+            bl(.225f, hm, 0, 1.66f, -.015f, 1, .78f, 1.02f);
+            if (hair == 2) bx(.38f, .55f, .1f, hm, 0, 1.42f, -.17f);
+            if (hair == 3) bx(.07f, .17f, .36f, hm, 0, 1.87f, -.02f);
+            if (hair == 4) { var p = Sc.Mesh(Geo.Cylinder(.05f, .03f, .4f, 10), hm, g); p.At(0, 1.48f, -.27f); p.Rot(.35f, 0, 0); }
+        }
+        if (gen == "m" && (beard || race == "dwarf")) { bl(.17f, hm, 0, 1.48f, .1f, 1, 1.15f, .9f); bx(.18f, .28f, .12f, hm, 0, 1.3f, .13f); }
+        g.Sc1(hh);
+        foreach (var t in g.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = LAYER;
+        foreach (var r in g.GetComponentsInChildren<Renderer>(true)) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+    }
+}

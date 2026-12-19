@@ -42,10 +42,12 @@ The editor script in `Assets/Editor` switches the project to Linear colour on fi
   jump attacks, the 30 district abilities, player HP and knock-outs
 - Corrupted last districts with the glitch shader, needing a Corrupted tool
 - Throwing the tool (G) and the grappling hook (3)
+- Character creator with a turning 3D preview, class choice, Settings (volumes, season, key bindings,
+  walking sound, hard reset) and synthesized sounds and music like the web version
 - Saving to PlayerPrefs (key `timber-trail-v1`) every 5 seconds and on quit
 
 ## Still to port
-Character creator, class choice, settings, sounds and music.
+Nothing from v0.1 is left; the next step is testing in the editor.
 
 Controls: WASD move, Shift run, Space jump, mouse look (click to lock), 1/2 or wheel switch tools,
 F inspect the tool, G throw, 3 grapple, E sell or use a station, Tab Workshop, Esc close or free the mouse.
