@@ -8,7 +8,7 @@ using static Data;
 public class Node
 {
     public float x, z, s = 1, age, hp, max, bend, bendV, sq, sqV, barT, ghost = 1, rotY, bump;
-    public bool carried;
+    public bool carried, boss, minion, corrupt;
     public int d, k; public bool live, rock;
     public string state = "up";
     public Transform g, top, trunk, leaves, stump, body, rubble, notch, crack;

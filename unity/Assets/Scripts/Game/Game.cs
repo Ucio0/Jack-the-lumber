@@ -14,7 +14,7 @@ public partial class Game : MonoBehaviour
     public static int Off() { return realm == "mine" ? NR : 0; }
     public static bool Open(int i) { return i >= Off() && i < Off() + NR && i - Off() <= Mathf.Min(S.level, NR - 1); }
 
-    public class Me { public float x, z = 7, y, vx, vz, vy, yaw, pitch, bob, swing, shake, kick, stop, equip = 1, fovK, pose, stun, insp, swayX, swayY, ly, lp; }
+    public class Me { public float x, z = 7, y, vx, vz, vy, yaw, pitch, bob, swing, shake, kick, stop, equip = 1, fovK, pose, stun, insp, swayX, swayY, ly, lp, hp = 100, hpMax = 100, inv, hurtT = 9, rootT; public bool ko; }
     public static Me me = new Me();
     World wld; public Camera cam; Village vil; FX fx; Hands hands; RenderTexture rt; Village.Station nearSt;
     public static int tool; public static Node aimT; float travelCD, denyT, stepAt, cartT, orbT = 5, streakT, comboT, saveT, achT; int streak, combo; bool sellReady; public static bool menu;
@@ -51,6 +51,7 @@ public partial class Game : MonoBehaviour
         vil.Rebuild();
         new GameObject("HUD").AddComponent<HUD>();
         CosApply();
+        foreach (var l in new[] { wld.trees, wld.rocks }) foreach (var t in l) if (t.d == 14 || t.d == 29) t.corrupt = true;
         wld.seaIdx = SeasonNow(); wld.ApplySeason(true);
         Travel(S.rl, true);
         var back = S.t > 0 ? Rules.Away((System.DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() - S.t) / 1000f) : (0, 0);
@@ -64,7 +65,7 @@ public partial class Game : MonoBehaviour
     // ---------- realms
     public void Travel(string r, bool quiet = false)
     {
-        var prev = realm; if (r == prev && !quiet) return;
+        var prev = realm; if (r == prev && !quiet) return; BossClear(); hook = null;
         realm = r; S.rl = r;
         foreach (var t in wld.trees) t.g.Vis(r == "wood");
         foreach (var t in wld.rocks) t.g.Vis(r == "mine");
@@ -85,7 +86,7 @@ public partial class Game : MonoBehaviour
         else { me.x = 0; me.z = 5.5f; me.yaw = 0; tool = r == "mine" ? 1 : 0; me.equip = 0; me.swing = 0; }
         travelCD = 1.4f;
         if (!quiet) { HUD.Flash(.8f); HUD.Toast(REALM_NAMES[r], 2.5f); if (r == "base") vil.FlyIn(new Vector2(me.x, me.z)); }
-        wld.PaintGates(); S.Save();
+        lockKey = ""; ApplyLocks(); wld.PaintGates(); S.Save();
     }
     void FaceTo(float tx, float tz) { me.yaw = Mathf.Atan2(-(tx - me.x), -(tz - me.z)); }
 
@@ -121,7 +122,7 @@ public partial class Game : MonoBehaviour
         if (S.prog >= D.goal)
         {
             HUD.Toast("Quest complete! The " + D.n + " guardian awakens", 5); Sfx("creak"); HUD.Flash(.6f);
-            ClearDistrict(); // boss fights are ported in a later batch
+            SpawnBoss();
         }
         wld.PaintGates();
     }
@@ -146,9 +147,9 @@ public partial class Game : MonoBehaviour
     }
 
     // ---------- chopping and mining
-    float Damage(Node t, bool lucky)
+    float Damage(Node t, bool lucky) { return Damage(t.rock, lucky); }
+    float Damage(bool rock, bool lucky)
     {
-        bool rock = t.rock;
         return (1 + S.up[rock ? "pick" : "axe"] * .8f) * (1 + Rules.Ab("dmg")) * (1 + Rules.GearDmg(rock)) * (1 + Rules.FgDmg(rock)) * (1 + S.pk[rock ? "mblood" : "wblood"] * .08f) * (S.cls == (rock ? "miner" : "lumberjack") ? 1.15f : 1) * (Rules.Buff("axe") ? 6 : 1) * (1 + Rules.ToolB(0) + Rules.BonusDmg()) * (lucky ? 2 : 1);
     }
     int DropCount(Node t) { var k = (t.rock ? ROCKS : KINDS)[t.k]; return k.drops + (Random.value < S.up["bonus"] * .1f + Rules.Ab("drop") + Rules.FgX(t.rock) + S.pk[t.rock ? "mharvest" : "wharvest"] * .04f ? 1 : 0); }
@@ -212,6 +213,7 @@ public partial class Game : MonoBehaviour
         for (int i = 1; i < 7; i++) fx.Dust(t.x + dr.x * i * .9f, .25f, t.z + dr.y * i * .9f, 3, 0xa89068, 1.3f, .5f);
         fx.Leaves(t.x + dr.x * 5, 1.2f, t.z + dr.y * 5, 70, 1.8f, t.k); fx.Burst(t.x + dr.x * 2.5f, .5f, t.z + dr.y * 2.5f, wld.barkMats[t.k], 40, 4.2f); fx.Wave(t.x + dr.x * 4, t.z + dr.y * 4, 0xd8c090, 4.5f);
         me.shake = Mathf.Max(me.shake, .5f - Dist(t) * .025f);
+        if (!t.carried && n > .45f) slowT = Mathf.Max(slowT, .14f);
         if (t.carried) { t.carried = false; return; }
         if (Random.value < .04f) Gem(t.x + t.dir.x * 2, t.z + t.dir.y * 2);
         for (int i = DropCount(t); i > 0; i--) { float d = rnd(1, 6); Spill(KINDS[t.k].item, t.x + t.dir.x * d + rnd(-.6f, .6f), rnd(.6f, 1.6f), t.z + t.dir.y * d + rnd(-.6f, .6f), DIST[t.d].val); }
@@ -219,7 +221,7 @@ public partial class Game : MonoBehaviour
     float Near(Node t) { return clamp(1 - Dist(t) / 30, 0, 1); }
     void Shatter(Node t, bool own = false, bool quiet = false)
     {
-        Sfx("shatter"); if (own) { Reward(t); me.fovK = Mathf.Max(me.fovK, 2.4f); HUD.Flash(.22f); }
+        Sfx("shatter"); if (own) { Reward(t); slowT = Mathf.Max(slowT, .16f); me.fovK = Mathf.Max(me.fovK, 2.4f); HUD.Flash(.22f); }
         fx.Flare(t.x, .9f, t.z, t.k == 2 ? 0xffc080 : t.k == 3 ? 0x90e8ff : 0xfff0c8, 4.2f, .38f); fx.Shards(t.x, .7f, t.z, t.mat, 9, 3.2f, .2f, .38f); fx.Burst(t.x, 1, t.z, fx.sparkMat, 14, 6);
         fx.Shards(t.x, .65f, t.z, t.mat, 22, 4.2f, .09f, .3f); if (t.k > 0) fx.Shards(t.x, .8f, t.z, wld.veinMats[t.k], 10, 4.5f, .06f, .12f); fx.Burst(t.x, .8f, t.z, fx.sparkMat, 18, 5);
         fx.Dust(t.x, .4f, t.z, 12, 0x9a9288, 1.5f, .6f); fx.Wave(t.x, t.z, t.k == 2 ? 0xffa050 : t.k == 1 ? 0x8090ff : 0xe0d8c8, 3.2f);
@@ -256,8 +258,10 @@ public partial class Game : MonoBehaviour
         if (Input.GetKeyDown(KeyCode.Alpha1)) Select(0);
         if (Input.GetKeyDown(KeyCode.Alpha2)) Select(1);
         if (Input.mouseScrollDelta.y != 0 && Cursor.lockState == CursorLockMode.Locked) { tool = (tool + 1) % 2; me.equip = 0; }
-        if (Input.GetKeyDown(KeyCode.F) && tool < 2 && me.insp <= 0) { me.insp = 2.4f; Sfx("power"); }
-        if (Input.GetKeyDown(KeyCode.Space) && me.y <= .02f && me.stun <= 0) { me.vy = 8.2f; me.y = .02f; }
+        if (Input.GetKeyDown(KeyCode.F) && cine == null && tool < 2 && me.insp <= 0) { me.insp = 2.4f; Sfx("power"); }
+        if (Input.GetKeyDown(KeyCode.Space) && cine == null && hook == null && me.y <= .02f && me.stun <= 0) { me.vy = 8.2f; me.y = .02f; Sfx("step"); }
+        if (Input.GetKeyDown(KeyCode.G)) ThrowTool();
+        if (Input.GetKeyDown(KeyCode.Alpha3)) Grapple();
         if (Input.GetKeyDown(KeyCode.E)) Interact();
     }
     public void Select(int i) { if (i == tool) return; tool = i; me.equip = 0; me.swing = 0; Sfx("step"); }
@@ -297,7 +301,7 @@ public partial class Game : MonoBehaviour
     }
     void ResetWorld()
     {
-        foreach (var l in logs) Destroy(l.m.gameObject); logs.Clear(); foreach (var o in orbs) KillOrb(o); orbs.Clear(); Rules.buffs.Clear();
+        BossClear(); foreach (var l in logs) Destroy(l.m.gameObject); logs.Clear(); foreach (var o in orbs) KillOrb(o); orbs.Clear(); Rules.buffs.Clear();
         foreach (var t in wld.trees) { if (t.state != "up") wld.Grow(t); t.hp = t.max; t.barT = 0; }
         foreach (var t in wld.rocks) { if (t.state != "up") Revive(t); t.hp = t.max; t.barT = 0; }
         vil.queue.Clear(); vil.Rebuild(); CosApply();
@@ -363,6 +367,7 @@ public partial class Game : MonoBehaviour
     // ---------- update (game time)
     void Tick(float dt)
     {
+        if (me.ko) { me.ko = false; DoKO(); }
         clock += dt; Shader.SetGlobalFloat("_TTWind", clock); me.shake = Mathf.Max(0, me.shake - dt); denyT -= dt;
         if ((streakT -= dt) <= 0) streak = 0; if ((comboT -= dt) <= 0) combo = 0;
         foreach (var bk in new List<string>(Rules.buffs.Keys)) { Rules.buffs[bk] -= dt; if (Rules.buffs[bk] <= 0) Rules.buffs.Remove(bk); }
@@ -370,12 +375,15 @@ public partial class Game : MonoBehaviour
         if ((achT += dt) > .5f) { achT = 0; CheckAch(); }
         HUD.BarTick(dt);
         me.yaw += ((Key(KeyCode.LeftArrow) ? 1 : 0) - (Key(KeyCode.RightArrow) ? 1 : 0)) * 2.2f * dt;
-        float f = (!menu && (Key(KeyCode.W) || Key(KeyCode.UpArrow)) ? 1 : 0) - (!menu && (Key(KeyCode.S) || Key(KeyCode.DownArrow)) ? 1 : 0);
-        float s = (!menu && Key(KeyCode.D) ? 1 : 0) - (!menu && Key(KeyCode.A) ? 1 : 0);
+        bool free = !menu && cine == null;
+        float f = (free && (Key(KeyCode.W) || Key(KeyCode.UpArrow)) ? 1 : 0) - (free && (Key(KeyCode.S) || Key(KeyCode.DownArrow)) ? 1 : 0);
+        float s = (free && Key(KeyCode.D) ? 1 : 0) - (free && Key(KeyCode.A) ? 1 : 0);
         if (me.stun > 0) { me.stun -= dt; f = s = 0; }
-        float l = Mathf.Max(1, hypot(f, s)), sp = (4.6f + S.up["boots"] * .45f) * (1 + S.pk["feet"] * .05f) * (1 + Rules.Ab("walk") + Rules.GearWalk() + Rules.BonusWalk()) * (Rules.Buff("coffee") ? 1.6f : 1) * (Key(KeyCode.LeftShift) || Key(KeyCode.RightShift) ? 1.45f : 1);
+        if (me.insp > 0 && (me.swing > 0 || hook != null)) me.insp = 0;
+        float l = Mathf.Max(1, hypot(f, s)), sp = (4.6f + S.up["boots"] * .45f) * (1 + S.pk["feet"] * .05f) * (1 + Rules.Ab("walk") + Rules.GearWalk() + Rules.BonusWalk()) * (me.rootT > 0 ? .35f : 1) * (Rules.Buff("coffee") ? 1.6f : 1) * (Key(KeyCode.LeftShift) || Key(KeyCode.RightShift) ? 1.45f : 1);
         float sin = Mathf.Sin(me.yaw), cos = Mathf.Cos(me.yaw), k = ease(f != 0 || s != 0 ? 8 : 11, dt);
         me.vx += ((-sin * f + cos * s) / l * sp - me.vx) * k; me.vz += ((-cos * f - sin * s) / l * sp - me.vz) * k;
+        if (hook != null) HookStep(dt);
         float ox = me.x, oz = me.z; me.x += me.vx * dt; me.z += me.vz * dt;
         if (me.y > 0 || me.vy > 0) { me.vy -= 24 * dt; me.y = Mathf.Max(0, me.y + me.vy * dt); if (me.y == 0) me.vy = 0; }
         System.Action<float, float, float> push = (cx, cz, r) => { float dx = me.x - cx, dz = me.z - cz, d = hypot(dx, dz); if (d < r && d > 0) { me.x = cx + dx / d * r; me.z = cz + dz / d * r; } };
@@ -395,8 +403,9 @@ public partial class Game : MonoBehaviour
         System.Action<Node, float, float> aim = (t, range, size) =>
         {
             if (!t.g.gameObject.activeSelf || !Open(t.d)) return;
+            if (Blocked(t)) { if (hintT <= 0 && hypot(t.x - me.x, t.z - me.z) < 3.4f) { hintT = 5; HUD.Toast("Corrupted! Forge a corrupted " + (t.rock ? "pickaxe" : "axe") + " at your Base", 4); } return; }
             float dx = t.x - me.x, dz = t.z - me.z, d = hypot(dx, dz);
-            if (d < range && d < best && me.pitch < (t.rock ? .3f : 1) && me.pitch > -1.2f && Mathf.Acos(clamp((dx * fwx + dz * fwz) / d, -1, 1)) < Mathf.Atan(size / d) + .14f) { aimT = t; best = d; }
+            if (d < range && d < best && me.pitch < (t.rock && !t.boss ? .3f : 1) && me.pitch > -1.2f && Mathf.Acos(clamp((dx * fwx + dz * fwz) / d, -1, 1)) < Mathf.Atan(size / d) + .14f) { aimT = t; best = d; }
         };
         foreach (var t in wld.trees)
         {
@@ -424,7 +433,7 @@ public partial class Game : MonoBehaviour
                 t.leaves.Sc1(1 - gone * gone); t.trunk.Sc3(1 - gone, 1, 1 - gone);
                 if (gone >= 1) { t.top.Vis(false); t.state = "stump"; t.age = 0; }
             }
-            else { t.age += dt; if (t.age > 35 / ((1 + S.up["seeds"] * .3f) * (1 + S.pk["soil"] * .08f)) && Dist(t) > 8) wld.Grow(t); }
+            else if (t.state != "absorbed") { t.age += dt; if (t.age > 35 / ((1 + S.up["seeds"] * .3f) * (1 + S.pk["soil"] * .08f)) && Dist(t) > 8) wld.Grow(t); }
         }
         foreach (var t in wld.rocks)
         {
@@ -439,8 +448,10 @@ public partial class Game : MonoBehaviour
                 float g = t.age < 1.5f ? Mathf.Min(1, .2f + t.age * .6f) : 1;
                 t.body.Sc3(g * (1 + t.sq * .6f), g * (1 - t.sq), g * (1 + t.sq * .6f)); t.body.At(Mathf.Sin(clock * 75) * t.sq * .12f, 0, 0);
             }
-            else { t.age += dt; if (t.age > 40 / ((1 + S.up["geo"] * .3f) * (1 + S.pk["soil"] * .08f)) && Dist(t) > 8) Revive(t); }
+            else if (t.state != "absorbed") { t.age += dt; if (t.age > 40 / ((1 + S.up["geo"] * .3f) * (1 + S.pk["soil"] * .08f)) && Dist(t) > 8) Revive(t); }
         }
+        if (bs != null && bs.state == "up" && !bs.dead && !bs.cine) aim(bs, bs.r + 2.6f, bs.r * .85f);
+        foreach (var m in minions) aim(m, 2.9f, .75f);
         float was = me.swing; bool right = aimT != null && me.stun <= 0 && tool == (aimT.rock ? 1 : 0);
         if (right && !menu)
         {
@@ -451,8 +462,13 @@ public partial class Game : MonoBehaviour
                 float dmg = Damage(t, lucky); t.hp -= dmg; me.shake = lucky ? .24f : .13f;
                 Sfx(t.rock ? "pick" : "chop");
                 HUD.Floater((lucky ? "LUCKY! " : "") + "-" + (Mathf.Round(dmg * 10) / 10).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture), lucky ? Painter.Hex("#ffd23f") : Color.white, HUD.vw / 2 + rnd(-50, 50), HUD.vh * .47f, lucky ? 28 : 19, -70, 700, rnd(-40, 40));
-                Strike(t, lucky);
-                if (t.hp <= 0) { if (t.rock) Shatter(t, true); else Fell(t, true); if (Rules.Buff("storm")) Chain(t, t.rock ? wld.rocks : wld.trees); }
+                if (t.boss) { BossHit(bs, lucky); if (t.hp <= 0) BossDie(); }
+                else if (t.minion) MinionDie((Minion)t);
+                else
+                {
+                    Strike(t, lucky);
+                    if (t.hp <= 0) { if (t.rock) Shatter(t, true); else Fell(t, true); if (Rules.Buff("storm")) Chain(t, t.rock ? wld.rocks : wld.trees); }
+                }
             }
         }
         else { me.swing = 0; if (aimT != null && denyT <= 0) { denyT = 2.5f; Sfx("deny"); } }
@@ -487,7 +503,7 @@ public partial class Game : MonoBehaviour
             foreach (var kv in S.inv) S.mat[kv.Key] = State.Get(S.mat, kv.Key) + kv.Value; vil.Deliver(new Dictionary<string, int>(S.inv), new Vector2(me.x, me.z));
             foreach (var key in new List<string>(S.inv.Keys)) S.inv[key] = 0; S.extra = 0; Earn(c); cartT = 4; Sfx("sell"); HUD.Floater("Cart sold " + n + " for " + c, Painter.Hex("#9fe8ff"), HUD.vw / 2, HUD.vh * .5f, 26, -80, 1500);
         }
-        OrbTick(dt); CrewTick(dt); PetTick(dt);
+        OrbTick(dt); CrewTick(dt); PetTick(dt); BossTick(dt); ThrowTick(dt);
         // portals
         foreach (var q in wld.portals) if (q.g.gameObject.activeSelf) q.disc.localRotation *= Quaternion.AngleAxis(dt * .8f * Mathf.Rad2Deg, Vector3.forward);
         if (travelCD > 0) travelCD -= dt;
@@ -500,14 +516,16 @@ public partial class Game : MonoBehaviour
     // ---------- frame: camera and light
     void Update()
     {
-        float rdt = Mathf.Clamp(Time.unscaledDeltaTime, 0, .05f), dt = rdt;
+        float rdt = Mathf.Clamp(Time.unscaledDeltaTime, 0, .05f), dt = rdt; if (slowT > 0) { slowT -= rdt; dt = rdt * .28f; }
         Inputs();
         me.fovK *= Mathf.Exp(-9 * rdt);
         Tick(dt);
         float v = hypot(me.vx, me.vz), amt = Mathf.Min(1, v / 5), q = me.shake * .12f;
         me.kick *= Mathf.Exp(-9 * dt);
-        var cp = V(me.x + Mathf.Sin(clock * 71) * q * .6f, 1.7f + me.y + Mathf.Sin(me.bob * 2) * .045f * amt + Mathf.Sin(clock * 89) * q * .6f, me.z);
+        var cp = V(me.x + Mathf.Sin(clock * 71) * q * .6f, 1.7f + me.y - (me.stun > 0 ? Mathf.Min(1, me.stun * 1.5f) * .9f : 0) + Mathf.Sin(me.bob * 2) * .045f * amt + Mathf.Sin(clock * 89) * q * .6f, me.z);
         var cr = EulerYXZ(me.pitch + me.kick * .022f * Mathf.Cos(me.kick * 5), me.yaw, Mathf.Sin(me.bob) * .006f * amt + Mathf.Sin(clock * 53) * q * .12f);
+        if (cine != null) { cp = cine.camPos; cr = cine.camRot; }
+        camP = cp; camQ = cr; hands.cam.enabled = cine == null;
         cam.transform.SetPositionAndRotation(R.W(cp), R.W(cr));
         float fov = 72 - me.fovK * 2.6f; if (Mathf.Abs(cam.fieldOfView - fov) > .1f) cam.fieldOfView += (fov - cam.fieldOfView) * ease(12, dt);
         World.I.sky.localPosition = cp;
