@@ -395,7 +395,7 @@ crewUpdate();relicUpdate();gearUpdate();$("tabAc").textContent=S.acorns?"· "+S.
  checkAch()}
 // all sounds are synthesized, so nothing has to download
 let seaIdx=1,AC=null,out=null,muted=false,noiseBuf=null,bus={},curBus="ui",windG=null;
-const SET0={master:.8,music:.5,amb:.7,fx:.9,ui:.8,season:"auto"};let SET=Object.assign({},SET0);
+const SET0={master:.2,music:.5,amb:.7,fx:.9,ui:.8,season:"auto"};let SET=Object.assign({},SET0);
 try{Object.assign(SET,JSON.parse(localStorage.getItem("timber-trail-v1-set")||"{}"))}catch(e){}
 const saveSet=()=>{try{localStorage.setItem("timber-trail-v1-set",JSON.stringify(SET))}catch(e){}};
 const applyVol=()=>{if(!AC)return;out.gain.value=muted?0:SET.master;for(const k of["music","amb","fx","ui"])bus[k].gain.value=SET[k];if(windG)windG.gain.value=.05*(SET.amb>0?1:0)};
