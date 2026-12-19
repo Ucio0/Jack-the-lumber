@@ -1,0 +1,473 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+using static Data;
+using static UI;
+
+// The Workshop dialog (tabs Upgrades, Cosmetics, Crew, Gear & Forge, Relics, Prestige) and the
+// village station dialogs, drawn like the web game's #menu and #station panels.
+public static class Menu
+{
+    public static bool work; public static string station; static string tab = "up";
+    public static bool Open { get { return work || station != null; } }
+    static float scroll, contentH, stScroll, stH; static float rbArm = -10;
+    static State S { get { return Game.S; } }
+    static bool Base { get { return Game.realm == "base"; } }
+
+    static readonly Color cream = Hex("#fff3dc"), mute = Hex("#b5ab97"), mute2 = Hex("#d8cbb0"), accent = Hex("#eca352"), goldT = Hex("#ffd66b"), green = Hex("#8ee86a"), secC = Hex("#d9b97a");
+
+    public static void Toggle(bool open)
+    {
+        if (station != null) return;
+        work = open; if (open) { Cursor.lockState = CursorLockMode.None; scroll = 0; }
+    }
+    public static void OpenStation(string id) { station = id; stScroll = 0; Cursor.lockState = CursorLockMode.None; }
+    public static void CloseStation() { station = null; }
+    static void Done() { S.Save(); Village.I.Refresh(); }
+
+    public static void Draw()
+    {
+        var e = Event.current;
+        if (work) Workshop(e);
+        if (station != null) Station(e);
+    }
+
+    // ================= workshop
+    static float hdrH = 58, x0, cw, sy;
+    static void Workshop(Event e)
+    {
+        Grad(new Rect(0, 0, W, H), Hex("#2b2114f2"), Hex("#0f0b07f5"));
+        cw = Mathf.Min(980, W) - 32; x0 = (W - cw) / 2;
+        if (e.type == EventType.ScrollWheel) { scroll = Mathf.Clamp(scroll + e.delta.y * 22, 0, Mathf.Max(0, contentH - (H - hdrH))); e.Use(); }
+        scroll = Mathf.Clamp(scroll, 0, Mathf.Max(0, contentH - (H - hdrH)));
+        sy = hdrH - scroll; float top = sy;
+        UI.clickTop = hdrH;
+        switch (tab)
+        {
+            case "up": Upgrades(); break;
+            case "co": Cosmetics(); break;
+            case "cr": Crew(); break;
+            case "gr": Gear(); break;
+            case "rl": Relics(); break;
+            case "pr": Prestige(); break;
+        }
+        contentH = sy - top + 24; UI.clickTop = 0;
+        Header();
+    }
+    static bool Hit(Rect r, bool enabled = true) { return Click(r, enabled); }
+    static bool Vis(Rect r) { return r.yMax > hdrH - 4 && r.y < H; }
+
+    static void Header()
+    {
+        float inner = Mathf.Min(948, W - 32), hx = (W - inner) / 2;
+        string[][] tabs = { new[] { "up", "up", "Upgrades", "" }, new[] { "co", "palette", "Cosmetics", "" }, new[] { "cr", "people", "Crew", "" }, new[] { "gr", "anvil", "Gear & Forge", "" }, new[] { "rl", "urn", "Relics", RelicN() > 0 ? "· " + RelicN() : "" }, new[] { "pr", "acorn", "Prestige", S.acorns > 0 ? "· " + S.acorns : "" } };
+        float tabsW = 6; foreach (var t in tabs) tabsW += TabW(t) + 4;
+        string coins = N(S.coins); float chipW = 12 + 16 + 6 + TextW(coins, 15, true) + 12;
+        string bulkT = "Buy " + (Rules.bulk == 0 ? "max" : "×" + Rules.bulk); float bulkW = tab == "up" ? TextW(bulkT, 15, true) + 28 : 0, closeW = TextW("Close · Tab", 15, true) + 28;
+        float titleW = TextW("Workshop", 22, true, true) + 16, need = titleW + tabsW + 10 + chipW + 10 + (bulkW > 0 ? bulkW + 10 : 0) + closeW;
+        bool two = need > inner; hdrH = two ? 104 : 58;
+        Box(new Rect(0, 0, W, hdrH), Hex("#14100aee")); Box(new Rect(0, hdrH - 1, W, 1), Hex("#ffffff14"));
+        float y = 12, x = hx;
+        Text(new Rect(x, y, titleW, 34), "Workshop", 22, cream, true, TextAnchor.MiddleLeft, false, true);
+        float tx = two ? hx : x + titleW, ty = two ? 58 : y;
+        // right side
+        float rx = hx + inner - closeW;
+        if (Pill(new Rect(rx, y, closeW, 34), "Close · Tab", accent, Hex("#25170a"), 15)) Toggle(false);
+        if (bulkW > 0) { rx -= bulkW + 10; if (Pill(new Rect(rx, y, bulkW, 34), bulkT, Hex("#221d17"), Hex("#efe8da"), 15, true, Hex("#4a4030"))) Rules.bulk = Rules.bulk == 1 ? 10 : Rules.bulk == 10 ? 0 : 1; }
+        rx -= chipW + 10; var cr = new Rect(rx, y, chipW, 34); Box(cr, Hex("#ffffff10"), 17); Border(cr, Hex("#ffffff18"), 1, 17);
+        Icon(new Rect(rx + 12, y + 9, 16, 16), "coin"); Text(new Rect(rx + 34, y, chipW, 34), coins, 15, Hex("#ffe9a8"), true, TextAnchor.MiddleLeft);
+        // tabs
+        var nav = new Rect(tx, ty, tabsW, 34); Box(nav, Hex("#ffffff0d"), 17);
+        float bx = tx + 3;
+        foreach (var t in tabs)
+        {
+            float w = TabW(t); var r = new Rect(bx, ty + 3, w, 28); bool on = tab == t[0];
+            if (on) Box(r, accent, 14); else if (Hover(r)) Box(r, Hex("#ffffff0a"), 14);
+            Icon(new Rect(bx + 12, ty + 9, 16, 16), t[1]);
+            Text(new Rect(bx + 32, ty + 3, w - 32, 28), t[2] + (t[3] != "" ? " " + t[3] : ""), 14, on ? Hex("#25170a") : mute, true, TextAnchor.MiddleLeft);
+            if (Click(r)) { tab = t[0]; scroll = 0; }
+            bx += w + 4;
+        }
+    }
+    static float TabW(string[] t) { return 32 + TextW(t[2] + (t[3] != "" ? " " + t[3] : ""), 14, true) + 14; }
+    static int RelicN() { int n = 0; foreach (var v in S.bk.Values) if (v != 0) n++; return n; }
+
+    // ---------- layout pieces
+    static void Sec(string t, string em = null)
+    {
+        sy += 22; var st = t.ToUpperInvariant(); string spaced = string.Join("\u200a", st.ToCharArray());
+        float w = TextW(spaced, 12, true); Text(new Rect(x0, sy, w + 4, 16), spaced, 12, secC, true, TextAnchor.MiddleLeft);
+        float ex = x0 + w + 8; if (em != null) { Text(new Rect(ex, sy, 300, 16), em, 12, mute, false, TextAnchor.MiddleLeft); ex += TextW(em, 12) + 8; }
+        GradH(new Rect(ex, sy + 8, x0 + cw - ex, 1), A(secC, .33f), A(secC, 0));
+        sy += 16 + 10;
+    }
+    static void Note(string t, float mt = 14)
+    {
+        sy += mt; float h = TextH(t, 13, cw - 28) + 20; var r = new Rect(x0, sy, cw, h);
+        if (Vis(r)) { Panel(r, Hex("#ffffff0c"), Hex("#ffffff18"), 12); Text(new Rect(x0 + 14, sy + 10, cw - 28, h - 20), t, 13, mute2, false, TextAnchor.UpperLeft, true); }
+        sy += h;
+    }
+    static int Cols(float min, float gap = 10) { return Mathf.Max(1, Mathf.FloorToInt((cw + gap) / (min + gap))); }
+    static void Grid(int n, float min, Func<int, float, float> hOf, Action<int, Rect> draw, float gap = 10)
+    {
+        int cols = Cols(min, gap); float colW = (cw - gap * (cols - 1)) / cols;
+        for (int i = 0; i < n; i += cols)
+        {
+            float rh = 0; for (int j = i; j < Mathf.Min(n, i + cols); j++) rh = Mathf.Max(rh, hOf(j, colW));
+            for (int j = i; j < Mathf.Min(n, i + cols); j++) { var r = new Rect(x0 + (j - i) * (colW + gap), sy, colW, rh); if (Vis(r)) draw(j, r); }
+            sy += rh + gap;
+        }
+        if (n > 0) sy -= gap;
+    }
+
+    // the .up card: icon tile, name, description, pips and a cost pill
+    class Card { public string icon, nm, ds, cost; public int pips = -1, lv; public bool levelText, maxed, no, disabled, lockDim, grey; public Color? swatch; }
+    static float CostW(Card c) { if (c.cost == null) return 0; return c.no ? 96 : TextW(c.cost, 13, true) + 22; }
+    static float CardH(Card c, float w)
+    {
+        float tw = w - 24 - 46 - 12 - (c.cost != null ? CostW(c) + 12 : 0);
+        float h = TextH(c.nm, 14, tw, true) + 2 + TextH(c.ds, 12, tw) + (c.pips >= 0 || c.levelText ? 3 + 8 : 0);
+        if (c.no && c.cost != null) h = Mathf.Max(h, TextH(c.cost, 11, 76) + 12);
+        return Mathf.Max(46, h) + 22;
+    }
+    static bool DrawCard(Card c, Rect r)
+    {
+        bool hover = !c.disabled && Hover(r);
+        var rr = hover ? new Rect(r.x, r.y - 2, r.width, r.height) : r; float a = c.lockDim ? .5f : 1;
+        if (hover) Grad(rr, Hex("#eca35222"), Hex("#eca3520a"), 14); else Grad(rr, Hex("#ffffff0c"), Hex("#ffffff05"), 14);
+        Border(rr, hover ? Hex("#eca352aa") : Hex("#ffffff14"), 1, 14);
+        var ib = new Rect(rr.x + 12, rr.y + rr.height / 2 - 23, 46, 46); Box(ib, A(Hex(c.lockDim ? "#ffd66b22" : "#ffffff16"), a), 12); Border(ib, A(Hex("#ffffff18"), a), 1, 12);
+        if (c.swatch.HasValue)
+        {
+            var sw = c.swatch.Value; var sr = new Rect(ib.center.x - 13, ib.center.y - 13, 26, 26);
+            Box(new Rect(sr.x - 5, sr.y - 5, 36, 36), A(sw, .25f), 18); Box(sr, sw, 13); Border(sr, Hex("#ffffff55"), 2, 13);
+        }
+        else Icon(new Rect(ib.x + 11, ib.y + 11, 24, 24), c.icon, a * (c.disabled ? .85f : 1), c.grey || (c.disabled && c.lockDim));
+        float cwid = c.cost != null ? CostW(c) : 0, tx = rr.x + 12 + 46 + 12, tw = rr.width - (tx - rr.x) - 12 - (cwid > 0 ? cwid + 12 : 0);
+        float hn = TextH(c.nm, 14, tw, true), hd = TextH(c.ds, 12, tw), th = hn + 2 + hd + (c.pips >= 0 || c.levelText ? 11 : 0), ty = rr.y + rr.height / 2 - th / 2;
+        Text(new Rect(tx, ty, tw, hn), c.nm, 14, A(cream, a), true, TextAnchor.UpperLeft, true);
+        Text(new Rect(tx, ty + hn + 2, tw, hd), c.ds, 12, A(mute, a), false, TextAnchor.UpperLeft, true);
+        float py = ty + hn + 2 + hd + 3;
+        if (c.levelText) Text(new Rect(tx, py - 3, 100, 14), "Level " + c.lv, 11, secC, true, TextAnchor.MiddleLeft);
+        else if (c.pips > 0) for (int i = 0; i < c.pips; i++) { var p = new Rect(tx + i * 12, py, 9, 5); if (i < c.lv) GradH(p, goldT, accent, 3); else Box(p, Hex("#ffffff1c"), 3); }
+        if (c.cost != null)
+        {
+            var cr = new Rect(rr.xMax - 12 - cwid, rr.y + rr.height / 2 - 14, cwid, 28); float ca = c.disabled && !c.maxed ? .55f : 1;
+            if (c.no) Text(new Rect(cr.x - 4, rr.y, cr.width + 8, rr.height), c.cost, 11, mute, false, TextAnchor.MiddleCenter, true);
+            else
+            {
+                var col = c.maxed ? green : goldT; Box(cr, A(new Color(0, 0, 0, .25f), ca), 14); Border(cr, A(col, .2f * ca), 1, 14);
+                Text(cr, c.cost, 13, A(col, ca), true, TextAnchor.MiddleCenter);
+            }
+        }
+        return Hit(r, !c.disabled);
+    }
+
+    // ---------- upgrades
+    static void Upgrades()
+    {
+        var groups = new List<string>(); foreach (var s in SHOP) if (!groups.Contains(s.g)) groups.Add(s.g);
+        foreach (var gname in groups)
+        {
+            Sec(GN.TryGetValue(gname, out var gn) ? gn : gname);
+            var items = Array.FindAll(SHOP, s => s.g == gname); var cards = new Card[items.Length];
+            for (int i = 0; i < items.Length; i++)
+            {
+                var s = items[i]; int lv = S.up[s.k]; bool done = s.max > 0 && lv >= s.max;
+                cards[i] = new Card { icon = UIC.TryGetValue(s.k, out var ic) ? ic : null, nm = s.n, ds = s.d, pips = s.max > 0 && s.max <= 12 ? s.max : -1, levelText = !(s.max > 0 && s.max <= 12), lv = lv, maxed = done, cost = done ? "Maxed" : Rules.Cost2(s), disabled = done || S.coins < Rules.Price(s) };
+            }
+            Grid(items.Length, 270, (i, w) => CardH(cards[i], w), (i, r) => { if (DrawCard(cards[i], r) && Rules.Buy(items[i])) { Game.I.Sfx("buy"); S.Save(); } });
+        }
+        Sec("Achievements", Rules.AchN() + "/" + ACH.Length + " · +" + Rules.AchN() * 2 + "% coins");
+        Grid(ACH.Length, 270, (i, w) => 54, (i, r) =>
+        {
+            bool done = S.ach.ContainsKey(i.ToString()); float a = done ? 1 : .5f; var a2 = ACH[i];
+            Box(r, done ? Hex("#8ee86a12") : Hex("#ffffff07"), 12); Border(r, done ? Hex("#8ee86a66") : A(Hex("#ffffff14"), a), 1, 12);
+            var ib = new Rect(r.x + 11, r.y + r.height / 2 - 17, 34, 34); Box(ib, A(Hex("#ffffff10"), a), 10); Icon(new Rect(ib.x + 7, ib.y + 7, 20, 20), "trophy", a, !done);
+            Text(new Rect(r.x + 55, r.y + 9, r.width - 64, 18), a2.n, 13, A(cream, a), true);
+            Text(new Rect(r.x + 55, r.y + 27, r.width - 64, 18), a2.d + " · +" + N(a2.c) + " coins", 12, A(mute, a), false, TextAnchor.UpperLeft, true);
+        });
+    }
+
+    // ---------- cosmetics
+    static void Cosmetics()
+    {
+        if (!Base) Note("Cosmetics are bought and equipped at your Base.");
+        foreach (var c in COSK)
+        {
+            Sec(COS[c].n); var items = COS[c].items;
+            Card Mk(int i)
+            {
+                var it = items[i]; bool eq = Rules.CosEq(c) == it.id, own = it.cost == 0 || S.cosOwn.ContainsKey(c + ":" + it.id);
+                return new Card { swatch = Painter.Hex(it.col), nm = it.n, ds = eq ? "Equipped" : own ? "Owned" : "Costs " + N(it.cost) + " coins", cost = eq ? "Equipped" : own ? "Equip" : N(it.cost) + " coins", maxed = eq, disabled = eq || (!own && S.coins < it.cost) };
+            }
+            Grid(items.Length, 270, (i, w) => CardH(Mk(i), w), (i, r) =>
+            {
+                if (!DrawCard(Mk(i), r)) return; var it = items[i]; string id = c + ":" + it.id;
+                if (!Base) { HUD.Toast("Visit your base to change cosmetics.", 3); Game.I.Sfx("deny"); return; }
+                if (Rules.CosEq(c) == it.id) return;
+                if (it.cost > 0 && !S.cosOwn.ContainsKey(id)) { if (S.coins < it.cost) return; S.coins -= it.cost; S.cosOwn[id] = 1; }
+                S.cosEq[c] = it.id; if (c == "tool") Game.me.insp = 2.4f; Game.I.CosApply(); Game.I.Sfx("buy"); S.Save();
+            });
+        }
+    }
+
+    // ---------- crew (hiring arrives with the crew batch)
+    static void Crew()
+    {
+        Note((Base ? "" : "Visit your Base to hire, assign and train. ") + "Beds 0/" + Rules.Beds() + " · Crew 0/" + WMAX, 14);
+        sy += 14;
+        var cards = new[] { new Card { icon = "axe", nm = "Hire a lumberjack", ds = "Fells trees in the Forest · next hire costs more each time", cost = "Next batch", no = true, disabled = true }, new Card { icon = "pick", nm = "Hire a miner", ds = "Breaks rocks in the Mine · next hire costs more each time", cost = "Next batch", no = true, disabled = true } };
+        Grid(2, 270, (i, w) => CardH(cards[i], w), (i, r) => DrawCard(cards[i], r));
+        Note("Workers, beds, training and assignments are ported in the crew batch.");
+    }
+
+    // ---------- gear and forge
+    static readonly Dictionary<string, string> RN = new Dictionary<string, string> { { "wood", "Wood" }, { "stone", "Stone" }, { "coal", "Coal" }, { "iron", "Iron" }, { "gem", "Gems" }, { "gold", "Coins" }, { "acorns", "Golden acorns" } };
+    static void Gear()
+    {
+        Note(Base ? "Forge better tools with materials from both realms, coins and golden acorns." : "Visit your Base to forge. Gear drops while you chop and mine.");
+        Sec("Gear sets");
+        var sets = new List<string>(GEAR.Keys);
+        Grid(sets.Count, 250, (i, w) => 12 + 22 + 4 + TextH("Wear all 3 for +10% damage to trees and tree bosses · ACTIVE", 12, w - 24) + 6 + 3 * (46 + 6) + 6, (i, r) =>
+        {
+            var k = sets[i]; var G = GEAR[k]; bool on = Rules.SetOn(k);
+            Grad(r, Hex("#ffffff0c"), Hex("#ffffff05"), 14); Border(r, on ? accent : Hex("#ffffff14"), 1, 14);
+            float y = r.y + 12; Icon(new Rect(r.x + 12, y + 1, 18, 18), G.i); Text(new Rect(r.x + 36, y, r.width - 48, 22), G.n, 16, Hex("#ffe19a"), true, TextAnchor.MiddleLeft, false, true); y += 26;
+            string sm = "Wear all 3 for +10% damage to " + G.t + " and " + G.t.Substring(0, G.t.Length - 1) + " bosses " + (on ? "· ACTIVE" : ""); float hs = TextH(sm, 12, r.width - 24);
+            Text(new Rect(r.x + 12, y, r.width - 24, hs), sm, 12, mute2, false, TextAnchor.UpperLeft, true); y += hs + 6;
+            foreach (var x in G.p)
+            {
+                string id = k + "_" + x.sl; bool own = State.Get(S.gear, id) != 0, eq = own && State.Get(S.geq, id) != 0; var pr = new Rect(r.x + 12, y, r.width - 24, 46);
+                Box(pr, Hex("#00000066"), 10); Border(pr, eq ? green : Hex("#ffffff14"), 1, 10); float a = own ? 1 : .55f;
+                if (own) Icon(new Rect(pr.x + 10, pr.y + 11, 24, 24), x.i); else Text(new Rect(pr.x + 10, pr.y, 24, 46), "?", 22, A(Color.white, .5f), true, TextAnchor.MiddleCenter);
+                Text(new Rect(pr.x + 44, pr.y + 6, pr.width - 50, 18), own ? x.n : "Not found yet", 13, A(cream, a), true);
+                Text(new Rect(pr.x + 44, pr.y + 24, pr.width - 50, 16), own ? x.d + (eq ? " · worn" : " · tap to wear") : "Drops from " + G.t + " (about 2%)", 11, A(mute2, a));
+                if (Hit(pr, own)) { S.geq[id] = eq ? 0 : 1; Game.I.Sfx("step"); S.Save(); }
+                y += 52;
+            }
+        });
+        Sec("Stockpile");
+        {
+            float x = x0;
+            foreach (var (k, ic, nm) in new[] { ("wood", "wood", "Wood"), ("stone", "stone", "Stone"), ("coal", "coal", "Coal"), ("iron", "iron", "Iron"), ("gem", "gem", "Gems") })
+            {
+                string v = N(Rules.Hv(k)); float w = 12 + 16 + 6 + TextW(nm + " ", 13) + TextW(v, 13, true) + 12; if (x + w > x0 + cw) { x = x0; sy += 34; }
+                var r = new Rect(x, sy, w, 28); Box(r, Hex("#ffffff10"), 14); Border(r, Hex("#ffffff1c"), 1, 14);
+                Icon(new Rect(x + 12, sy + 6, 16, 16), ic); Text(new Rect(x + 34, sy, w, 28), nm + " <b>" + v + "</b>", 13, Hex("#efe8da"), false, TextAnchor.MiddleLeft);
+                x += w + 6;
+            }
+            sy += 28;
+        }
+        Sec("Forge");
+        foreach (var (k, nm, ic) in new[] { ("a", "Axe", "axe"), ("p", "Pickaxe", "pick") })
+        {
+            int t = S.fg[k]; var F = FG[t]; var Nx = t + 1 < FG.Length ? FG[t + 1] : null;
+            string Mods(Tier x) { return "+" + Mathf.RoundToInt(x.dmg * 100) + "% damage · +" + Mathf.RoundToInt(x.luck * 100) + "% lucky hits · +" + Mathf.RoundToInt(x.x * 100) + "% extra drops"; }
+            sy += 8; float y = sy, inner = cw - 24;
+            string nextT = Nx != null ? "Next: " + Nx.n + " " + nm + " · " + Mods(Nx) + (t + 1 == 6 ? " · opens the corrupted last district" : "") : "Highest tier forged";
+            float hNext = TextH(nextT, 13, inner, true);
+            var recs = new List<(string s, bool ok)>(); if (Nx != null) foreach (var (r, n) in Nx.c) if (n > 0) recs.Add((RN[r] + " " + N(Math.Min(Rules.Hv(r), n)) + " / " + N(n), Rules.Hv(r) >= n));
+            float recH = 0; { float rx = 0; recH = recs.Count > 0 ? 22 : 0; foreach (var rc in recs) { float w = TextW(rc.s, 12) + 18; if (rx + w > inner) { rx = 0; recH += 28; } rx += w + 6; } }
+            float h = 12 + 20 + 8 + 16 + 8 + hNext + (Nx != null ? 8 + recH + 8 + 36 : 0) + 12; var R2 = new Rect(x0, y, cw, h);
+            if (Vis(R2))
+            {
+                Panel(R2, Hex("#ffffff08"), Hex("#ffffff14"), 14); float yy = y + 12;
+                Icon(new Rect(x0 + 12, yy + 1, 18, 18), ic); Text(new Rect(x0 + 36, yy, inner, 20), F.n + " " + nm, 15, cream, true, TextAnchor.MiddleLeft); yy += 28;
+                Text(new Rect(x0 + 12, yy, inner, 16), t > 0 ? Mods(F) : "Starter tool", 12, mute2); yy += 24;
+                Text(new Rect(x0 + 12, yy, inner, hNext), nextT, 13, Nx != null ? Hex("#ffe19a") : green, true, TextAnchor.UpperLeft, true); yy += hNext + 8;
+                if (Nx != null)
+                {
+                    float rx = x0 + 12, ry = yy;
+                    foreach (var rc in recs) { float w = TextW(rc.s, 12) + 18; if (rx + w > x0 + 12 + inner) { rx = x0 + 12; ry += 28; } var cr = new Rect(rx, ry, w, 22); Box(cr, Hex("#ffffff10"), 11); Text(cr, rc.s, 12, rc.ok ? green : Hex("#ff9a80"), false, TextAnchor.MiddleCenter); rx += w + 6; }
+                    yy += recH + 8; bool ok = Rules.Can(Nx.c) && Base; var br = new Rect(x0 + 12, yy, inner, 36);
+                    if (Btn(br, Base ? "Craft " + Nx.n + " " + nm : "Craft at your Base", ok ? accent : Hex("#ffffff14"), ok ? Hex("#1a1008") : Hex("#aaaaaa"), 14, true, 6, null, true)) Game.I.Craft(k);
+                }
+            }
+            sy += h;
+        }
+        Sec("Companions");
+        foreach (var kv in PETS)
+        {
+            var k = kv.Key; var p = kv.Value; bool own = State.Get(S.pets, k) != 0, on = S.pet == k;
+            string bt = own ? (on ? "Send home" : "Call") : Base ? "Adopt · " + N(p.c) : "Adopt at Base"; float bw = TextW(bt, 14, true) + 26, tw = cw - 24 - 44 - 20 - bw;
+            float h = Mathf.Max(44, 18 + TextH(p.d, 12, tw)) + 24; var r = new Rect(x0, sy, cw, h);
+            if (Vis(r))
+            {
+                Panel(r, Hex("#ffffff08"), on ? Hex("#ff8fb0") : Hex("#ffffff14"), 14);
+                Icon(new Rect(r.x + 12 + 7, r.y + h / 2 - 15, 30, 30), p.i);
+                Text(new Rect(r.x + 66, r.y + 12, tw, 18), p.n + (on ? " · with you" : ""), 14, Hex("#efe8da"), true);
+                Text(new Rect(r.x + 66, r.y + 30, tw, h - 36), p.d, 12, mute2, false, TextAnchor.UpperLeft, true);
+                bool en = own || (Base && S.coins >= p.c); var br = new Rect(r.xMax - 12 - bw, r.y + h / 2 - 17, bw, 34);
+                if (Btn(br, bt, Hex("#f0a04b"), Hex("#241505"), 14, en, 10, null, true))
+                {
+                    if (own) { S.pet = S.pet == k ? null : k; Game.I.Sfx("step"); S.Save(); }
+                    else if (Base && S.coins >= p.c) { S.coins -= p.c; S.pets[k] = 1; S.pet = k; Game.I.Sfx("power"); HUD.Toast(p.n + " adopted! It follows you now.", 4); S.Save(); }
+                }
+            }
+            sy += h + 8;
+        }
+        sy -= 8;
+        Note("Press E (or the Pet button) when your companion is close. A petted companion works faster for 45 seconds. Petted " + S.pt + " times.");
+    }
+
+    // ---------- relics
+    static void Relics()
+    {
+        var parts = new List<string>(); foreach (var t in RELIC_T) parts.Add("<b>+" + Mathf.RoundToInt(Rules.Ab(t.k) * 100) + "%</b> " + System.Text.RegularExpressions.Regex.Replace(t.d, @"^\+\d+% ", ""));
+        Note("Relics are earned the first time you defeat a district guardian and stay forever, even after rebirth.\n" + string.Join(" · ", parts));
+        foreach (var (rl, title) in new[] { ("wood", "Forest guardians"), ("mine", "Mine guardians") })
+        {
+            Sec(title); int off = rl == "mine" ? NR : 0;
+            Card Mk(int i) { int gi = off + i; bool own = State.Get(S.bk, gi.ToString()) != 0; var t = RELIC_T[gi % 6]; return new Card { icon = own ? t.i : "lock", nm = own ? DIST[gi].n + " " + RELIC_N[gi % 6] : "Locked relic", ds = own ? t.d : "Defeat the " + DIST[gi].n + " guardian", grey = !own, lockDim = !own }; }
+            Grid(NR, 270, (i, w) => CardH(Mk(i), w), (i, r) => DrawCard(Mk(i), r));
+        }
+    }
+
+    // ---------- prestige
+    static void Prestige()
+    {
+        if (!Base) Note("Acorns can only be spent at your Base. Open the Realms bar and go home.");
+        sy += 16;
+        {
+            int pend = Rules.Pending(); bool ok = Rules.Cl() >= 3 && pend >= 1; bool armed = Time.unscaledTime - rbArm < 5;
+            string bt = armed ? "Tap again to confirm" : Rules.Cl() < 3 ? "Clear 3 districts first" : ok ? "Rebirth · +" + pend + " acorns" : "Earn more coins this run";
+            string d = "Start over with a tougher valley that pays more, and bank golden acorns to spend on the tree below. You keep every perk. Rebirths so far: " + S.rebirths + ".";
+            float bw = TextW(bt, 15, true) + 30, tw = cw - 32 - 30 - 16 - bw - 16, h = Mathf.Max(60, 22 + TextH(d, 13, tw)) + 28; var r = new Rect(x0, sy, cw, h);
+            if (Vis(r))
+            {
+                Grad(r, Hex("#3a2a0cdd"), Hex("#1d1508dd"), 14); Border(r, Hex("#ffd66b55"), 1, 14);
+                Box(new Rect(r.x + 14, r.y + h / 2 - 20, 40, 40), Hex("#ffc94d22"), 20); Icon(new Rect(r.x + 16, r.y + h / 2 - 17, 34, 34), "acorn");
+                Text(new Rect(r.x + 62, r.y + 14, tw, 22), "Rebirth", 16, Hex("#ffe19a"), true, TextAnchor.UpperLeft, false, true);
+                Text(new Rect(r.x + 62, r.y + 36, tw, h - 40), d, 13, mute2, false, TextAnchor.UpperLeft, true);
+                var br = new Rect(r.xMax - 16 - bw, r.y + h / 2 - 20, bw, 40); bool en = ok;
+                if (en) Grad(br, goldT, Hex("#e9a63a"), 10); else Box(br, Hex("#ffffff12"), 10);
+                Text(br, bt, 15, en ? Hex("#2a1a02") : mute, true, TextAnchor.MiddleCenter);
+                if (Hit(br, en)) { if (armed) { rbArm = -10; Game.I.Rebirth(); } else rbArm = Time.unscaledTime; }
+            }
+            sy += h;
+        }
+        Sec("Acorn tree", S.acorns + " to spend");
+        var branches = new List<string>(); foreach (var q in PERKS) if (!branches.Contains(q.b)) branches.Add(q.b);
+        int cols = Mathf.Max(1, Mathf.FloorToInt((cw + 14) / (230 + 14))); float colW = (cw - 14 * (cols - 1)) / cols; float rowTop = sy, rowMax = sy;
+        for (int bi = 0; bi < branches.Count; bi++)
+        {
+            int c = bi % cols; if (c == 0 && bi > 0) { rowTop = rowMax + 14; }
+            float bx = x0 + c * (colW + 14), y = rowTop; var B = BR[branches[bi]];
+            Icon(new Rect(bx, y + 2, 20, 20), B.i);
+            string spaced = string.Join("\u200a", B.n.ToUpperInvariant().ToCharArray());
+            Text(new Rect(bx + 28, y, colW - 28, 16), spaced, 13, secC, true); Text(new Rect(bx + 28, y + 16, colW - 28, 14), B.d, 11, mute); y += 38;
+            bool first = true;
+            foreach (var q in PERKS)
+            {
+                if (q.b != branches[bi]) continue;
+                int lv = S.pk[q.k]; bool done = lv >= q.max, lck = q.req != null && S.pk[q.req] == 0; int cost = Rules.Pcost(q);
+                string reqN = lck ? Array.Find(PERKS, x => x.k == q.req).n : null;
+                var card = new Card { icon = q.i, nm = q.n, ds = q.d(Mathf.Max(1, lv)) + (lv > 0 ? "" : " (per level)"), pips = q.max, lv = lv, maxed = done, no = lck && !done, cost = done ? "Maxed" : lck ? "Needs " + reqN : cost + " acorns", disabled = done || lck || S.acorns < cost || !Base, lockDim = lck };
+                if (!first) { var ln = new Rect(bx + 34 - 1.5f, y, 3, 16); if (!lck) Grad(ln, goldT, accent, 2); else Box(ln, Hex("#ffffff1c"), 2); y += 16; }
+                first = false; float h = CardH(card, colW); var r = new Rect(bx, y, colW, h);
+                if (Vis(r) && DrawCard(card, r))
+                {
+                    if (!Base) { HUD.Toast("Spend acorns at your base. Use the Base button.", 3); Game.I.Sfx("deny"); }
+                    else if (!(lv >= q.max || S.acorns < cost || lck)) { S.acorns -= cost; S.pk[q.k]++; Game.I.Sfx("buy"); S.Save(); }
+                }
+                y += h;
+            }
+            rowMax = Mathf.Max(rowMax, y);
+        }
+        sy = rowMax;
+    }
+
+    // ================= stations
+    static void Station(Event e)
+    {
+        Box(new Rect(0, 0, W, H), Hex("#0a0705e8"));
+        float w = Mathf.Min(520, W * .94f), x = (W - w) / 2, inner = w - 36;
+        var rows = new List<(string t, string d, (string k, int n)[] cost, Action fn, string label, string plain)>();
+        string title = ""; string intro = null;
+        switch (station)
+        {
+            case "saw":
+                title = "Sawmill and house-maker";
+                foreach (int n in new[] { 1, 10, Mathf.Max(1, Rules.WoodN() / 2) }) { int nn = n; rows.Add(("Refine planks x" + nn, "Wood is sawn into planks (2 wood each). You have " + S.pl + " planks and " + Rules.WoodN() + " wood.", new[] { ("wood", 2 * nn) }, () => S.pl += nn, "Refine", null)); }
+                { int n = S.houses; if (n < HOUSEMAX) rows.Add(("Build house " + (n + 1) + " of " + HOUSEMAX, "Gives helpers beds. Each house costs far more than the last.", Rules.HCost(n), () => { S.houses++; Village.I.HouseBuilt(n); HUD.Toast("House " + (n + 1) + " is built!", 4); }, "Build", null)); else rows.Add((null, null, null, null, null, "All " + HOUSEMAX + " houses are built.")); }
+                if (S.hc < HCMAX) rows.Add(("Upgrade house comfort " + S.hc + " → " + (S.hc + 1), "Helpers rest 30% faster, work 4% faster and every second level adds a bed per house.", Rules.HcCost(S.hc), () => { S.hc++; HUD.Toast("Houses are now comfort level " + S.hc, 3); }, "Upgrade", null));
+                else rows.Add((null, null, null, null, null, "Houses are at maximum comfort."));
+                break;
+            case "kiln":
+                title = "Brickworks";
+                foreach (int n in new[] { 1, 10, Mathf.Max(1, State.Get(S.mat, "stone") / 2) }) { int nn = n; rows.Add(("Refine bricks x" + nn, "Stone is fired into bricks (2 stone each). You have " + S.br + " bricks and " + State.Get(S.mat, "stone") + " stone.", new[] { ("stone", 2 * nn) }, () => S.br += nn, "Refine", null)); }
+                break;
+            case "cut":
+                title = "Gem cutter"; intro = "Cut raw gems into stones. You have " + State.Get(S.mat, "gem") + " raw gems, " + S.cut["emerald"] + " emeralds, " + S.cut["diamond"] + " diamonds.";
+                rows.Add(("Cut an emerald", "Boosts luck when worn.", new[] { ("gem", 1), ("gold", 60) }, () => S.cut["emerald"]++, "Cut", null));
+                rows.Add(("Cut a diamond", "Boosts damage when worn.", new[] { ("gem", 2), ("gold", 150) }, () => S.cut["diamond"]++, "Cut", null));
+                break;
+            case "carve":
+                title = "Carve bench";
+                foreach (var a in ART) { var aa = a; if (State.Get(S.art, a.k) != 0) rows.Add((null, null, null, null, null, a.n + " carved: " + a.d)); else rows.Add(("Carve: " + a.n, a.d, new[] { ("pl", a.pl), ("gold", a.g) }, () => { S.art[aa.k] = 1; HUD.Toast(aa.n + " carved: " + aa.d, 4); }, "Carve", null)); }
+                break;
+            case "gem":
+                title = "Jeweller"; intro = "You have " + S.cut["emerald"] + " emeralds, " + S.cut["diamond"] + " diamonds, " + State.Get(S.mat, "iron") + " iron. Necklaces give 12%, rings 6%. Emeralds add luck, diamonds add damage; on helpers either one makes them faster.";
+                foreach (var st in new[] { "emerald", "diamond" })
+                {
+                    var s2 = st;
+                    rows.Add(("Necklace with " + st, "", new[] { (st, 1), ("iron", 3), ("gold", 300) }, () => S.acc.Add(new Acc { id = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() + UnityEngine.Random.value, t = "necklace", s = s2 }), "Craft", null));
+                    rows.Add(("Ring with " + st, "", new[] { (st, 1), ("iron", 1), ("gold", 150) }, () => S.acc.Add(new Acc { id = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() + UnityEngine.Random.value, t = "ring", s = s2 }), "Craft", null));
+                }
+                break;
+        }
+        // measure
+        float h = 18 + 32;
+        if (intro != null) h += TextH(intro, 12, inner) + 4;
+        foreach (var r in rows) h += RowH(r.t, r.d, r.cost, r.plain, inner);
+        if (station == "gem") h += S.acc.Count * 50;
+        h += 12 + 40 + 18;
+        if (e.type == EventType.ScrollWheel) { stScroll = Mathf.Clamp(stScroll + e.delta.y * 22, 0, Mathf.Max(0, h + 20 - H)); e.Use(); }
+        float y = h + 20 < H ? (H - h) / 2 : 10 - stScroll;
+        var card = new Rect(x, y, w, h); Panel(card, Hex("#1a140d"), Hex("#ffffff20"), 14);
+        float yy = y + 18; Text(new Rect(x + 18, yy, inner, 30), title, 22, cream, true, TextAnchor.UpperLeft, false, true); yy += 32;
+        if (intro != null) { float ih = TextH(intro, 12, inner); Text(new Rect(x + 18, yy, inner, ih), intro, 12, mute2, false, TextAnchor.UpperLeft, true); yy += ih + 4; }
+        foreach (var r in rows)
+        {
+            float rh = RowH(r.t, r.d, r.cost, r.plain, inner); Box(new Rect(x + 18, yy, inner, 1), Hex("#ffffff18"));
+            if (r.plain != null) Text(new Rect(x + 18, yy + 8, inner, rh - 16), r.plain, 15, cream, false, TextAnchor.UpperLeft, true);
+            else
+            {
+                float bw = TextW(r.label, 15) + 22, tw = inner - bw - 10, th = TextH(r.t, 15, tw, true);
+                Text(new Rect(x + 18, yy + 8, tw, th), r.t, 15, cream, true, TextAnchor.UpperLeft, true);
+                string sm = (r.d ?? "") + (r.cost != null ? (string.IsNullOrEmpty(r.d) ? "" : " · ") + "Costs " + Rules.Cs(r.cost) : "");
+                if (sm != "") Text(new Rect(x + 18, yy + 8 + th + 4, tw, rh), sm, 12, mute2, false, TextAnchor.UpperLeft, true);
+                bool ok = r.cost == null || Rules.Can(r.cost);
+                if (Btn(new Rect(x + 18 + inner - bw, yy + 8, bw, 32), r.label, Hex("#2a2016"), cream, 15, ok, 8, Hex("#ffffff30")))
+                { if (r.cost != null) Rules.Pays(r.cost); r.fn(); Game.I.Sfx("buy"); Done(); }
+                else if (!ok && Click(new Rect(x + 18 + inner - bw, yy + 8, bw, 32))) Game.I.Sfx("deny");
+            }
+            yy += rh;
+        }
+        if (station == "gem")
+            foreach (var p in S.acc.ToArray())
+            {
+                Box(new Rect(x + 18, yy, inner, 1), Hex("#ffffff18"));
+                string who = p.on == "me" ? "worn by you" : p.on != null ? "worn by a helper" : "unworn";
+                Icon(new Rect(x + 18, yy + 15, 18, 18), p.s == "emerald" ? "emerald" : "diamond");
+                Text(new Rect(x + 42, yy + 8, inner - 150, 32), p.s + " " + p.t + " · " + who, 15, cream, true, TextAnchor.MiddleLeft);
+                string bt = p.on == "me" ? "Take off" : "Wear"; float bw = TextW(bt, 15) + 22;
+                if (Btn(new Rect(x + 18 + inner - bw, yy + 9, bw, 32), bt, Hex("#2a2016"), cream, 15, true, 8, Hex("#ffffff30")))
+                {
+                    if (p.on == "me") p.on = null;
+                    else { int lim = p.t == "necklace" ? 1 : 2; var on = S.acc.FindAll(q => q.on == "me" && q.t == p.t && q != p); if (on.Count >= lim) on[0].on = null; p.on = "me"; }
+                    Game.I.Sfx("buy"); S.Save();
+                }
+                yy += 50;
+            }
+        yy += 12;
+        if (Btn(new Rect(x + 18, yy, inner, 40), "Close (Esc)", accent, Hex("#1a1008"), 15, true, 8, null, true)) CloseStation();
+    }
+    static float RowH(string t, string d, (string k, int n)[] cost, string plain, float inner)
+    {
+        if (plain != null) return 16 + TextH(plain, 15, inner);
+        float bw = 90, tw = inner - bw - 10; string sm = (d ?? "") + (cost != null ? (string.IsNullOrEmpty(d) ? "" : " · ") + "Costs " + Rules.Cs(cost) : "");
+        return 16 + Mathf.Max(32, TextH(t, 15, tw, true) + (sm != "" ? 4 + TextH(sm, 12, tw) : 0));
+    }
+}

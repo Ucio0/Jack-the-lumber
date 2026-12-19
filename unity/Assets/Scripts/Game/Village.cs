@@ -318,7 +318,7 @@ public class Village
     {
         var S = Game.S;
         sawSign.text = "Houses " + Mathf.Min(S.houses, 8) + "/8 · Planks " + S.pl; kilnSign.text = "Bricks " + S.br;
-        gemSign.text = "Necklaces " + S.necklaces + " · Rings " + S.rings;
+        gemSign.text = "Necklaces " + S.acc.FindAll(p => p.t == "necklace").Count + " · Rings " + S.acc.FindAll(p => p.t == "ring").Count;
     }
     void Reveal(string kind)
     {
@@ -326,6 +326,13 @@ public class Village
         if (kind == "stone") { SetBricks(((n * 2 - 1) % 120) + 1); FX.I.Burst(KILN.x, .8f, KILN.y + 1.5f, brickMat, 6, 2); }
         else if (kind != "wood") { var list = kind == "gem" ? necklaces : rings; if (n - 1 < list.Count) PopIn(list[n - 1]); FX.I.Burst(GEM.x, 1.6f, GEM.y + .4f, FX.I.sparkMat, 14, 3); }
         PaintSigns();
+    }
+    // a new house pops in part by part
+    public void HouseBuilt(int i)
+    {
+        if (i >= houses.Count) return; var h = houses[i];
+        for (int j = 0; j < h.parts.Count; j++) { var o = h.parts[j]; o.Vis(false); Game.I.StartCoroutine(HUD.Later(j * .06f, () => PopIn(o))); }
+        Game.I.Sfx("power");
     }
     void PopIn(Transform o) { o.Vis(true); pops.Add((o, 0, o.localScale)); }
     public void Deliver(Dictionary<string, int> inv, Vector2 from)

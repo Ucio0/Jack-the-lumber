@@ -1,0 +1,155 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Text;
+using UnityEngine;
+
+// An accessory made at the jeweller: worn by you ("me"), by a worker (its id) or by nobody.
+public class Acc { public double id; public string t, s, on; }
+
+// The saved state: fresh() and the load code from index.html.
+public class State
+{
+    public long coins, run, life, t;
+    public int acorns, rebirths, total, mined, houses, hc, pl, br, pt;
+    public float extra;
+    public string cls = "", rl = "base", pet;
+    public Dictionary<string, int> pk = new Dictionary<string, int>(), ach = new Dictionary<string, int>(), up = new Dictionary<string, int>();
+    public Dictionary<string, int> inv = new Dictionary<string, int> { { "pine", 0 }, { "oak", 0 }, { "birch", 0 }, { "stone", 0 }, { "coal", 0 }, { "iron", 0 }, { "gem", 0 } };
+    public Dictionary<string, int> made = new Dictionary<string, int> { { "wood", 0 }, { "stone", 0 }, { "gem", 0 }, { "iron", 0 } };
+    public Dictionary<string, int> cut = new Dictionary<string, int> { { "emerald", 0 }, { "diamond", 0 } };
+    public Dictionary<string, int> art = new Dictionary<string, int>(), gear = new Dictionary<string, int>(), geq = new Dictionary<string, int>(), mat = new Dictionary<string, int>();
+    public Dictionary<string, int> fg = new Dictionary<string, int> { { "a", 0 }, { "p", 0 } };
+    public Dictionary<string, int> bk = new Dictionary<string, int>(), pets = new Dictionary<string, int>();
+    public Dictionary<string, int> lv = new Dictionary<string, int> { { "wood", 0 }, { "mine", 0 } }, pg = new Dictionary<string, int> { { "wood", 0 }, { "mine", 0 } };
+    public Dictionary<string, int> cosOwn = new Dictionary<string, int>();
+    public Dictionary<string, string> cosEq = new Dictionary<string, string>();
+    public List<Acc> acc = new List<Acc>();
+    public Dictionary<string, object> ch; // character from the creator (later batch); kept as raw data
+
+    public State() { foreach (var s in Data.SHOP) up[s.k] = 0; foreach (var q in Data.PERKS) pk[q.k] = 0; }
+
+    string RK { get { return Game.realm == "mine" ? "mine" : "wood"; } }
+    public int level { get { return lv[RK]; } set { lv[RK] = value; } }
+    public int prog { get { return pg[RK]; } set { pg[RK] = value; } }
+    public int Bag() { int n = 0; foreach (var v in inv.Values) n += v; return n; }
+    public int Cap() { return 10 + up["bag"] * 6; }
+    public static int Get(Dictionary<string, int> d, string k) { return d.TryGetValue(k, out var v) ? v : 0; }
+
+    // ---------- save
+    public const string KEY = "timber-trail-v1";
+    public static bool NOSAVE;
+    public void Save()
+    {
+        if (NOSAVE) return; t = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+        PlayerPrefs.SetString(KEY, Json.Write(ToObj())); PlayerPrefs.Save();
+    }
+    Dictionary<string, object> ToObj()
+    {
+        var accL = new List<object>();
+        foreach (var a in acc) accL.Add(new Dictionary<string, object> { { "id", a.id }, { "t", a.t }, { "s", a.s }, { "on", a.on } });
+        return new Dictionary<string, object> {
+            {"coins",coins},{"run",run},{"life",life},{"t",t},{"acorns",acorns},{"rebirths",rebirths},{"total",total},{"mined",mined},{"houses",houses},{"hc",hc},{"pl",pl},{"br",br},{"pt",pt},
+            {"extra",extra},{"cls",cls},{"rl",rl},{"pet",pet},{"pk",pk},{"ach",ach},{"up",up},{"inv",inv},{"made",made},{"cut",cut},{"art",art},{"gear",gear},{"geq",geq},{"mat",mat},{"fg",fg},
+            {"bk",bk},{"pets",pets},{"lv",lv},{"pg",pg},{"cos",new Dictionary<string,object>{{"own",cosOwn},{"eq",cosEq}}},{"acc",accL},{"ch",ch}};
+    }
+    public static State Load()
+    {
+        var S = new State();
+        try
+        {
+            var raw = PlayerPrefs.GetString(KEY, ""); if (raw == "") return S;
+            if (!(Json.Read(raw) is Dictionary<string, object> d) || !d.ContainsKey("up")) return S;
+            long L(string k) { return d.TryGetValue(k, out var v) && v is double x && !double.IsNaN(x) && !double.IsInfinity(x) ? (long)x : 0; }
+            int I(string k) { return (int)L(k); }
+            string Str(string k, string def) { return d.TryGetValue(k, out var v) && v is string x ? x : def; }
+            void Into(string k, Dictionary<string, int> into)
+            {
+                if (!d.TryGetValue(k, out var v) || !(v is Dictionary<string, object> o)) return;
+                foreach (var kv in o) if (kv.Value is double x) into[kv.Key] = (int)x;
+            }
+            S.coins = L("coins"); S.run = L("run"); S.life = L("life"); S.t = L("t"); S.acorns = I("acorns"); S.rebirths = I("rebirths"); S.total = I("total"); S.mined = I("mined");
+            S.houses = I("houses"); S.hc = I("hc"); S.pl = I("pl"); S.br = I("br"); S.pt = I("pt");
+            S.extra = d.TryGetValue("extra", out var ex) && ex is double exd ? (float)exd : 0;
+            S.cls = Str("cls", ""); S.rl = Str("rl", "base"); if (S.rl != "wood" && S.rl != "mine") S.rl = "base";
+            S.pet = Str("pet", null); if (S.pet != null && !Data.PETS.ContainsKey(S.pet)) S.pet = null;
+            foreach (var (k, into) in new (string, Dictionary<string, int>)[] { ("pk", S.pk), ("ach", S.ach), ("up", S.up), ("inv", S.inv), ("made", S.made), ("cut", S.cut), ("art", S.art), ("gear", S.gear), ("geq", S.geq), ("mat", S.mat), ("fg", S.fg), ("bk", S.bk), ("pets", S.pets), ("lv", S.lv), ("pg", S.pg) }) Into(k, into);
+            if (d.TryGetValue("cos", out var co) && co is Dictionary<string, object> cos)
+            {
+                if (cos.TryGetValue("own", out var ow) && ow is Dictionary<string, object> own) foreach (var kv in own) if (kv.Value is double) S.cosOwn[kv.Key] = 1;
+                if (cos.TryGetValue("eq", out var eqo) && eqo is Dictionary<string, object> eq) foreach (var kv in eq) if (kv.Value is string sv) S.cosEq[kv.Key] = sv;
+            }
+            if (d.TryGetValue("acc", out var ac) && ac is List<object> al)
+                foreach (var o in al) if (o is Dictionary<string, object> a)
+                        S.acc.Add(new Acc { id = a.TryGetValue("id", out var id) && id is double di ? di : 0, t = a.TryGetValue("t", out var tt) ? tt as string : "ring", s = a.TryGetValue("s", out var ss) ? ss as string : "emerald", on = a.TryGetValue("on", out var on) ? (on is double od ? od.ToString(CultureInfo.InvariantCulture) : on as string) : null });
+            if (d.TryGetValue("ch", out var chv) && chv is Dictionary<string, object> chd) S.ch = chd;
+            foreach (var r in new[] { "wood", "mine" }) S.lv[r] = Mathf.Clamp(S.lv[r], 0, Data.NR);
+        }
+        catch (Exception e) { Debug.LogWarning("Save could not be read: " + e.Message); }
+        return S;
+    }
+}
+
+// A small JSON reader and writer (numbers come back as double, objects as Dictionary, arrays as List).
+public static class Json
+{
+    public static string Write(object o) { var sb = new StringBuilder(); W(sb, o); return sb.ToString(); }
+    static void W(StringBuilder sb, object o)
+    {
+        switch (o)
+        {
+            case null: sb.Append("null"); break;
+            case string s:
+                sb.Append('"');
+                foreach (var c in s) { if (c == '"' || c == '\\') sb.Append('\\').Append(c); else if (c < ' ') sb.Append("\\u").Append(((int)c).ToString("x4")); else sb.Append(c); }
+                sb.Append('"'); break;
+            case bool b: sb.Append(b ? "true" : "false"); break;
+            case int i: sb.Append(i); break;
+            case long l: sb.Append(l); break;
+            case float f: sb.Append(((double)f).ToString("R", CultureInfo.InvariantCulture)); break;
+            case double d: sb.Append(d.ToString("R", CultureInfo.InvariantCulture)); break;
+            case Dictionary<string, int> di: { bool first = true; sb.Append('{'); foreach (var kv in di) { if (!first) sb.Append(','); first = false; W(sb, kv.Key); sb.Append(':').Append(kv.Value); } sb.Append('}'); break; }
+            case Dictionary<string, string> ds: { bool first = true; sb.Append('{'); foreach (var kv in ds) { if (!first) sb.Append(','); first = false; W(sb, kv.Key); sb.Append(':'); W(sb, kv.Value); } sb.Append('}'); break; }
+            case Dictionary<string, object> dob: { bool first = true; sb.Append('{'); foreach (var kv in dob) { if (!first) sb.Append(','); first = false; W(sb, kv.Key); sb.Append(':'); W(sb, kv.Value); } sb.Append('}'); break; }
+            case List<object> li: { sb.Append('['); for (int k = 0; k < li.Count; k++) { if (k > 0) sb.Append(','); W(sb, li[k]); } sb.Append(']'); break; }
+            default: W(sb, o.ToString()); break;
+        }
+    }
+    public static object Read(string s) { int i = 0; var v = V(s, ref i); return v; }
+    static void Ws(string s, ref int i) { while (i < s.Length && char.IsWhiteSpace(s[i])) i++; }
+    static object V(string s, ref int i)
+    {
+        Ws(s, ref i); char c = s[i];
+        if (c == '{')
+        {
+            var d = new Dictionary<string, object>(); i++; Ws(s, ref i); if (s[i] == '}') { i++; return d; }
+            while (true) { Ws(s, ref i); var k = (string)V(s, ref i); Ws(s, ref i); i++; d[k] = V(s, ref i); Ws(s, ref i); if (s[i++] == '}') return d; }
+        }
+        if (c == '[')
+        {
+            var l = new List<object>(); i++; Ws(s, ref i); if (s[i] == ']') { i++; return l; }
+            while (true) { l.Add(V(s, ref i)); Ws(s, ref i); if (s[i++] == ']') return l; }
+        }
+        if (c == '"')
+        {
+            var sb = new StringBuilder(); i++;
+            while (s[i] != '"')
+            {
+                if (s[i] == '\\')
+                {
+                    i++; char e = s[i];
+                    if (e == 'u') { sb.Append((char)Convert.ToInt32(s.Substring(i + 1, 4), 16)); i += 4; }
+                    else sb.Append(e == 'n' ? '\n' : e == 't' ? '\t' : e == 'r' ? '\r' : e == 'b' ? '\b' : e == 'f' ? '\f' : e);
+                }
+                else sb.Append(s[i]);
+                i++;
+            }
+            i++; return sb.ToString();
+        }
+        if (s.Substring(i).StartsWith("true")) { i += 4; return true; }
+        if (s.Substring(i).StartsWith("false")) { i += 5; return false; }
+        if (s.Substring(i).StartsWith("null")) { i += 4; return null; }
+        int st = i; while (i < s.Length && "+-0123456789.eE".IndexOf(s[i]) >= 0) i++;
+        return double.Parse(s.Substring(st, i - st), CultureInfo.InvariantCulture);
+    }
+}

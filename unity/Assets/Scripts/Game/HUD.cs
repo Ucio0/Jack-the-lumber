@@ -1,77 +1,295 @@
 using System.Collections.Generic;
 using UnityEngine;
 using static Data;
+using static UI;
 
-// Temporary HUD: goal, coins, bag, toasts, floaters, prompt and a simple shop.
-// The full web HUD (panels, bars, minimap, stations) is ported in the village batch.
+// The in-game HUD of index.html: wallet chips, goal card, realm bar, power-ups, minimap, crosshair,
+// health bars, prompt, toast, backpack line, the corner buttons, the hotbar and floating rewards.
 public class HUD : MonoBehaviour
 {
-    static string toast; static float toastT, flashA;
-    public static string prompt; public static bool shop;
-    static readonly List<(string s, Color c, float y, float t, float x)> floaters = new List<(string, Color, float, float, float)>();
-    Vector2 scroll; GUIStyle big, mid, small, box;
+    public static HUD I;
+    static string toast = "Loading the forest…"; static float toastT = 2, toastA = 1, flashA, flashT = 9, popT = 9;
+    public static string prompt; static long lastCoins = -1;
+    class Fl { public string s; public Color c; public float x, y, size, dy, dx, dur, t; }
+    static readonly List<Fl> floaters = new List<Fl>();
+    static Texture2D flashTex; static Material glMat;
 
-    public static void Toast(string s, float t) { toast = s; toastT = t; }
-    public static void Flash(float a) { flashA = Mathf.Max(flashA, a * .5f); }
-    public static void Floater(string s, Color c, float y = .47f) { floaters.Add((s, c, y, 0, Random.Range(-50f, 50f))); }
-
-    void Styles()
+    public static float vw { get { return UI.W; } }
+    public static float vh { get { return UI.H; } }
+    public static void Toast(string s, float t = 2.5f) { toast = s; toastT = t; toastA = 1; }
+    public static void Flash(float a) { flashA = a; flashT = 0; }
+    // floater(text,color,x,y,size,dy,dur,dx) from the web game; dur in milliseconds
+    public static void Floater(string s, Color c, float x, float y, float size, float dy, float dur = 900, float dx = 0)
     {
-        if (big != null) return;
-        big = new GUIStyle(GUI.skin.label) { fontSize = 22, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
-        mid = new GUIStyle(GUI.skin.label) { fontSize = 17, fontStyle = FontStyle.Bold };
-        small = new GUIStyle(GUI.skin.label) { fontSize = 14 };
-        box = new GUIStyle(GUI.skin.box);
+        if (floaters.Count > 50) floaters.RemoveAt(0);
+        floaters.Add(new Fl { s = s, c = c, x = x, y = y, size = size, dy = dy, dx = dx, dur = dur / 1000f, t = 0 });
     }
-    static void Shadow(Rect r, string s, GUIStyle st, Color c)
-    {
-        var o = st.normal.textColor; st.normal.textColor = new Color(0, 0, 0, .7f); GUI.Label(new Rect(r.x + 2, r.y + 2, r.width, r.height), s, st);
-        st.normal.textColor = c; GUI.Label(r, s, st); st.normal.textColor = o;
-    }
+    public static void Coins(long n) { for (int i = 0; i < Mathf.Min(22, 6 + n / 6f); i++) I.StartCoroutine(Later(i * .028f, () => Floater("●", Hex("#ffd23f"), vw / 2 + Random.Range(-60f, 60f), vh * .62f + Random.Range(-30f, 30f), Random.Range(16f, 28f), -vh * .55f, Random.Range(600f, 1100f), vw * .38f))); }
+    public static System.Collections.IEnumerator Later(float t, System.Action a) { yield return new WaitForSecondsRealtime(t); a(); }
 
+    void Awake() { I = this; }
     void Update()
     {
-        float dt = Time.unscaledDeltaTime; toastT -= dt; flashA = Mathf.Max(0, flashA - dt * 2);
-        for (int i = floaters.Count - 1; i >= 0; i--) { var f = floaters[i]; f.t += dt; if (f.t > .9f) floaters.RemoveAt(i); else floaters[i] = f; }
+        float dt = Time.unscaledDeltaTime;
+        if ((toastT -= dt) <= 0) toastA = Mathf.Max(0, toastA - dt / .4f);
+        flashT += dt; popT += dt;
+        foreach (var f in floaters) f.t += dt; floaters.RemoveAll(f => f.t >= f.dur);
+        if (Game.S.coins != lastCoins) { if (lastCoins >= 0) popT = 0; lastCoins = Game.S.coins; }
     }
+
+    static readonly Color chipBg = Hex("#15100bdd"), chipLine = Hex("#ffe2a866"), cream = Hex("#fff3c8"), mute = Hex("#d8cbb0"), gold = Hex("#ffd23f");
 
     void OnGUI()
     {
-        Styles(); var S = Game.S; float W = Screen.width, H = Screen.height;
-        if (flashA > 0) { GUI.color = new Color(1, 1, 1, flashA); GUI.DrawTexture(new Rect(0, 0, W, H), Texture2D.whiteTexture); GUI.color = Color.white; }
-        // goal
-        string goal;
-        if (Game.realm == "base") goal = "Your base\nPortals lead to the Forest and the Mine";
+        GUI.depth = 10; Begin(); if (Event.current.type == EventType.Repaint) overUI = false; var S = Game.S; var g = Game.I; if (g == null || World.I == null) return;
+        if (Menu.Open) { Menu.Draw(); return; }
+        if (Event.current.type == EventType.Repaint && flashT < .35f) { if (flashTex == null) flashTex = MakeFlash(); GUI.DrawTexture(new Rect(0, 0, W, H), flashTex, ScaleMode.StretchToFill, true, 0, new Color(1, 1, 1, flashA * (1 - flashT / .35f)), 0, 0); }
+        Bars(); Floaters();
+        Wallet(S); Goal(S); Realms(S); Buffs(S); Map(S);
+        Box(new Rect(W / 2 - 3, H / 2 - 3, 6, 6), Hex("#ffffffcc"), 3);
+        if (!string.IsNullOrEmpty(prompt) && !Menu.Open)
+        {
+            var r = new Rect(40, H - 140 - 28, W - 80, 28);
+            Text(new Rect(r.x, r.y + 2, r.width, r.height), prompt, 20, new Color(0, 0, 0, .9f), true, TextAnchor.MiddleCenter);
+            Text(r, prompt, 20, gold, true, TextAnchor.MiddleCenter);
+            float tw = TextW(prompt, 20, true); if (Click(new Rect(W / 2 - tw / 2, r.y, tw, r.height))) g.Interact();
+        }
+        if (toastA > 0 && toast != null) Text(new Rect(40, H - 100 - 26, W - 80, 26), toast, 18, A(Color.white, toastA), true, TextAnchor.MiddleCenter, false, false, true);
+        Text(new Rect(12, H - 74 - 20, W - 24, 20), PackInfo(S), 14, Color.white, true, TextAnchor.MiddleCenter, false, false, true);
+        Corner(S); Hotbar();
+        if (Cursor.lockState != CursorLockMode.Locked && !Menu.Open && !Application.isMobilePlatform)
+            Text(new Rect(0, H / 2 + 26, W, 22), "Click to look around · WASD move · E use · Tab upgrades", 13, A(Color.white, .75f), true, TextAnchor.MiddleCenter, false, false, true);
+    }
+
+    static Texture2D MakeFlash()
+    {
+        var p = new Painter(128, 128); var c = Hex("#ffd36b");
+        p.RadialRect(64, 64, 0, 90.5f, 0, 0, 128, 128, new[] { 0f, .3f, 1f }, new[] { new Color(1, 1, 1, 0), new Color(1, 1, 1, 0), c });
+        return p.ToTexture(true, false, false);
+    }
+
+    // ---------- floating rewards
+    static void Floaters()
+    {
+        foreach (var f in floaters)
+        {
+            float k = f.t / f.dur; float e = 1 - Mathf.Pow(1 - k, 2.2f); // roughly cubic-bezier(.2,.7,.4,1)
+            float x, y, sc, a;
+            if (e < .18f) { float u = e / .18f; x = f.x + f.dx * .3f * u; y = f.y + f.dy * .35f * u; sc = Mathf.Lerp(.4f, 1.25f, u); a = u; }
+            else { float u = (e - .18f) / .82f; x = Mathf.Lerp(f.x + f.dx * .3f, f.x + f.dx, u); y = Mathf.Lerp(f.y + f.dy * .35f, f.y + f.dy, u); sc = Mathf.Lerp(1.25f, 1, u); a = 1 - u; }
+            float sz = f.size * sc; var r = new Rect(x - 300, y - sz, 600, sz * 2);
+            Text(new Rect(r.x, r.y + 1.5f, r.width, r.height), f.s, sz, new Color(0, 0, 0, .8f * a), true, TextAnchor.MiddleCenter);
+            Text(r, f.s, sz, A(f.c, a), true, TextAnchor.MiddleCenter);
+        }
+    }
+
+    // ---------- wallet
+    static float Chip(float x, string icon, string text, bool full = false, float pop = 0, Color? tc = null, float ts = 17)
+    {
+        float tw = TextW(text, ts, true), w = 6 + 24 + 7 + tw + 14, h = 32;
+        var r = new Rect(x, 8, w, h); var m = GUI.matrix;
+        if (pop > 0) GUIUtility.ScaleAroundPivot(Vector2.one * (1 + pop), r.center * s);
+        Box(r, full ? Hex("#3a140ddd") : chipBg, h / 2); Border(r, full ? Hex("#ff6a50") : chipLine, 1, h / 2);
+        Icon(new Rect(x + 6, 12, 24, 24), icon);
+        Text(new Rect(x + 37, 8, tw + 4, h), text, ts, tc ?? (full ? Hex("#ff9a80") : cream), true, TextAnchor.MiddleLeft);
+        GUI.matrix = m; return w;
+    }
+    static void Wallet(State S)
+    {
+        float x = 8, pop = popT < .35f ? Mathf.Sin(popT / .35f * Mathf.PI) * .14f : 0;
+        x += Chip(x, "coin", N(S.coins), false, pop) + 6;
+        x += Chip(x, "bag", S.Bag() + "/" + S.Cap(), S.Bag() >= S.Cap()) + 6;
+        if (S.pet != null && PETS.ContainsKey(S.pet)) x += Chip(x, PETS[S.pet].i, S.pet == "cat" ? "+5% crew" : S.pet == "dog" ? "fetching" : "rams rocks") + 6;
+        int si = World.I.seaIdx; Chip(x, new[] { "spring", "summer", "autumn", "winter" }[si], SEAS[si].n, false, 0, mute, 13);
+    }
+
+    // ---------- goal card
+    static void Goal(State S)
+    {
+        float w = Mathf.Min(230, W * .55f), x = 8, y = 50; string b, sm; float prog = -1; string ic = null;
+        string nm = Game.realm == "mine" ? "Mine" : "Forest";
+        if (Game.realm == "base") { ic = "home"; b = "Your base"; sm = "Portals lead to the Forest and the Mine"; }
         else
         {
-            var nm = Game.realm == "mine" ? "Mine" : "Forest";
-            if (S.level > NR - 1) goal = nm + " fully cleared\nRebirth to push further";
-            else { var D = DIST[Game.Off() + S.level]; goal = nm + " " + (S.level + 1) + "/" + NR + " · " + D.n + "\n" + (D.rock ? "Break rocks " : "Fell trees ") + S.prog + " / " + D.goal + " · reward " + D.reward; }
+            var D = DIST[Game.Off() + Mathf.Min(S.level, NR - 1)];
+            if (S.level > NR - 1) { b = nm + " fully cleared"; sm = "Rebirth to push further"; }
+            else if (S.prog >= D.goal) { ic = "sword"; b = nm + " " + (S.level + 1) + " · " + D.n; sm = "Defeat the guardian to open the next district"; }
+            else { b = nm + " " + (S.level + 1) + "/" + NR + " · " + D.n; sm = (D.rock ? "Break rocks " : "Fell trees ") + S.prog + " / " + D.goal + " · reward " + D.reward; prog = S.prog / (float)D.goal; }
         }
-        Shadow(new Rect(16, 12, 600, 50), goal, mid, Color.white);
-        Shadow(new Rect(16, 62, 400, 24), "Coins " + S.coins + "    Bag " + S.Bag() + " / " + S.Cap(), mid, Painter.Hex("#ffd23f"));
-        Shadow(new Rect(W / 2 - 10, H / 2 - 12, 20, 24), "+", big, Color.white);
-        if (!string.IsNullOrEmpty(prompt)) Shadow(new Rect(0, H * .72f, W, 30), prompt, big, Color.white);
-        if (toastT > 0 && toast != null) Shadow(new Rect(0, H * .2f, W, 30), toast, big, Painter.Hex("#ffe9bd"));
-        foreach (var f in floaters) { var c = f.c; c.a = 1 - f.t / .9f; Shadow(new Rect(W / 2 - 150 + f.x, H * f.y - f.t * 70, 300, 30), f.s, big, c); }
-        if (Cursor.lockState != CursorLockMode.Locked && !shop) Shadow(new Rect(0, H * .5f + 30, W, 30), "Click to play · WASD move · mouse look · 1/2 tools · E interact", big, new Color(1, 1, 1, .8f));
+        float iw = ic != null ? 20 : 0, hb = TextH(b, 14, w - 20 - iw, true), hs = TextH(sm, 11, w - 20, true), h = 6 + hb + hs + (prog >= 0 ? 12 : 0) + 6;
+        var r = new Rect(x, y, w, h); Panel(r, Hex("#15100bd9"), Hex("#ffe2a855"), 8);
+        if (ic != null) Icon(new Rect(x + 10, y + 6, 16, 16), ic);
+        Text(new Rect(x + 10 + iw, y + 5, w - 20 - iw, hb), b, 14, Color.white, true, TextAnchor.UpperLeft, true, false, true);
+        Text(new Rect(x + 10, y + 5 + hb, w - 20, hs), sm, 11, mute, true, TextAnchor.UpperLeft, true);
+        if (prog >= 0) { var br = new Rect(x + 10, y + 5 + hb + hs + 4, w - 20, 8); Box(br, Hex("#000000bb"), 4); if (prog > 0) Grad(new Rect(br.x, br.y, br.width * Mathf.Clamp01(prog), 8), Hex("#ffe070"), Hex("#d99112"), 4); }
+    }
 
-        if (!shop) return;
-        GUILayout.BeginArea(new Rect(W / 2 - 260, H / 2 - 220, 520, 440), box);
-        GUILayout.Label("Shop · Coins " + S.coins, mid);
-        scroll = GUILayout.BeginScrollView(scroll);
-        foreach (var it in SHOP)
+    // ---------- realm bar
+    static void Realms(State S)
+    {
+        float x = 8, y = 116;
+        foreach (var (r, ic, nm) in new[] { ("base", "home", "Base"), ("wood", "tree", "Forest"), ("mine", "pick", "Mine") })
         {
-            int lv = S.up[it.k]; bool maxed = it.max > 0 && lv >= it.max; int cost = Mathf.RoundToInt(it.c * Mathf.Pow(it.m, lv));
-            GUILayout.BeginHorizontal();
-            GUILayout.Label(it.n + " (" + lv + (it.max > 0 ? "/" + it.max : "") + ")\n" + it.d, small, GUILayout.Width(360));
-            GUI.enabled = !maxed && S.coins >= cost;
-            if (GUILayout.Button(maxed ? "Max" : cost + " coins", GUILayout.Height(34))) { S.coins -= cost; S.up[it.k] = lv + 1; }
-            GUI.enabled = true;
-            GUILayout.EndHorizontal();
+            string sub = r == "base" ? "Home" : S.lv[r] >= NR ? "Cleared" : "Level " + (S.lv[r] + 1);
+            float tw = TextW(nm, 12) + 16, w = Mathf.Max(tw, TextW(sub, 10)) + 18, h = 36; var rr = new Rect(x, y, w, h); bool on = r == Game.realm;
+            if (on) Box(new Rect(rr.x - 3, rr.y - 3, rr.width + 6, rr.height + 6), Hex("#ffc43b22"), 11);
+            Box(rr, on ? Hex("#3a2a10e6") : Hex("#14100bd9"), 8); Border(rr, on ? Hex("#ffd66b") : Hex("#ffffff30"), 1, 8);
+            Icon(new Rect(x + w / 2 - tw / 2, y + 4, 14, 14), ic);
+            Text(new Rect(x + w / 2 - tw / 2 + 16, y + 3, tw, 16), nm, 12, Color.white, false, TextAnchor.MiddleLeft);
+            Text(new Rect(x, y + 18, w, 14), sub, 10, mute, false, TextAnchor.MiddleCenter);
+            if (Click(rr) && !Menu.Open) Game.I.Travel(r);
+            x += w + 5;
         }
-        GUILayout.EndScrollView();
-        if (GUILayout.Button("Close (Esc)")) shop = false;
-        GUILayout.EndArea();
+    }
+
+    // ---------- power-ups
+    static void Buffs(State S)
+    {
+        float x = 8, y = 170, maxX = W - 140;
+        foreach (var kv in Rules.buffs)
+        {
+            var b = BUFFS[kv.Key]; string t1 = b.n + " · " + Mathf.CeilToInt(kv.Value) + "s";
+            float w = 10 + 22 + 7 + Mathf.Max(TextW(t1, 13, true), TextW(b.d, 11, true)) + 10, h = 42; if (x + w > maxX && x > 8) { x = 8; y += h + 6; }
+            var r = new Rect(x, y, w, h); var c = Painter.Hex(b.c);
+            Box(new Rect(r.x - 4, r.y - 4, r.width + 8, r.height + 8), A(c, .18f), 16);
+            Box(r, Hex("#1a140df0"), 12); Border(r, c, 2, 12);
+            Icon(new Rect(x + 10, y + 8, 22, 22), b.i);
+            Text(new Rect(x + 39, y + 5, w, 16), t1, 13, Color.white, true); Text(new Rect(x + 39, y + 20, w, 14), b.d, 11, mute, true);
+            float frac = Mathf.Min(1, kv.Value / (b.t * (1 + S.up["long"] * .15f)));
+            Box(new Rect(x + 2, y + h - 6, (w - 4) * frac, 4), c, 2);
+            x += w + 6;
+        }
+    }
+
+    // ---------- backpack line
+    static string PackInfo(State S)
+    {
+        int n = S.Bag(); bool full = n >= S.Cap(); var l = new List<string>();
+        foreach (var kv in S.inv) if (kv.Value > 0) l.Add(ITEMS[kv.Key].n + " " + kv.Value);
+        string next = ""; ShopItem best = null; long bc = 0;
+        foreach (var s in SHOP) { if (s.max > 0 && S.up[s.k] >= s.max) continue; long c = Rules.Price(s); if (best == null || c < bc) { best = s; bc = c; } }
+        if (best != null) next = " · Next: " + best.n + (bc <= S.coins ? " (ready!)" : " in " + N(bc - S.coins));
+        return "Backpack " + n + "/" + S.Cap() + (l.Count > 0 ? " · " + string.Join(", ", l) : "") + (full ? " · full, go to the market" : "") + " · " + N(S.coins) + " coins" + next;
+    }
+
+    // ---------- buttons in the right column
+    static void Corner(State S)
+    {
+        int can = 0; foreach (var s in SHOP) if (!(s.max > 0 && S.up[s.k] >= s.max) && S.coins >= Rules.Price(s)) can++;
+        Color bg = Hex("#1a140dcc");
+        string o = "Upgrades (Tab)" + (can > 0 ? " · " + can + " affordable" : "");
+        float w = TextW(o, 13) + 24; if (Btn(new Rect(W - 8 - w, 136, w, 26), o, bg, Color.white, 13, true, 6)) Menu.Toggle(true);
+        string f = "Full screen"; w = TextW(f, 13) + 20; if (Btn(new Rect(W - 8 - w, 170, w, 26), f, bg, Color.white, 13, true, 6)) Screen.fullScreen = !Screen.fullScreen;
+        string m = AudioListener.volume > 0 ? "Sound on" : "Sound off"; w = TextW(m, 13) + 20; if (Btn(new Rect(W - 8 - w, 204, w, 26), m, bg, Color.white, 13, true, 6)) AudioListener.volume = AudioListener.volume > 0 ? 0 : 1;
+        string c = "Settings"; w = TextW(c, 13) + 20; if (Btn(new Rect(W - 8 - w, 238, w, 26), c, bg, Color.white, 13, true, 6)) Toast("Settings come with the settings batch", 2.5f);
+    }
+
+    // ---------- hotbar
+    static void Hotbar()
+    {
+        string[] names = { "Axe", "Pickaxe" }, keys = { "1", "2" }, ic = { "axe", "pick" };
+        float w = 58, h = 60, gap = 5, x0 = W / 2 - (names.Length * w + (names.Length - 1) * gap) / 2, y = H - 8 - h;
+        for (int i = 0; i < names.Length; i++)
+        {
+            var r = new Rect(x0 + i * (w + gap), y, w, h); bool on = Game.tool == i;
+            if (on) Box(new Rect(r.x - 4, r.y - 4, r.width + 8, r.height + 8), Hex("#ffc43b33"), 12);
+            Box(r, on ? Hex("#3a2a10e6") : Hex("#14100bcc"), 8); Border(r, on ? Hex("#ffd66b") : Hex("#ffffff30"), 2, 8);
+            Text(new Rect(r.x + 5, r.y + 2, 20, 14), keys[i], 11, Hex("#ffd66b"), true);
+            Icon(new Rect(r.x + 14, r.y + 8, 30, 30), ic[i]);
+            Text(new Rect(r.x, r.y + 40, w, 14), names[i], 10, Color.white, false, TextAnchor.MiddleCenter);
+            if (Click(r) && !Menu.Open) Game.I.Select(i);
+        }
+    }
+
+    // ---------- health bars over what you are working on
+    static void Bars()
+    {
+        var cam = Game.I.cam; if (cam == null) return;
+        var list = new List<Node>(); var aim = Game.aimT; if (aim != null) list.Add(aim);
+        foreach (var l in new[] { World.I.trees, World.I.rocks }) foreach (var t in l) if (t.barT > 0 && t != aim && t.state == "up" && t.g.gameObject.activeSelf && list.Count < 3) list.Add(t);
+        foreach (var t in list)
+        {
+            if (t.state != "up") continue;
+            float max = t.max, r = Mathf.Clamp01(t.hp / max);
+            var sp = cam.WorldToScreenPoint(R.W(new Vector3(t.x, t.rock ? 1.75f : 2.15f, t.z))); if (sp.z < 0) continue;
+            float x = Mathf.Clamp(sp.x / s, 100, W - 100), y = Mathf.Clamp((Screen.height - sp.y) / s, 150, Mathf.Max(150, H * .42f));
+            float jolt = t.bump > .3f ? Mathf.Sin(Game.clock * 80) * 6 * t.bump : 0;
+            int need = t.rock ? 1 : 0; string note = t == aim && Game.tool != need ? "Equip the " + (need == 1 ? "pickaxe (2)" : "axe (1)") : "";
+            float bw = 176, bh = 5 + 16 + 3 + 11 + (note != "" ? 16 : 0) + 6; var rect = new Rect(x + jolt - bw / 2, y - bh, bw, bh);
+            var m = GUI.matrix; float sc = 1 + t.bump * .16f; GUIUtility.ScaleAroundPivot(new Vector2(sc, sc), new Vector2(x + jolt, y) * s);
+            Panel(rect, Hex("#15100bd9"), Hex("#ffe2a855"), 8);
+            Text(new Rect(rect.x + 8, rect.y + 4, bw - 16, 16), (t.rock ? ROCKS : KINDS)[t.k].n, 13, Color.white, true, TextAnchor.MiddleLeft, false, false, true);
+            Text(new Rect(rect.x + 8, rect.y + 4, bw - 16, 16), Num(Mathf.Max(0, Mathf.Ceil(t.hp * 10) / 10)) + " / " + Num(max), 13, mute, true, TextAnchor.MiddleRight);
+            var br = new Rect(rect.x + 8, rect.y + 23, bw - 16, 11); Box(br, Hex("#000000bb"), 3);
+            Box(new Rect(br.x, br.y, br.width * t.ghost, br.height), Color.white, 3);
+            if (r > 0) Grad(new Rect(br.x, br.y, br.width * r, br.height), Hex(r > .6f ? "#a6f06a" : r > .3f ? "#ffe070" : "#ff8a70"), Hex(r > .6f ? "#3f9e2c" : r > .3f ? "#d99112" : "#c8261a"), 3);
+            for (float sx = 19; sx < br.width; sx += 20) Box(new Rect(br.x + sx, br.y, 1, br.height), Hex("#00000088"));
+            if (note != "") Text(new Rect(rect.x, br.yMax + 1, bw, 16), note, 12, gold, true, TextAnchor.MiddleCenter);
+            GUI.matrix = m;
+        }
+    }
+    static string Num(float v) { return v.ToString("0.##########", System.Globalization.CultureInfo.InvariantCulture); }
+    // health bar timers and the white "ghost" that trails the fill
+    public static void BarTick(float dt)
+    {
+        var aim = Game.aimT;
+        foreach (var l in new[] { World.I.trees, World.I.rocks }) foreach (var t in l)
+            {
+                if (t.barT > 0) t.barT -= dt;
+                if (t.barT > 0 || t == aim) { float r = Mathf.Clamp01(t.hp / t.max); t.ghost = Mathf.Max(r, t.ghost - (t.bump > .35f ? 0 : dt * .9f)); t.bump *= Mathf.Exp(-4 * dt); }
+            }
+    }
+
+    // ---------- minimap (the 240 px canvas, shown at 120 css px)
+    static void Map(State S)
+    {
+        if (Event.current.type != EventType.Repaint) return;
+        if (glMat == null) { glMat = new Material(Shader.Find("Hidden/Internal-Colored")) { hideFlags = HideFlags.HideAndDontSave }; glMat.SetInt("_SrcBlend", 5); glMat.SetInt("_DstBlend", 10); glMat.SetInt("_Cull", 0); glMat.SetInt("_ZWrite", 0); glMat.SetInt("_ZTest", 8); }
+        var me = Game.me; float z = 3, cx = W - 8 - 60, cy = 8 + 60, cs = Mathf.Cos(me.yaw), sn = Mathf.Sin(me.yaw);
+        // canvas units (240 px) relative to the centre, rotated like ctx.rotate(me.yaw), to screen pixels
+        Vector2 Scr(float px, float py) { float rx = px * cs - py * sn, ry = px * sn + py * cs; return new Vector2((cx + rx * .5f) * s, Screen.height - (cy + ry * .5f) * s); }
+        Vector2 Fix(float px, float py) { return new Vector2((cx + px * .5f) * s, Screen.height - (cy + py * .5f) * s); }
+        Vector2 Clip(Vector2 p) { float d = p.magnitude; if (d > 116) p *= 116 / d; return Scr(p.x, p.y); }
+        GL.PushMatrix(); glMat.SetPass(0); GL.LoadPixelMatrix();
+        GL.Begin(GL.TRIANGLES);
+        void Tri(Vector2 a, Vector2 b, Vector2 c, Color col) { GL.Color(col); GL.Vertex3(a.x, a.y, 0); GL.Vertex3(b.x, b.y, 0); GL.Vertex3(c.x, c.y, 0); }
+        void Disc(Vector2 c0, float r, Color col)
+        {
+            float rr = r * .5f * s;
+            for (int i = 0; i < 20; i++) { float a0 = i / 20f * Mathf.PI * 2, a1 = (i + 1) / 20f * Mathf.PI * 2; Tri(c0, c0 + new Vector2(Mathf.Cos(a0), Mathf.Sin(a0)) * rr, c0 + new Vector2(Mathf.Cos(a1), Mathf.Sin(a1)) * rr, col); }
+        }
+        Disc(Fix(0, 0), 118, Hex("#ffffff88")); Disc(Fix(0, 0), 116, Hex("#122016c0"));
+        if (Game.realm != "base")
+            for (int i = 0; i < NR; i++)
+            {
+                float a = Mathf.PI / 2 - World.GateAngle(i), ox = -me.x * z, oz = -me.z * z, h = HALF * Mathf.Deg2Rad;
+                var col = !Game.Open(i + Game.Off()) ? Hex("#5a141499") : i == S.level ? Hex("#ffd23f33") : Hex("#5ac85a22");
+                Vector2 P(float aa, float rr) { return new Vector2(ox + Mathf.Cos(aa) * rr, oz + Mathf.Sin(aa) * rr); }
+                for (int u = 0; u < 8; u++) for (int v = 0; v < 6; v++)
+                    {
+                        float a0 = a - h + 2 * h * u / 8, a1 = a - h + 2 * h * (u + 1) / 8, r0 = Mathf.Lerp(27 * z, ROUT * z, v / 6f), r1 = Mathf.Lerp(27 * z, ROUT * z, (v + 1) / 6f);
+                        var p00 = P(a0, r0); var p01 = P(a0, r1); var p10 = P(a1, r0); var p11 = P(a1, r1);
+                        if (p00.magnitude > 130 && p01.magnitude > 130 && p10.magnitude > 130 && p11.magnitude > 130) continue;
+                        Tri(Clip(p00), Clip(p10), Clip(p11), col); Tri(Clip(p00), Clip(p11), Clip(p01), col);
+                    }
+            }
+        bool In(float px, float py) { return px * px + py * py < 116 * 116; }
+        void Dot(float wx, float wz, string col, float r) { float px = (wx - me.x) * z, py = (wz - me.z) * z; if (In(px, py)) Disc(Scr(px, py), r, Hex(col)); }
+        void Sq(float px, float py, Color c, float half) { Tri(Scr(px - half, py - half), Scr(px + half, py - half), Scr(px + half, py + half), c); Tri(Scr(px - half, py - half), Scr(px + half, py + half), Scr(px - half, py + half), c); }
+        string[] tc = { "#3f8a55", "#6f9a30", "#d5e06a" }, rc = { "#b9bec4", "#111111", "#ff8c3a", "#6fe0ff" };
+        foreach (var t in World.I.trees) if (t.state == "up" && t.g.gameObject.activeSelf) Dot(t.x, t.z, tc[t.k], 5);
+        foreach (var t in World.I.rocks) if (t.state == "up" && t.g.gameObject.activeSelf) { float px = (t.x - me.x) * z, py = (t.z - me.z) * z; if (In(px, py)) Sq(px, py, Hex(rc[t.k]), 3); }
+        foreach (var l in Game.logs) Dot(l.m.localPosition.x, l.m.localPosition.z, "#c08a54", 3);
+        // the sawmill and orbs stick to the rim when far away
+        void Rim(float wx, float wz, Color col, bool sq)
+        {
+            float dx = (wx - me.x) * z, dz = (wz - me.z) * z, d = Mathf.Sqrt(dx * dx + dz * dz); if (d > 104) { dx *= 104 / d; dz *= 104 / d; }
+            if (sq) Sq(dx, dz, col, 10); else Disc(Scr(dx, dz), 8, col);
+        }
+        Rim(0, -3.4f, Hex("#ff8a2a"), true);
+        if (Game.realm != "base" && S.level < NR) { var q = World.Polar(World.GateAngle(S.level), 44); Rim(q.x, q.y, Hex("#ffe14a"), false); }
+        foreach (var o in Game.orbs) Rim(o.x, o.z, Painter.Hex(BUFFS[o.type].c), false);
+        Tri(Fix(0, -13), Fix(8, 8), Fix(-8, 8), Color.white);
+        GL.End(); GL.PopMatrix();
     }
 }

@@ -11,8 +11,9 @@ The editor script in `Assets/Editor` switches the project to Linear colour on fi
   the same procedural textures, `Geo` builds the same geometries (box, cylinder, sphere, lathe...),
   `M` makes materials that behave like three's standard material, and `Sc` places meshes.
   Everything uses the web game's coordinates under a root mirrored on Z, so code ports line by line.
-- `Scripts/Game`: data tables, world building (`World`), main loop (`Game`), grass, weather,
-  post effects, and a temporary HUD.
+- `Scripts/Game`: data tables (`Data`, `Rules`), the save (`State`), world building (`World`),
+  main loop (`Game`), grass, weather, post effects, the HUD (`HUD`), the Workshop and station
+  dialogs (`Menu`), an IMGUI drawing kit (`UI`) and painted icons (`Icons`) that stand in for emoji.
 - `Resources/Shaders`: standard/leaf, fade, unlit, sky, grass, points and post (bloom, filmic curve, vignette).
 
 ## Ported so far
@@ -29,11 +30,17 @@ The editor script in `Assets/Editor` switches the project to Linear colour on fi
 - Forest undergrowth: ferns, flowers, mushrooms and mossy fallen logs
 - First-person gloved hand with axe, pickaxe and tool props, swing, sway and bob
 - Hit effects: chips, falling leaves, rock shards, sparks, flares, dust, shock waves, trunk notches, rock cracks
+- HUD: coin, backpack, pet and season chips, goal card with progress bar, realm bar, power-up cards,
+  minimap, crosshair, health bars over trees and rocks, prompt, toasts, floating rewards, corner buttons, hotbar
+- Workshop (Tab): upgrades with bulk buying and achievements, cosmetics (tool finish, gloves, roofs,
+  lantern glow), gear sets, stockpile, forge with all 7 tiers, companions (adoption), relics, rebirth and the acorn tree
+- Stations: sawmill and house-maker, brickworks, gem cutter, carve bench, jeweller with wearable accessories
+- Power-up orbs, combo streaks, gear drops, relic rewards, thunder chains, all bonus formulas
+- Saving to PlayerPrefs (key `timber-trail-v1`) every 5 seconds and on quit
 
 ## Still to port
-Station menus, sounds, full HUD and menus,
-perks, forge, throwing and grapple, crew, pets, relics, bosses, gear sets, prestige,
-character creator, settings, saving.
+Crew (hiring, beds, training), pets in the world, bosses and the corrupted district,
+throwing and grapple, character creator, class choice, settings, sounds and music.
 
 Controls: WASD move, Shift run, Space jump, mouse look (click to lock), 1/2 or wheel switch tools,
-E sell or open the temporary shop at the base centre, Esc to free the mouse.
+F inspect the tool, E sell or use a station, Tab Workshop, Esc close or free the mouse.

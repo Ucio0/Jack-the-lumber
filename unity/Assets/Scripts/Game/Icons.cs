@@ -1,0 +1,127 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using UnityEngine;
+
+// Painted stand-ins for the emoji and SVG icons of the web HUD (Unity's text can't draw colour emoji).
+// Each icon is drawn on a 32 x 32 grid, painted at 64 x 64.
+public static class Icons
+{
+    static readonly Dictionary<string, Texture2D> cache = new Dictionary<string, Texture2D>();
+    static Painter g; const float K = 2;
+
+    public static Texture2D Get(string key)
+    {
+        if (key == null) return null;
+        if (cache.TryGetValue(key, out var t)) return t;
+        g = new Painter(64, 64);
+        try { Paint(key); } catch (Exception e) { Debug.LogWarning("icon " + key + ": " + e.Message); }
+        t = g.ToTexture(true, false, true); t.wrapMode = TextureWrapMode.Clamp; t.filterMode = FilterMode.Trilinear; t.anisoLevel = 1;
+        cache[key] = t; return t;
+    }
+
+    // ---------- a tiny path language: M x y, L x y, Q cx cy x y, Z (absolute, 32 grid)
+    static List<Vector2> P(string d)
+    {
+        var tok = d.Replace(",", " ").Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
+        var l = new List<Vector2>(); int i = 0; char cmd = 'M';
+        float N() { return float.Parse(tok[i++], CultureInfo.InvariantCulture) * K; }
+        while (i < tok.Length)
+        {
+            if (char.IsLetter(tok[i][0])) cmd = tok[i++][0];
+            if (cmd == 'Z') continue;
+            if (cmd == 'M' || cmd == 'L') l.Add(new Vector2(N(), N()));
+            else if (cmd == 'Q') { var c = new Vector2(N(), N()); var e = new Vector2(N(), N()); Painter.Quad(l, c, e, 10); }
+        }
+        return l;
+    }
+    static Color C(string h) { return Painter.Hex(h); }
+    static void F(string d, string c) { g.Fill(P(d), C(c)); }
+    static void S(string d, float w, string c) { g.Stroke(P(d), w * K, C(c)); }
+    static void E(float x, float y, float rx, float ry, string c, float rot = 0) { g.Ellipse(x * K, y * K, rx * K, ry * K, rot, C(c)); }
+    static void O(float x, float y, float r, float w, string c) { var l = new List<Vector2>(); for (int i = 0; i <= 40; i++) { float a = i / 40f * Mathf.PI * 2; l.Add(new Vector2((x + Mathf.Cos(a) * r) * K, (y + Mathf.Sin(a) * r) * K)); } g.Stroke(l, w * K, C(c)); }
+    static void Rr(float x, float y, float w, float h, float r, string c)
+    {
+        r = Mathf.Min(r, Mathf.Min(w, h) / 2); var l = new List<Vector2>();
+        void Arc(float cx, float cy, float a0) { for (int i = 0; i <= 6; i++) { float a = a0 + i / 6f * Mathf.PI / 2; l.Add(new Vector2((cx + Mathf.Cos(a) * r) * K, (cy + Mathf.Sin(a) * r) * K)); } }
+        Arc(x + w - r, y + r, -Mathf.PI / 2); Arc(x + w - r, y + h - r, 0); Arc(x + r, y + h - r, Mathf.PI / 2); Arc(x + r, y + r, Mathf.PI);
+        g.Fill(l, C(c));
+    }
+    static void Star(float x, float y, float r0, float r1, int n, string c, float rot = 0)
+    {
+        var l = new List<Vector2>(); for (int i = 0; i < n * 2; i++) { float a = rot + i * Mathf.PI / n, r = i % 2 == 0 ? r1 : r0; l.Add(new Vector2((x + Mathf.Cos(a) * r) * K, (y + Mathf.Sin(a) * r) * K)); }
+        g.Fill(l, C(c));
+    }
+
+    static void Paint(string k)
+    {
+        switch (k)
+        {
+            case "axe": S("M5 27 L21 8", 3.5f, "#c99255"); F("M17 3 Q26 3 28 13 L22 16 L13 8 Z", "#cfd8de"); S("M17 3 Q26 3 28 13", 1.2f, "#ffffff"); break;
+            case "pick": S("M6 28 L20 9", 3.5f, "#c99255"); F("M6 6 Q20 -2 28 18 Q19 9 6 6 Z", "#cfd8de"); S("M6 6 Q20 -2 28 18", 2, "#cfd8de"); break;
+            case "coin":
+                E(16, 16, 14, 14, "#7a4a05"); E(16, 16, 12.5f, 12.5f, "#ffc928"); E(13, 12, 7, 6, "#fff3a8"); E(16, 16, 9.3f, 9.3f, "#ffc928"); O(16, 16, 9.3f, 1.4f, "#b8780a");
+                S("M16 10 L16 22", 1.7f, "#8a5606"); S("M19 12.5 Q16 10.5 13.2 12.5 Q12 15 16 16 Q20 17 18.8 19.6 Q16 21.5 13 19.6", 1.7f, "#8a5606"); break;
+            case "bag":
+                S("M10 13 L10 10 Q10 5 16 5 Q22 5 22 10 L22 13", 2.6f, "#7a4a24"); Rr(5, 11, 22, 18, 5.5f, "#4a2a10"); Rr(6.5f, 12.5f, 19, 15, 4.5f, "#c27a3a");
+                Rr(10, 17.5f, 12, 7.5f, 2, "#4a2a10"); Rr(11, 18.5f, 10, 5.5f, 1.6f, "#e9a65e"); S("M16 18 L16 21", 1.4f, "#4a2a10"); break;
+            case "bolt": F("M19 2 L6 18 L14.5 18 L12 30 L26 12 L17.5 12 Z", "#ffd23f"); S("M19 2 L6 18 L14.5 18", 1, "#fff3a8"); break;
+            case "target": E(16, 16, 13, 13, "#e0443a"); E(16, 16, 9.5f, 9.5f, "#ffffff"); E(16, 16, 6, 6, "#e0443a"); E(16, 16, 2.6f, 2.6f, "#ffffff"); S("M16 16 L28 4", 2, "#5a3a1a"); F("M25 2 L30 2 L30 7 Z", "#e8e0d0"); break;
+            case "gem": case "diamond": F("M8 6 L24 6 L30 13 L16 29 L2 13 Z", k == "gem" ? "#5fd8ff" : "#d8f4ff"); F("M8 6 L12 13 L2 13 Z", "#b8f0ff"); F("M24 6 L20 13 L30 13 Z", "#3aa8d8"); F("M12 13 L20 13 L16 29 Z", k == "gem" ? "#9ae8ff" : "#ffffff"); S("M2 13 L30 13", 1, "#ffffff"); break;
+            case "emerald": F("M10 4 L22 4 L28 10 L28 22 L22 28 L10 28 L4 22 L4 10 Z", "#1f9a4a"); F("M11 9 L21 9 L23 11 L23 21 L21 23 L11 23 L9 21 L9 11 Z", "#46d27a"); F("M11 9 L21 9 L16 14 Z", "#9af0b8"); break;
+            case "boots": case "shoe":
+                if (k == "boots") { F("M9 3 L19 3 L19 17 Q27 18 29 23 L29 27 L7 27 Q8 15 9 3 Z", "#8a5a32"); Rr(6, 25, 24, 4, 1.5f, "#3a2412"); S("M10 8 L18 8 M10 12 L18 12", 1.2f, "#d8b080"); }
+                else { F("M3 20 Q5 12 11 12 Q15 16 20 15 Q28 16 30 22 L30 25 L3 25 Z", "#3a8ae0"); Rr(2, 23, 29, 4, 1.5f, "#f2f2f2"); S("M12 14 L14 18 M15 14 L17 17", 1.2f, "#ffffff"); }
+                break;
+            case "magnet": S("M8 5 L8 16 Q8 25 16 25 Q24 25 24 16 L24 5", 7, "#e0443a"); S("M4 6.5 L12 6.5 M20 6.5 L28 6.5", 5, "#e8edf0"); break;
+            case "clover": foreach (var (x, y) in new[] { (11f, 11f), (21f, 11f), (11f, 21f), (21f, 21f) }) E(x, y, 6.2f, 6.2f, "#3fae4a"); E(16, 16, 3, 3, "#2a8a36"); S("M18 20 Q22 26 27 30", 2.2f, "#2a8a36"); break;
+            case "hook": S("M16 3 L16 18 Q16 27 9 27 Q4 27 4 21", 3.2f, "#b8c2ca"); F("M1 22 L4 16 L7 22 Z", "#b8c2ca"); E(16, 4, 3, 3, "#8a6a42"); S("M16 1 Q20 -2 24 2", 1.6f, "#b08a52"); break;
+            case "chain": O(11, 16, 6.5f, 3, "#a8b2ba"); O(21, 16, 6.5f, 3, "#d0d8de"); break;
+            case "hourglass": F("M8 4 L24 4 L16 16 Z", "#cfe6f2"); F("M8 28 L24 28 L16 16 Z", "#cfe6f2"); F("M11 9 L21 9 L16 15 Z", "#e8b85a"); F("M9 27 L23 27 L16 20 Z", "#e8b85a"); Rr(6, 2, 20, 3, 1, "#8a5a32"); Rr(6, 27, 20, 3, 1, "#8a5a32"); break;
+            case "saw": F("M3 10 L26 10 L28 20 L3 20 Z", "#d5dde2"); for (int i = 0; i < 8; i++) F($"M{4 + i * 3} 20 L{5.5f + i * 3} 23 L{7 + i * 3} 20 Z", "#aab4ba"); Rr(23, 7, 7, 15, 3, "#b8622a"); E(26.5f, 14.5f, 1.6f, 3.5f, "#5a2a10"); break;
+            case "cart": Rr(5, 9, 22, 12, 2, "#b8783a"); S("M5 13 L27 13 M5 17 L27 17", 1, "#7a4a1a"); S("M27 11 L31 6", 2, "#7a4a1a"); E(10, 24, 4, 4, "#3a2a1a"); E(22, 24, 4, 4, "#3a2a1a"); E(10, 24, 1.5f, 1.5f, "#c8a070"); E(22, 24, 1.5f, 1.5f, "#c8a070"); break;
+            case "flame": F("M16 2 Q26 12 25 20 Q24 30 16 30 Q7 30 7 20 Q7 14 12 9 Q12 15 15 16 Q13 8 16 2 Z", "#ff6a1a"); F("M16 14 Q22 20 21 24 Q20 28 16 28 Q12 28 12 24 Q12 20 16 14 Z", "#ffd23f"); break;
+            case "seeds": S("M16 29 L16 14", 2.4f, "#3f8a2a"); F("M16 16 Q6 16 5 7 Q14 6 16 16 Z", "#5ac83a"); F("M16 13 Q26 13 27 4 Q18 3 16 13 Z", "#7ae04a"); E(16, 29, 8, 2.4f, "#6a4a2a"); break;
+            case "compass": E(16, 16, 13, 13, "#c8a060"); E(16, 16, 10.5f, 10.5f, "#f4ecd8"); F("M16 5 L19 16 L13 16 Z", "#e0443a"); F("M16 27 L19 16 L13 16 Z", "#4a5a6a"); E(16, 16, 1.6f, 1.6f, "#3a2a1a"); break;
+            case "scroll": Rr(7, 6, 18, 20, 1, "#f0dca8"); E(7, 7, 3, 3, "#c8a868"); E(25, 25, 3, 3, "#c8a868"); S("M11 11 L21 11 M11 15 L21 15 M11 19 L18 19", 1.2f, "#8a6a3a"); break;
+            case "log": case "wood": Rr(3, 10, 22, 13, 4, "#7a5232"); S("M6 13 L20 13 M7 19 L22 19", 1, "#4a2e18"); E(25, 16.5f, 5, 6.5f, "#d8a868"); O(25, 16.5f, 3, .8f, "#8a5a32"); O(25, 16.5f, 1.3f, .8f, "#8a5a32"); break;
+            case "trophy": F("M8 4 L24 4 L23 13 Q22 19 16 20 Q10 19 9 13 Z", "#ffc928"); O(7, 9, 3.5f, 1.8f, "#e0a810"); O(25, 9, 3.5f, 1.8f, "#e0a810"); Rr(14, 19, 4, 6, 1, "#e0a810"); Rr(9, 25, 14, 4, 1, "#8a5a32"); E(13, 8, 2, 3, "#fff3a8"); break;
+            case "burst": Star(16, 16, 6, 14, 8, "#ff8a1a", .2f); Star(16, 16, 4, 9, 8, "#ffd23f", .6f); break;
+            case "scales": S("M16 4 L16 27 M5 9 L27 9", 2, "#c8a040"); S("M5 9 L2 18 M5 9 L8 18 M27 9 L24 18 M27 9 L30 18", 1, "#8a7030"); F("M1 18 L9 18 Q5 23 1 18 Z", "#e0b850"); F("M23 18 L31 18 Q27 23 23 18 Z", "#e0b850"); Rr(10, 26, 12, 3, 1, "#8a7030"); break;
+            case "gift": Rr(4, 12, 24, 17, 2, "#e0443a"); Rr(3, 9, 26, 6, 1.5f, "#f05a4a"); Rr(14, 9, 4, 20, 0, "#ffd23f"); E(12, 7, 4, 2.6f, "#ffd23f", .5f); E(20, 7, 4, 2.6f, "#ffd23f", -.5f); break;
+            case "stew": F("M3 14 L29 14 Q28 27 16 27 Q4 27 3 14 Z", "#8a5a32"); E(16, 14, 13, 3, "#c86a2a"); E(12, 13.5f, 2, 1, "#f0c860"); E(19, 14, 2, 1, "#6ab040"); S("M10 10 Q8 7 10 4 M16 10 Q14 7 16 3 M22 10 Q20 7 22 4", 1.4f, "#e8e0d8"); break;
+            case "bed": Rr(2, 15, 28, 7, 1.5f, "#c87a3a"); Rr(4, 12, 24, 5, 2, "#e8e0f0"); Rr(4, 10, 8, 5, 2, "#ffffff"); Rr(14, 11, 14, 6, 2, "#5a7ad8"); Rr(2, 8, 3, 18, 1, "#8a5a32"); Rr(27, 13, 3, 13, 1, "#8a5a32"); break;
+            case "moon": F("M20 3 Q8 5 8 16 Q8 27 20 29 Q28 28 30 22 Q18 26 15 16 Q14 7 20 3 Z", "#ffe070"); break;
+            case "home": F("M3 15 L16 4 L29 15 Z", "#c8442a"); Rr(6, 14, 20, 15, 1, "#f0dcc0"); Rr(13, 19, 6, 10, 1, "#8a5a32"); Rr(20, 17, 4, 4, .5f, "#7ac8f0"); break;
+            case "tree": Rr(14, 22, 4, 8, 1, "#7a5232"); F("M16 2 L26 14 L6 14 Z", "#2e7a3a"); F("M16 8 L28 22 L4 22 Z", "#3f9a4a"); break;
+            case "coffee": Rr(6, 12, 16, 15, 3, "#ffffff"); O(24, 18, 3.5f, 2, "#ffffff"); E(14, 13, 7, 2, "#6a3a1a"); S("M10 9 Q8 6 10 3 M15 9 Q13 6 15 2 M20 9 Q18 6 20 3", 1.4f, "#e8e0d8"); E(14, 28, 11, 2, "#d8d0c8"); break;
+            case "tools": S("M6 26 L24 8", 3, "#c99255"); S("M26 26 L8 8", 3, "#c99255"); F("M2 9 Q8 1 16 4 Q9 6 7 12 Z", "#ffd23f"); Rr(20, 3, 10, 8, 1.5f, "#ffd23f"); break;
+            case "moneybag": F("M10 6 L22 6 L19 11 Q29 16 28 24 Q27 30 16 30 Q5 30 4 24 Q3 16 13 11 Z", "#c8a050"); S("M11 9 L21 9", 2, "#8a6a2a"); E(16, 21, 5, 5, "#66e055"); S("M16 17 L16 25", 1.4f, "#2a6a1a"); break;
+            case "sword": F("M24 3 L29 3 L29 8 L13 24 L8 19 Z", "#d5dde2"); S("M6 16 L16 26", 3, "#c8a040"); S("M10 22 L4 28", 3.2f, "#7a4a24"); E(3.5f, 28.5f, 2, 2, "#c8a040"); break;
+            case "worker": E(16, 21, 9, 9, "#e09a6a"); F("M5 15 Q6 4 16 4 Q26 4 27 15 Z", "#ffc928"); Rr(3, 14, 26, 3, 1.5f, "#e0a810"); E(12.5f, 21, 1.2f, 1.6f, "#3a2a1a"); E(19.5f, 21, 1.2f, 1.6f, "#3a2a1a"); S("M13 25 Q16 27 19 25", 1.2f, "#7a3a1a"); break;
+            case "beard": E(16, 14, 9, 9, "#e09a6a"); F("M7 15 Q8 30 16 30 Q24 30 25 15 Q20 20 16 20 Q12 20 7 15 Z", "#8a4a1a"); F("M6 12 Q8 3 16 3 Q24 3 26 12 Z", "#c8442a"); break;
+            case "cap": F("M5 18 Q5 6 16 6 Q27 6 27 18 Z", "#c8442a"); S("M9 10 L23 10 M7 14 L25 14", 1, "#7a1a1a"); F("M2 18 L30 18 Q31 22 22 21 L2 21 Z", "#8a2a1a"); break;
+            case "helmet": F("M4 20 Q4 5 16 5 Q28 5 28 20 Z", "#ffc928"); Rr(2, 19, 28, 4, 2, "#e0a810"); E(16, 11, 4, 3.5f, "#fff8d0"); E(16, 11, 2.4f, 2, "#ffffff"); break;
+            case "shirt": F("M10 4 L22 4 L30 10 L26 15 L23 13 L23 29 L9 29 L9 13 L6 15 L2 10 Z", "#c8442a"); S("M9 12 L23 12 M9 20 L23 20 M14 4 L14 29 M19 4 L19 29", 1.4f, "#7a1a1a"); break;
+            case "vest": F("M10 4 L22 4 L26 9 L26 29 L6 29 L6 9 Z", "#3a6ab8"); Rr(9, 14, 14, 9, 1, "#5a8ad8"); S("M11 4 L11 14 M21 4 L21 14", 2.2f, "#ffc928"); S("M6 24 L26 24", 2, "#ffd23f"); break;
+            case "dog": E(8, 12, 4, 8, "#6a3a1a", .3f); E(24, 12, 4, 8, "#6a3a1a", -.3f); E(16, 17, 10, 10, "#c8803a"); E(16, 22, 6, 5, "#e8c090"); E(12, 15, 1.6f, 2, "#2a1a0a"); E(20, 15, 1.6f, 2, "#2a1a0a"); E(16, 20, 2.4f, 1.8f, "#2a1a0a"); break;
+            case "cat": F("M6 4 L13 11 L6 16 Z", "#8a8a92"); F("M26 4 L19 11 L26 16 Z", "#8a8a92"); E(16, 18, 11, 10, "#a8a8b0"); E(11.5f, 17, 2.2f, 2.6f, "#9ad850"); E(20.5f, 17, 2.2f, 2.6f, "#9ad850"); E(11.5f, 17, .7f, 2, "#1a1a1a"); E(20.5f, 17, .7f, 2, "#1a1a1a"); F("M14.5 21 L17.5 21 L16 23 Z", "#ff9ab0"); S("M4 21 L11 22 M28 21 L21 22 M4 24 L11 23 M28 24 L21 23", .7f, "#ffffff"); break;
+            case "boar": F("M5 6 L11 11 L6 14 Z", "#5a3a2a"); F("M27 6 L21 11 L26 14 Z", "#5a3a2a"); E(16, 17, 12, 10, "#7a5040"); E(16, 22, 6, 4.5f, "#d89a8a"); E(14, 22, 1.2f, 1.6f, "#5a2a2a"); E(18, 22, 1.2f, 1.6f, "#5a2a2a"); E(11, 15, 1.5f, 1.5f, "#1a0a0a"); E(21, 15, 1.5f, 1.5f, "#1a0a0a"); F("M9 23 L7 18 L10 22 Z", "#ffffff"); F("M23 23 L25 18 L22 22 Z", "#ffffff"); break;
+            case "acorn": E(16, 19, 9, 11, "#c8803a"); E(13, 18, 3, 5, "#e0a060"); F("M5 13 Q6 5 16 5 Q26 5 27 13 Z", "#6a4422"); S("M8 9 L24 9", 1, "#8a5a32"); S("M16 5 L18 1", 2, "#6a4422"); break;
+            case "urn": F("M10 4 L22 4 L21 8 Q29 13 26 22 Q24 29 16 29 Q8 29 6 22 Q3 13 11 8 Z", "#c87a3a"); S("M7 14 L25 14 M6 20 L26 20", 1.6f, "#ffd23f"); Rr(9, 3, 14, 3, 1, "#8a4a1a"); break;
+            case "palette": E(16, 16, 14, 12, "#e8c890"); E(9, 12, 2.6f, 2.6f, "#e0443a"); E(15, 8, 2.6f, 2.6f, "#ffd23f"); E(22, 10, 2.6f, 2.6f, "#3fae4a"); E(10, 20, 2.6f, 2.6f, "#3a8ae0"); E(21, 20, 3, 3, "#a8885a"); break;
+            case "people": E(11, 10, 4.5f, 4.5f, "#e09a6a"); E(22, 11, 4, 4, "#c8805a"); F("M2 29 Q3 17 11 17 Q19 17 20 29 Z", "#3a6ab8"); F("M15 29 Q16 18 22 18 Q29 18 30 29 Z", "#c8442a"); break;
+            case "anvil": F("M3 9 L27 9 Q29 9 29 12 L22 15 L22 20 L26 26 L6 26 L10 20 L10 15 Q3 14 3 9 Z", "#5a6068"); S("M3 9 L27 9", 1.4f, "#a8b0b8"); E(22, 5, 3, 2, "#ff9a3a"); break;
+            case "up": F("M16 3 L28 16 L21 16 L21 29 L11 29 L11 16 L4 16 Z", "#5ac85a"); S("M16 3 L28 16 L21 16", 1, "#a8f0a0"); break;
+            case "spring": for (int i = 0; i < 5; i++) { float a = i * Mathf.PI * 2 / 5 - Mathf.PI / 2; E(16 + Mathf.Cos(a) * 7, 16 + Mathf.Sin(a) * 7, 5.5f, 4.5f, "#ffb8d0", a); } E(16, 16, 3.5f, 3.5f, "#ffd23f"); break;
+            case "summer": Star(16, 16, 9, 15, 12, "#ffb020"); E(16, 16, 9, 9, "#ffd23f"); break;
+            case "autumn": F("M16 2 L19 9 L26 6 L23 14 L30 16 L22 20 L24 27 L16 23 L8 27 L10 20 L2 16 L9 14 L6 6 L13 9 Z", "#e0782a"); S("M16 12 L16 31", 1.6f, "#8a3a1a"); break;
+            case "winter": for (int i = 0; i < 3; i++) { float a = i * Mathf.PI / 3; float cx = Mathf.Cos(a) * 13, cy = Mathf.Sin(a) * 13; S($"M{16 - cx} {16 - cy} L{16 + cx} {16 + cy}", 2.2f, "#cfefff"); } O(16, 16, 4, 1.6f, "#cfefff"); break;
+            case "stone": F("M4 22 Q3 12 11 8 Q19 4 25 10 Q30 16 27 24 Q16 28 4 22 Z", "#9aa0a6"); F("M9 12 Q15 8 21 10 Q15 12 9 12 Z", "#c8ccd0"); break;
+            case "coal": F("M4 22 Q3 12 11 8 Q19 4 25 10 Q30 16 27 24 Q16 28 4 22 Z", "#2a2a2e"); E(13, 13, 2, 1.4f, "#6a6a72"); E(21, 18, 1.6f, 1.2f, "#5a5a62"); break;
+            case "iron": F("M3 22 L8 12 L28 12 L29 22 Z", "#8a9097"); F("M8 12 L28 12 L25 16 L6 16 Z", "#c8d0d6"); break;
+            case "lock": Rr(7, 14, 18, 15, 2, "#c8a040"); O(16, 13, 5.5f, 2.6f, "#a8b0b8"); E(16, 21, 2, 2, "#5a4010"); break;
+            default: E(16, 16, 11, 11, "#ffffff40"); break;
+        }
+    }
+}
