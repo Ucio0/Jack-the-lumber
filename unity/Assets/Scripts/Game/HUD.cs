@@ -18,6 +18,8 @@ public class HUD : MonoBehaviour
     public static float vh { get { return UI.H; } }
     public static void Toast(string s, float t = 2.5f) { toast = s; toastT = t; toastA = 1; }
     public static void Flash(float a) { flashA = a; flashT = 0; }
+    static float hurtT = 9, bossGhost = 1; static Texture2D hurtTex;
+    public static void Hurt() { hurtT = 0; }
     // floater(text,color,x,y,size,dy,dur,dx) from the web game; dur in milliseconds
     public static void Floater(string s, Color c, float x, float y, float size, float dy, float dur = 900, float dx = 0)
     {
@@ -32,7 +34,7 @@ public class HUD : MonoBehaviour
     {
         float dt = Time.unscaledDeltaTime;
         if ((toastT -= dt) <= 0) toastA = Mathf.Max(0, toastA - dt / .4f);
-        flashT += dt; popT += dt;
+        flashT += dt; popT += dt; hurtT += dt;
         foreach (var f in floaters) f.t += dt; floaters.RemoveAll(f => f.t >= f.dur);
         if (Game.S.coins != lastCoins) { if (lastCoins >= 0) popT = 0; lastCoins = Game.S.coins; }
     }
@@ -44,7 +46,9 @@ public class HUD : MonoBehaviour
         GUI.depth = 10; Begin(); if (Event.current.type == EventType.Repaint) overUI = false; var S = Game.S; var g = Game.I; if (g == null || World.I == null) return;
         if (Menu.Open) { Menu.Draw(); return; }
         if (Event.current.type == EventType.Repaint && flashT < .35f) { if (flashTex == null) flashTex = MakeFlash(); GUI.DrawTexture(new Rect(0, 0, W, H), flashTex, ScaleMode.StretchToFill, true, 0, new Color(1, 1, 1, flashA * (1 - flashT / .35f)), 0, 0); }
-        Bars(); Floaters();
+        if (Event.current.type == EventType.Repaint && hurtT < .56f) { if (hurtTex == null) hurtTex = MakeHurt(); GUI.DrawTexture(new Rect(0, 0, W, H), hurtTex, ScaleMode.StretchToFill, true, 0, new Color(1, 1, 1, .95f * (1 - hurtT / .56f)), 0, 0); }
+        if (Game.cine != null) { CineBars(); Floaters(); return; }
+        Bars(); Floaters(); BossBar(); PlayerHp();
         Wallet(S); Goal(S); Realms(S); Buffs(S); Map(S);
         Box(new Rect(W / 2 - 3, H / 2 - 3, 6, 6), Hex("#ffffffcc"), 3);
         if (!string.IsNullOrEmpty(prompt) && !Menu.Open)
@@ -56,7 +60,7 @@ public class HUD : MonoBehaviour
         }
         if (toastA > 0 && toast != null) Text(new Rect(40, H - 100 - 26, W - 80, 26), toast, 18, A(Color.white, toastA), true, TextAnchor.MiddleCenter, false, false, true);
         Text(new Rect(12, H - 74 - 20, W - 24, 20), PackInfo(S), 14, Color.white, true, TextAnchor.MiddleCenter, false, false, true);
-        Corner(S); Hotbar();
+        Corner(S); Hotbar(); ToolButtons();
         if (g.PetNear)
         {
             var r = new Rect(W / 2 + 140, H - 8 - 60, 58, 60); Box(r, Hex("#3a1626dd"), 8); Border(r, Hex("#ff8fb0"), 2, 8);
@@ -72,6 +76,62 @@ public class HUD : MonoBehaviour
         var p = new Painter(128, 128); var c = Hex("#ffd36b");
         p.RadialRect(64, 64, 0, 90.5f, 0, 0, 128, 128, new[] { 0f, .3f, 1f }, new[] { new Color(1, 1, 1, 0), new Color(1, 1, 1, 0), c });
         return p.ToTexture(true, false, false);
+    }
+
+    static Texture2D MakeHurt()
+    {
+        var p = new Painter(128, 128); var c = Hex("#e22010dd");
+        p.RadialRect(64, 64, 0, 90.5f, 0, 0, 128, 128, new[] { 0f, .35f, 1f }, new[] { new Color(c.r, c.g, c.b, 0), new Color(c.r, c.g, c.b, 0), c });
+        return p.ToTexture(true, false, false);
+    }
+
+    // ---------- boss fights: the cinematic bars, the guardian's health and the player's HP
+    static void CineBars()
+    {
+        var c = Game.cine; var B = Game.bs; if (B == null) return;
+        Box(new Rect(0, 0, W, H * .12f), Color.black); Box(new Rect(0, H * .88f, W, H * .12f + 1), Color.black);
+        float a = c.ttlT < 0 ? 0 : Mathf.Min(1, c.ttlT / .6f); if (a <= 0) return;
+        float sz = Mathf.Clamp(W * .06f, 26, 46), y = H * .84f - sz * 1.3f;
+        Text(new Rect(0, y - 20, W, 16), Spaced("District " + (B.D.ri + 1) + " guardian · " + B.D.n), 12, A(Hex("#ff9a7a"), a), true, TextAnchor.MiddleCenter);
+        Text(new Rect(0, y + 2, W, sz * 1.3f), B.name, sz, new Color(0, 0, 0, .8f * a), true, TextAnchor.MiddleCenter, false, true);
+        Text(new Rect(0, y, W, sz * 1.3f), B.name, sz, A(Hex("#fff3dc"), a), true, TextAnchor.MiddleCenter, false, true);
+    }
+    static string Spaced(string t) { var sb = new System.Text.StringBuilder(); foreach (var ch in t.ToUpperInvariant()) { sb.Append(ch); sb.Append('\u2009'); } return sb.ToString(); }
+    static void BossBar()
+    {
+        var B = Game.bs; if (B == null || B.cine || B.dead) { bossGhost = 1; return; }
+        float w = Mathf.Max(170, Mathf.Min(300, W - 520)), h = 44; var r = new Rect(W / 2 - w / 2, 8, w, h);
+        Panel(r, Hex("#15100bdd"), Hex("#ff8a6a77"), 8);
+        Text(new Rect(r.x + 10, r.y + 6, w - 20, 16), B.D.n + " · " + B.name, 13, Hex("#ffd0c0"), true, TextAnchor.MiddleCenter);
+        float k = Mathf.Max(0, B.hp / B.max); if (Event.current.type == EventType.Repaint) bossGhost = Mathf.Max(k, bossGhost - Time.unscaledDeltaTime * .3f);
+        var br = new Rect(r.x + 10, r.y + 26, w - 20, 12); Box(br, Hex("#000000bb"), 4);
+        if (bossGhost > 0) Box(new Rect(br.x, br.y, br.width * bossGhost, br.height), Color.white, 4);
+        if (k > 0) Grad(new Rect(br.x, br.y, br.width * k, br.height), Hex("#ff8a70"), Hex("#c8261a"), 4);
+    }
+    static float hpShown = 1;
+    static void PlayerHp()
+    {
+        var me = Game.me; if (!(Game.bs != null || me.hp < me.hpMax)) return;
+        float w = Mathf.Min(150, W * .28f), h = 38; var r = new Rect(8, H - 10 - h, w, h);
+        Panel(r, Hex("#15100bdd"), Hex("#ffffff30"), 8);
+        Text(new Rect(r.x + 8, r.y + 4, w - 16, 14), "HP", 11, Hex("#ffb0a0"), true);
+        float k = Mathf.Clamp01(me.hp / me.hpMax); if (Event.current.type == EventType.Repaint) hpShown += (k - hpShown) * Mathf.Min(1, Time.unscaledDeltaTime / .15f * 2);
+        var br = new Rect(r.x + 8, r.y + 22, w - 16, 12); Box(br, Hex("#000000bb"), 4);
+        if (hpShown > 0) Grad(new Rect(br.x, br.y, br.width * hpShown, br.height), Hex("#a6f06a"), Hex("#3f9e2c"), 4);
+    }
+    // throw (G) and grappling hook (3) beside the hotbar, with a cooldown shade
+    static void ToolButtons()
+    {
+        if (Game.realm != "base") ToolButton(new Rect(W / 2 + 72, H - 8 - 60, 58, 60), "Throw", "G", Game.throwMax > 0 ? Game.throwCD / Game.throwMax : 0, () => Game.I.ThrowTool());
+        ToolButton(new Rect(W / 2 - 72 - 58, H - 8 - 60, 58, 60), "Hook", "3", Game.hookMax > 0 ? Game.hookCD / Game.hookMax : 0, () => Game.I.Grapple());
+    }
+    static void ToolButton(Rect r, string name, string key, float cd, System.Action act)
+    {
+        Box(r, Hex("#14100bcc"), 8); Border(r, Hex("#ffffff30"), 2, 8);
+        Text(new Rect(r.x + 5, r.y + 2, 20, 14), key, 11, Hex("#ffd66b"), true);
+        Text(new Rect(r.x, r.y + 14, r.width, 30), name, 11, Color.white, true, TextAnchor.MiddleCenter);
+        if (cd > 0) { float hh = r.height * Mathf.Clamp01(cd); Box(new Rect(r.x, r.yMax - hh, r.width, hh), Hex("#000000bb"), 8); }
+        if (Click(r)) act();
     }
 
     // ---------- floating rewards
@@ -211,7 +271,7 @@ public class HUD : MonoBehaviour
     static void Bars()
     {
         var cam = Game.I.cam; if (cam == null) return;
-        var list = new List<Node>(); var aim = Game.aimT; if (aim != null) list.Add(aim);
+        var list = new List<Node>(); var aim = Game.aimT; if (aim != null && (aim.boss || aim.minion)) aim = null; if (aim != null) list.Add(aim);
         foreach (var l in new[] { World.I.trees, World.I.rocks }) foreach (var t in l) if (t.barT > 0 && t != aim && t.state == "up" && t.g.gameObject.activeSelf && list.Count < 3) list.Add(t);
         foreach (var t in list)
         {

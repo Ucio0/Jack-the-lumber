@@ -112,7 +112,7 @@ public partial class Game
                     if (b.goal == null || b.goal.state != "up" || b.goal.d != Off() + ri)
                     {
                         Node best = null; float bd = 1e9f;
-                        foreach (var t in nodes) if (t.state == "up" && t.d == Off() + ri) { float d = hypot(t.x - b.x, t.z - b.z); if (d < bd) { bd = d; best = t; } }
+                        foreach (var t in nodes) if (t.state == "up" && t.d == Off() + ri && !Blocked(t)) { float d = hypot(t.x - b.x, t.z - b.z); if (d < bd) { bd = d; best = t; } }
                         b.goal = best;
                     }
                     var tg = b.goal;
@@ -260,7 +260,7 @@ public partial class Game
             if (petBusyK == null && petT <= 0)
             {
                 Node bt = null; float bd = 36;
-                foreach (var t in wld.rocks) if (t.state == "up" && t.g.gameObject.activeSelf && Open(t.d)) { float d = hypot(t.x - pet.x, t.z - pet.z); if (d < bd) { bd = d; bt = t; } }
+                foreach (var t in wld.rocks) if (t.state == "up" && t.g.gameObject.activeSelf && Open(t.d) && !Blocked(t)) { float d = hypot(t.x - pet.x, t.z - pet.z); if (d < bd) { bd = d; bt = t; } }
                 if (bt != null) { petBusyK = "ram"; petTarget = bt; petRam = 0; } else petT = 1.5f;
             }
             if (petBusyK == "ram")

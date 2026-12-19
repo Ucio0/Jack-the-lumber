@@ -38,11 +38,14 @@ The editor script in `Assets/Editor` switches the project to Linear colour on fi
 - Power-up orbs, combo streaks, gear drops, relic rewards, thunder chains, all bonus formulas
 - Crew: hiring, district duty, hauling, beds and rest, training, proficiency, away earnings
 - Pets in the world: dog fetches, cat follows, boar rams rocks, petting
+- Boss fights: intro cinematic, guardian health bar, melee slams, thrown cones and rocks, root spikes, minions,
+  jump attacks, the 30 district abilities, player HP and knock-outs
+- Corrupted last districts with the glitch shader, needing a Corrupted tool
+- Throwing the tool (G) and the grappling hook (3)
 - Saving to PlayerPrefs (key `timber-trail-v1`) every 5 seconds and on quit
 
 ## Still to port
-Bosses and the corrupted district,
-throwing and grapple, character creator, class choice, settings, sounds and music.
+Character creator, class choice, settings, sounds and music.
 
 Controls: WASD move, Shift run, Space jump, mouse look (click to lock), 1/2 or wheel switch tools,
-F inspect the tool, E sell or use a station, Tab Workshop, Esc close or free the mouse.
+F inspect the tool, G throw, 3 grapple, E sell or use a station, Tab Workshop, Esc close or free the mouse.
