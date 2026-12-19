@@ -7,6 +7,16 @@ using UnityEngine;
 // An accessory made at the jeweller: worn by you ("me"), by a worker (its id) or by nobody.
 public class Acc { public double id; public string t, s, on; }
 
+// A hired worker (mkW in index.html): class, district, stats, proficiency per district, energy and trait.
+public class Worker
+{
+    public double id; public string n, c = "lumberjack", st = ""; public int d, str = 1, spd = 1, end = 1, tr; public float en = 100, tot; public bool bed;
+    public Dictionary<string, float> px = new Dictionary<string, float>();
+    public string Id { get { return id.ToString("R", CultureInfo.InvariantCulture); } }
+    public float Px(int ri) { return px.TryGetValue(ri.ToString(), out var v) ? v : 0; }
+    public void AddPx(int ri, float v) { px[ri.ToString()] = Px(ri) + v; }
+}
+
 // The saved state: fresh() and the load code from index.html.
 public class State
 {
@@ -25,6 +35,7 @@ public class State
     public Dictionary<string, int> cosOwn = new Dictionary<string, int>();
     public Dictionary<string, string> cosEq = new Dictionary<string, string>();
     public List<Acc> acc = new List<Acc>();
+    public List<Worker> wk = new List<Worker>();
     public Dictionary<string, object> ch; // character from the creator (later batch); kept as raw data
 
     public State() { foreach (var s in Data.SHOP) up[s.k] = 0; foreach (var q in Data.PERKS) pk[q.k] = 0; }
@@ -51,7 +62,17 @@ public class State
         return new Dictionary<string, object> {
             {"coins",coins},{"run",run},{"life",life},{"t",t},{"acorns",acorns},{"rebirths",rebirths},{"total",total},{"mined",mined},{"houses",houses},{"hc",hc},{"pl",pl},{"br",br},{"pt",pt},
             {"extra",extra},{"cls",cls},{"rl",rl},{"pet",pet},{"pk",pk},{"ach",ach},{"up",up},{"inv",inv},{"made",made},{"cut",cut},{"art",art},{"gear",gear},{"geq",geq},{"mat",mat},{"fg",fg},
-            {"bk",bk},{"pets",pets},{"lv",lv},{"pg",pg},{"cos",new Dictionary<string,object>{{"own",cosOwn},{"eq",cosEq}}},{"acc",accL},{"ch",ch}};
+            {"bk",bk},{"pets",pets},{"lv",lv},{"pg",pg},{"cos",new Dictionary<string,object>{{"own",cosOwn},{"eq",cosEq}}},{"acc",accL},{"ch",ch},{"wk",WkL()}};
+    }
+    List<object> WkL()
+    {
+        var l = new List<object>();
+        foreach (var w in wk)
+        {
+            var px = new Dictionary<string, object>(); foreach (var kv in w.px) px[kv.Key] = (double)kv.Value;
+            l.Add(new Dictionary<string, object> { { "id", w.id }, { "n", w.n }, { "c", w.c }, { "d", w.d }, { "str", w.str }, { "spd", w.spd }, { "end", w.end }, { "px", px }, { "en", w.en }, { "tr", w.tr }, { "tot", w.tot }, { "bed", false }, { "st", "" } });
+        }
+        return l;
     }
     public static State Load()
     {
@@ -82,6 +103,14 @@ public class State
             if (d.TryGetValue("acc", out var ac) && ac is List<object> al)
                 foreach (var o in al) if (o is Dictionary<string, object> a)
                         S.acc.Add(new Acc { id = a.TryGetValue("id", out var id) && id is double di ? di : 0, t = a.TryGetValue("t", out var tt) ? tt as string : "ring", s = a.TryGetValue("s", out var ss) ? ss as string : "emerald", on = a.TryGetValue("on", out var on) ? (on is double od ? od.ToString(CultureInfo.InvariantCulture) : on as string) : null });
+            if (d.TryGetValue("wk", out var wv) && wv is List<object> wl)
+                foreach (var o in wl) if (o is Dictionary<string, object> a && a.TryGetValue("c", out var cv) && cv is string cs)
+                    {
+                        double D(string k, double def) { return a.TryGetValue(k, out var v) && v is double x && !double.IsNaN(x) ? x : def; }
+                        var w = new Worker { id = D("id", 0), n = a.TryGetValue("n", out var nv) && nv is string ns ? ns : "Worker", c = cs, d = Mathf.Clamp((int)D("d", 0), 0, Data.NR - 1), str = (int)D("str", 1), spd = (int)D("spd", 1), end = (int)D("end", 1), en = (float)D("en", 100), tr = Mathf.Clamp((int)D("tr", 0), 0, 3), tot = (float)D("tot", 0) };
+                        if (a.TryGetValue("px", out var pv) && pv is Dictionary<string, object> pd) foreach (var kv in pd) if (kv.Value is double x) w.px[kv.Key] = (float)x;
+                        S.wk.Add(w);
+                    }
             if (d.TryGetValue("ch", out var chv) && chv is Dictionary<string, object> chd) S.ch = chd;
             foreach (var r in new[] { "wood", "mine" }) S.lv[r] = Mathf.Clamp(S.lv[r], 0, Data.NR);
         }

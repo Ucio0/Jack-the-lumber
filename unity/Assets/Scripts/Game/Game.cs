@@ -5,7 +5,7 @@ using static Data;
 
 // The player and the main loop: a port of update() and frame() from index.html.
 // All positions are in the web game's coordinates (see Sc.Root).
-public class Game : MonoBehaviour
+public partial class Game : MonoBehaviour
 {
     public static State S = new State();
     public static string realm = "base";
@@ -53,7 +53,8 @@ public class Game : MonoBehaviour
         CosApply();
         wld.seaIdx = SeasonNow(); wld.ApplySeason(true);
         Travel(S.rl, true);
-        HUD.Toast("Sell at the depot in the middle of the realm. Your base turns sales into a village", 6);
+        var back = S.t > 0 ? Rules.Away((System.DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() - S.t) / 1000f) : (0, 0);
+        HUD.Toast(back.c > 0 ? "Welcome back! Your workers earned " + Rules.N(back.c) + " coins in " + Mathf.RoundToInt(back.sec / 60) + " min" : "Sell at the depot in the middle of the realm. Your base turns sales into a village", back.c > 0 ? 8 : 6);
     }
     void OnApplicationQuit() { S.Save(); }
     void OnApplicationPause(bool p) { if (p) S.Save(); }
@@ -74,6 +75,7 @@ public class Game : MonoBehaviour
         wld.floorMat.SetColor("_Color", C(ENV[r].floor));
         foreach (var l in logs) Destroy(l.m.gameObject); logs.Clear();
         foreach (var o in orbs) KillOrb(o); orbs.Clear();
+        CrewReset();
         me.vx = me.vz = 0; me.pitch = 0;
         if (r == "base")
         {
@@ -152,12 +154,13 @@ public class Game : MonoBehaviour
     int DropCount(Node t) { var k = (t.rock ? ROCKS : KINDS)[t.k]; return k.drops + (Random.value < S.up["bonus"] * .1f + Rules.Ab("drop") + Rules.FgX(t.rock) + S.pk[t.rock ? "mharvest" : "wharvest"] * .04f ? 1 : 0); }
     float Dist(Node t) { return hypot(t.x - me.x, t.z - me.z); }
 
-    void Strike(Node t, bool lucky)
+    void Strike(Node t, bool lucky, float fromX = float.NaN, float fromZ = float.NaN)
     {
+        float sx = float.IsNaN(fromX) ? me.x : fromX, sz = float.IsNaN(fromZ) ? me.z : fromZ;
         float power = lucky ? 1.7f : 1; me.fovK = Mathf.Max(me.fovK, power);
-        float dx = t.x - me.x, dz = t.z - me.z, l = hypot(dx, dz); if (l == 0) l = 1;
+        float dx = t.x - sx, dz = t.z - sz, l = hypot(dx, dz); if (l == 0) l = 1;
         float ratio = Mathf.Max(0, t.hp / t.max);
-        float off = t.rock ? .8f : .3f, hx = t.x - (t.x - me.x) / l * off, hz = t.z - (t.z - me.z) / l * off, hy = t.rock ? .9f : 1.25f;
+        float off = t.rock ? .8f : .3f, hx = t.x - (t.x - sx) / l * off, hz = t.z - (t.z - sz) / l * off, hy = t.rock ? .9f : 1.25f;
         fx.Flare(hx, hy, hz, lucky ? 0xffd23f : t.rock ? 0xffe2b0 : 0xffe8c0, lucky ? 1.8f : t.rock ? 1.2f : .9f, .2f); fx.Wave(hx, hz, t.rock ? 0xfff0d0 : 0xe8c890, lucky ? 1.8f : 1.1f);
         t.barT = 3; t.bump = 1; me.kick = power; me.stop = lucky ? .11f : .06f;
         if (t.rock)
@@ -209,20 +212,21 @@ public class Game : MonoBehaviour
         for (int i = 1; i < 7; i++) fx.Dust(t.x + dr.x * i * .9f, .25f, t.z + dr.y * i * .9f, 3, 0xa89068, 1.3f, .5f);
         fx.Leaves(t.x + dr.x * 5, 1.2f, t.z + dr.y * 5, 70, 1.8f, t.k); fx.Burst(t.x + dr.x * 2.5f, .5f, t.z + dr.y * 2.5f, wld.barkMats[t.k], 40, 4.2f); fx.Wave(t.x + dr.x * 4, t.z + dr.y * 4, 0xd8c090, 4.5f);
         me.shake = Mathf.Max(me.shake, .5f - Dist(t) * .025f);
+        if (t.carried) { t.carried = false; return; }
         if (Random.value < .04f) Gem(t.x + t.dir.x * 2, t.z + t.dir.y * 2);
         for (int i = DropCount(t); i > 0; i--) { float d = rnd(1, 6); Spill(KINDS[t.k].item, t.x + t.dir.x * d + rnd(-.6f, .6f), rnd(.6f, 1.6f), t.z + t.dir.y * d + rnd(-.6f, .6f), DIST[t.d].val); }
     }
     float Near(Node t) { return clamp(1 - Dist(t) / 30, 0, 1); }
-    void Shatter(Node t, bool own = false)
+    void Shatter(Node t, bool own = false, bool quiet = false)
     {
         Sfx("shatter"); if (own) { Reward(t); me.fovK = Mathf.Max(me.fovK, 2.4f); HUD.Flash(.22f); }
         fx.Flare(t.x, .9f, t.z, t.k == 2 ? 0xffc080 : t.k == 3 ? 0x90e8ff : 0xfff0c8, 4.2f, .38f); fx.Shards(t.x, .7f, t.z, t.mat, 9, 3.2f, .2f, .38f); fx.Burst(t.x, 1, t.z, fx.sparkMat, 14, 6);
         fx.Shards(t.x, .65f, t.z, t.mat, 22, 4.2f, .09f, .3f); if (t.k > 0) fx.Shards(t.x, .8f, t.z, wld.veinMats[t.k], 10, 4.5f, .06f, .12f); fx.Burst(t.x, .8f, t.z, fx.sparkMat, 18, 5);
         fx.Dust(t.x, .4f, t.z, 12, 0x9a9288, 1.5f, .6f); fx.Wave(t.x, t.z, t.k == 2 ? 0xffa050 : t.k == 1 ? 0x8090ff : 0xe0d8c8, 3.2f);
-        if (Random.value < .06f) Gem(t.x, t.z);
+        if (!quiet && Random.value < .06f) Gem(t.x, t.z);
         t.state = "stump"; t.age = 0; t.body.Vis(false); t.rubble.Vis(true); S.mined++; Advance(t);
         me.shake = Mathf.Max(me.shake, .3f - Dist(t) * .03f);
-        for (int i = DropCount(t); i > 0; i--) Spill(ROCKS[t.k].item, t.x + rnd(-1, 1), rnd(.5f, 1.2f), t.z + rnd(-1, 1), DIST[t.d].val);
+        if (!quiet) for (int i = DropCount(t); i > 0; i--) Spill(ROCKS[t.k].item, t.x + rnd(-1, 1), rnd(.5f, 1.2f), t.z + rnd(-1, 1), DIST[t.d].val);
     }
     void Gem(float x, float z) { Spill("gem", x, 1.2f, z); HUD.Toast("Rare find! A gem, worth 40", 3); Sfx("power"); HUD.Flash(.8f); }
     void Spill(string item, float px, float py, float pz, float mult = 1)
@@ -261,6 +265,7 @@ public class Game : MonoBehaviour
     {
         if (SellAll()) return;
         if (nearSt != null && !menu) { Menu.OpenStation(nearSt.id); return; }
+        PetIt();
     }
 
     // ---------- forge, cosmetics and rebirth
@@ -482,7 +487,7 @@ public class Game : MonoBehaviour
             foreach (var kv in S.inv) S.mat[kv.Key] = State.Get(S.mat, kv.Key) + kv.Value; vil.Deliver(new Dictionary<string, int>(S.inv), new Vector2(me.x, me.z));
             foreach (var key in new List<string>(S.inv.Keys)) S.inv[key] = 0; S.extra = 0; Earn(c); cartT = 4; Sfx("sell"); HUD.Floater("Cart sold " + n + " for " + c, Painter.Hex("#9fe8ff"), HUD.vw / 2, HUD.vh * .5f, 26, -80, 1500);
         }
-        OrbTick(dt);
+        OrbTick(dt); CrewTick(dt); PetTick(dt);
         // portals
         foreach (var q in wld.portals) if (q.g.gameObject.activeSelf) q.disc.localRotation *= Quaternion.AngleAxis(dt * .8f * Mathf.Rad2Deg, Vector3.forward);
         if (travelCD > 0) travelCD -= dt;

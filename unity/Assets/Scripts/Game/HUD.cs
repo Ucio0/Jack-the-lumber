@@ -57,6 +57,12 @@ public class HUD : MonoBehaviour
         if (toastA > 0 && toast != null) Text(new Rect(40, H - 100 - 26, W - 80, 26), toast, 18, A(Color.white, toastA), true, TextAnchor.MiddleCenter, false, false, true);
         Text(new Rect(12, H - 74 - 20, W - 24, 20), PackInfo(S), 14, Color.white, true, TextAnchor.MiddleCenter, false, false, true);
         Corner(S); Hotbar();
+        if (g.PetNear)
+        {
+            var r = new Rect(W / 2 + 140, H - 8 - 60, 58, 60); Box(r, Hex("#3a1626dd"), 8); Border(r, Hex("#ff8fb0"), 2, 8);
+            Text(new Rect(r.x + 5, r.y + 2, 20, 14), "E", 11, Hex("#ffb3c8"), true); Text(new Rect(r.x, r.y + 14, 58, 30), "Pet", 11, Color.white, true, TextAnchor.MiddleCenter);
+            if (Click(r)) g.PetIt();
+        }
         if (Cursor.lockState != CursorLockMode.Locked && !Menu.Open && !Application.isMobilePlatform)
             Text(new Rect(0, H / 2 + 26, W, 22), "Click to look around · WASD move · E use · Tab upgrades", 13, A(Color.white, .75f), true, TextAnchor.MiddleCenter, false, false, true);
     }
@@ -280,6 +286,7 @@ public class HUD : MonoBehaviour
         foreach (var t in World.I.trees) if (t.state == "up" && t.g.gameObject.activeSelf) Dot(t.x, t.z, tc[t.k], 5);
         foreach (var t in World.I.rocks) if (t.state == "up" && t.g.gameObject.activeSelf) { float px = (t.x - me.x) * z, py = (t.z - me.z) * z; if (In(px, py)) Sq(px, py, Hex(rc[t.k]), 3); }
         foreach (var l in Game.logs) Dot(l.m.localPosition.x, l.m.localPosition.z, "#c08a54", 3);
+        foreach (var b in Game.helpers) if (b.g.gameObject.activeSelf) Dot(b.x, b.z, "#ffffff", 4);
         // the sawmill and orbs stick to the rim when far away
         void Rim(float wx, float wz, Color col, bool sq)
         {
