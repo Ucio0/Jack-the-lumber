@@ -123,14 +123,15 @@ public class HUD : MonoBehaviour
     // throw (G) and grappling hook (3) beside the hotbar, with a cooldown shade
     static void ToolButtons()
     {
-        if (Game.realm != "base") ToolButton(new Rect(W / 2 + 72, H - 8 - 60, 58, 60), "Throw", Settings.KeyName("throw"), Game.throwMax > 0 ? Game.throwCD / Game.throwMax : 0, () => Game.I.ThrowTool());
-        ToolButton(new Rect(W / 2 - 72 - 58, H - 8 - 60, 58, 60), "Hook", Settings.KeyName("hook"), Game.hookMax > 0 ? Game.hookCD / Game.hookMax : 0, () => Game.I.Grapple());
+        if (Game.realm != "base") ToolButton(new Rect(W / 2 + 72, H - 8 - 60, 58, 60), "Throw", Game.tool == 1 ? "pick" : "axe", Settings.KeyName("throw"), Game.throwMax > 0 ? Game.throwCD / Game.throwMax : 0, () => Game.I.ThrowTool());
+        ToolButton(new Rect(W / 2 - 72 - 58, H - 8 - 60, 58, 60), "Hook", "hook", Settings.KeyName("hook"), Game.hookMax > 0 ? Game.hookCD / Game.hookMax : 0, () => Game.I.Grapple());
     }
-    static void ToolButton(Rect r, string name, string key, float cd, System.Action act)
+    static void ToolButton(Rect r, string name, string ic, string key, float cd, System.Action act)
     {
         Box(r, Hex("#14100bcc"), 8); Border(r, Hex("#ffffff30"), 2, 8);
         Text(new Rect(r.x + 5, r.y + 2, 20, 14), key, 11, Hex("#ffd66b"), true);
-        Text(new Rect(r.x, r.y + 14, r.width, 30), name, 11, Color.white, true, TextAnchor.MiddleCenter);
+        Icon(new Rect(r.x + 14, r.y + 8, 30, 30), ic);
+        Text(new Rect(r.x, r.y + 40, r.width, 14), name, 10, Color.white, false, TextAnchor.MiddleCenter);
         if (cd > 0) { float hh = r.height * Mathf.Clamp01(cd); Box(new Rect(r.x, r.yMax - hh, r.width, hh), Hex("#000000bb"), 8); }
         if (Click(r)) act();
     }
