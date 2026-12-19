@@ -25,8 +25,9 @@ public class Game : MonoBehaviour
     static void Boot()
     {
         if (I != null) return;
-        foreach (var c in FindObjectsByType<Camera>(FindObjectsSortMode.None)) c.gameObject.SetActive(false);
-        foreach (var l in FindObjectsByType<Light>(FindObjectsSortMode.None)) l.gameObject.SetActive(false);
+        // Resources.FindObjectsOfTypeAll has no sort-mode argument, so it builds without warnings on every Unity 6 release
+        foreach (var c in Resources.FindObjectsOfTypeAll<Camera>()) if (c.gameObject.scene.IsValid()) c.gameObject.SetActive(false);
+        foreach (var l in Resources.FindObjectsOfTypeAll<Light>()) if (l.gameObject.scene.IsValid()) l.gameObject.SetActive(false);
         new GameObject("Timber trail").AddComponent<Game>();
     }
 
