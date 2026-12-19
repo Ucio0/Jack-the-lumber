@@ -52,7 +52,7 @@ h1{font:700 24px Georgia,serif;margin:0 0 6px}
 #target{left:50%;top:calc(50% + 18px);transform:translateX(-50%);text-align:center;font-size:13px;white-space:nowrap}
 #target i{display:block;width:120px;height:7px;margin:3px auto;background:#0009;border-radius:4px;overflow:hidden}
 #target i b{display:block;height:100%;background:#ffd23f}
-#prompt[hidden]{display:none}
+#prompt[hidden]{display:none}#prompt{pointer-events:auto;cursor:pointer}
 #prompt{left:40px;right:40px;bottom:140px;text-align:center;font-size:20px;font-weight:700;color:#ffd23f;text-shadow:0 2px 6px #000}
 #toast{left:40px;right:40px;bottom:100px;text-align:center;font-size:18px;transition:opacity .4s}
 #packinfo{left:12px;bottom:74px;right:12px;font-size:14px;text-align:center}
@@ -441,10 +441,13 @@ const sfx={
  bonus(n){[660,880,1175].forEach((f,i)=>tone(f*Math.pow(2,Math.min(n,8)/12),.16,.16,"triangle",undefined,i*.05))},
  deny(){tone(150,.12,.2,"square",110)},
  step(){hiss(rnd(500,900),.08,.12)},
+ hookThrow(){hiss(2600,.18,.4,"bandpass",0,2);tone(420,.22,.1,"sawtooth",1500)},
+ hookHit(){tone(1900,.12,.25,"square",1500);tone(700,.12,.3,"triangle",260);hiss(3200,.05,.3,"highpass")},
+ reel(){tone(260,.05,.07,"square",190);hiss(2200,.03,.1,"bandpass",0,3)},
  bird(){const f=rnd(2400,3800);for(let i=0;i<3;i++)tone(f*rnd(.9,1.15),.09,.035,"sine",f*rnd(.8,1.3),i*.13)}};
 sfx.step=()=>{curBus="amb";if(realm==="mine"){hiss(2200,.05,.16,"bandpass",0,3);tone(rnd(300,420),.04,.1,"square")}else if(seaIdx===3){hiss(rnd(3200,4800),.07,.16,"bandpass",0,2);hiss(rnd(2000,3000),.1,.1,"bandpass",.05,2)}else if(seaIdx===2){hiss(rnd(2800,4200),.14,.13,"bandpass",0,1.2);hiss(1500,.1,.08,"bandpass",.04)}else if(seaIdx===0){hiss(rnd(350,550),.09,.15,"lowpass");hiss(rnd(1800,2400),.04,.05,"bandpass")}else hiss(rnd(500,900),.08,.12)};
 sfx.bonus=n=>[660,880,1175].forEach((f,i)=>{const q=f*Math.pow(2,Math.min(n,8)/12);tone(q,.16,.16,"triangle",q,i*.05)});
-for(const[b,names]of Object.entries({fx:["chop","pick","creak","crash","shatter"],amb:["bird","step"],ui:["collect","sell","buy","power","bonus","deny"]}))for(const n of names){const f=sfx[n];sfx[n]=(...a)=>{curBus=b;f(...a)}}
+for(const[b,names]of Object.entries({fx:["chop","pick","creak","crash","shatter","hookThrow","hookHit","reel"],amb:["bird","step"],ui:["collect","sell","buy","power","bonus","deny"]}))for(const n of names){const f=sfx[n];sfx[n]=(...a)=>{curBus=b;f(...a)}}
 {const old=sfx.step;sfx.step=()=>{if(!SET.steps){old();return}curBus="amb";const v=SET.steps;if(v===1){tone(rnd(70,90),.09,.5,"sine",45);hiss(rnd(300,450),.06,.12)}else if(v===2){tone(rnd(260,320),.05,.18,"triangle",200);tone(rnd(500,600),.03,.08,"sine")}else{hiss(rnd(900,1300),.05,.2,"bandpass",0,2);hiss(rnd(1800,2400),.04,.1,"bandpass",.04,2)}}}
 let bossBeat=0;
 function bossMusic(){if(!AC||muted||SET.music<=0||document.hidden)return;const b=window.GAME&&GAME.boss;if(!b||b.dead)return;curBus="music";const root=b.rock?73.4:82.4,pat=[0,0,3,0,5,0,3,7],i=bossBeat++%8,f=root*Math.pow(2,pat[i]/12);
@@ -801,6 +804,7 @@ shed(CUT.x,CUT.z,3.2,2,std({map:cloth("#2a4a40")}));box(2.4,.12,.9,plank,CUT.x,.
 for(const[dx,c]of[[-.5,0x2fe07a],[.5,0xdff6ff]]){const m=mesh(new T.OctahedronGeometry(.16,0),std({color:c,emissive:c,emissiveIntensity:.5,metalness:.2,roughness:.1,flatShading:true}),scene);m.position.set(CUT.x+dx,1.15,CUT.z+.4)}
 sign("GEM CUTTER",CUT.x,3.5,CUT.z+1.2,false);
 const STATIONS=[{id:"saw",x:SAW.x,z:SAW.z+2.6,r:3.4,n:"Sawmill and house-maker"},{id:"kiln",x:KILN.x,z:KILN.z+2.6,r:3.4,n:"Brickworks"},{id:"gem",x:GEM.x,z:GEM.z+2,r:3.2,n:"Jeweller"},{id:"carve",x:CARVE.x,z:CARVE.z+1.8,r:3,n:"Carve bench"},{id:"cut",x:CUT.x,z:CUT.z+1.8,r:3,n:"Gem cutter"}];let nearSt=null;
+for(const q of STATIONS){const r=mesh(new T.RingGeometry(1.1,1.3,40),new T.MeshBasicMaterial({color:lin(0xffd23f),transparent:true,opacity:.55}),scene,false);r.rotation.x=-Math.PI/2;r.position.set(q.x,.05,q.z)}
 // lanterns
 for(const[px,pz]of[[-3.6,-1],[3.6,-1],[-4,-8],[4,-8]]){cyl(.06,.08,2.2,beam,px,1.1,pz);box(.22,.28,.22,glow,px,2.3,pz);cyl(.02,.2,.14,black,px,2.52,pz)}
 // smoke
@@ -1333,8 +1337,13 @@ function grapple(){if(menu||cine||me.stun>0||hook)return;if(hookCD>0){sfx.deny()
  if(realm!=="base"){for(const t of realm==="wood"?trees:rocks)if(t.state==="up"&&t.g.visible&&open(t.d))cand(t.x,t.rock?1.4:4,t.z,false,1.6)}
  if(!best&&d.y<-.05){const l=o.y/-d.y;if(l<=R&&l>3)best={x:o.x+d.x*l,y:0,z:o.z+d.z*l,boss:false,stand:.3}}
  if(!best){hookCD=.5;hookMax=.5;toast("Nothing to hook onto in range",1.5);sfx.deny();return}
- me.insp=0;hook={...best,t:0};hookCD=hookMax=hookCool();sfx.creak(1);flash(.15)}
-function hookStep(dt){const h=hook;h.t+=dt;const tx=h.x,tz=h.z,ty=Math.max(0,Math.min(8,h.y-1.5)),dx=tx-me.x,dz=tz-me.z,dy=ty-me.y,dh=Math.hypot(dx,dz),len=Math.hypot(dh,dy);
+ me.insp=0;hook={...best,t:0,fly:0};sfx.hookThrow();hookCD=hookMax=hookCool();sfx.creak(1);flash(.15)}
+const ropeM=std({color:0xb08a52,roughness:.8}),hookRope=mesh(new T.CylinderGeometry(.022,.022,1,6),ropeM,scene,false),hookHead=new T.Group(),hookMetal=std({color:0xc9d0d6,metalness:.85,roughness:.3});hookHead.add(mesh(new T.ConeGeometry(.07,.22,6),hookMetal,hookHead,false));{const c=mesh(new T.TorusGeometry(.07,.016,6,12,Math.PI*1.4),hookMetal,hookHead,false);c.position.y=-.1;c.rotation.y=Math.PI/2}scene.add(hookHead);hookRope.visible=hookHead.visible=false;
+const hookHand=new T.Vector3(),hookEnd=new T.Vector3(),hookDir=new T.Vector3(),yAxis=new T.Vector3(0,1,0);
+function hookVis(h,p){hookHand.set(.35,-.3,-.6);cam.localToWorld(hookHand);hookEnd.set(h.x,h.y,h.z);if(p<1)hookEnd.lerpVectors(hookHand,hookEnd,p);hookDir.subVectors(hookEnd,hookHand);const L=hookDir.length()||.01;hookDir.divideScalar(L);hookRope.position.copy(hookHand).addScaledVector(hookDir,L/2);hookRope.scale.set(1,L,1);hookRope.quaternion.setFromUnitVectors(yAxis,hookDir);hookHead.position.copy(hookEnd);hookHead.quaternion.setFromUnitVectors(yAxis,hookDir);hookRope.visible=hookHead.visible=true}
+function hookStep(dt){const h=hook;if(h.fly<.2){h.fly+=dt;me.vx*=.8;me.vz*=.8;hookVis(h,Math.min(1,h.fly/.2));if(h.fly>=.2){sfx.hookHit();me.shake=Math.max(me.shake,.15)}return}
+ hookVis(h,1);if((h.rs=(h.rs||0)-dt)<=0){h.rs=.11;sfx.reel()}
+h.t+=dt;const tx=h.x,tz=h.z,ty=Math.max(0,Math.min(8,h.y-1.5)),dx=tx-me.x,dz=tz-me.z,dy=ty-me.y,dh=Math.hypot(dx,dz),len=Math.hypot(dh,dy);
  if(len<=h.stand+.6||h.t>1.4){hook=null;const l=dh||1;me.vx=dx/l*7;me.vz=dz/l*7;me.vy=h.y>1?3:0;if(h.boss)hookBoss=1.6;return}
  const sp=34,st=Math.min(1,sp*dt/len);me.vx=dx/(dh||1)*Math.min(sp,dh/dt);me.vz=dz/(dh||1)*Math.min(sp,dh/dt);if(dh<h.stand){me.vx=me.vz=0}me.y=Math.max(0,me.y+dy*st);me.vy=0;me.pitch+=0;me.fovK=Math.max(me.fovK,2)}
 let sellReady=false;
@@ -1347,7 +1356,7 @@ function throwTool(){if(menu||cine||realm==="base")return;if(throwCD>0||me.equip
  const d=cam.getWorldDirection(new T.Vector3()),p=cam.position.clone().addScaledVector(d,.9);p.y-=.22;g.position.copy(p);scene.add(g);thrown.push({g,inner,v:d.multiplyScalar(30),life:2,pick});
  throwCD=1.1/(1+S.up.swing*.1)/(buffs.coffee?1.6:1);throwMax=throwCD;me.equip=-.35;me.kick=1;sfx.chop()}
 let throwMax=1.1;
-function throwTick(dt){throwCD=Math.max(0,throwCD-dt);hookCD=Math.max(0,hookCD-dt);hookBoss=Math.max(0,hookBoss-dt);{const hb=$("hookBtn");hb.hidden=menu;hb.querySelector("i").style.height=hookCD/hookMax*100+"%"}const bt=$("throwBtn");bt.hidden=realm==="base"||menu;bt.querySelector("i").style.height=throwCD/throwMax*100+"%";
+function throwTick(dt){throwCD=Math.max(0,throwCD-dt);hookCD=Math.max(0,hookCD-dt);if(!hook&&hookRope.visible)hookRope.visible=hookHead.visible=false;hookBoss=Math.max(0,hookBoss-dt);{const hb=$("hookBtn");hb.hidden=menu;hb.querySelector("i").style.height=hookCD/hookMax*100+"%"}const bt=$("throwBtn");bt.hidden=realm==="base"||menu;bt.querySelector("i").style.height=throwCD/throwMax*100+"%";
  for(let i=thrown.length-1;i>=0;i--){const o=thrown[i],pos=o.g.position,prev=pos.clone();o.life-=dt;o.v.y-=7*dt;pos.addScaledVector(o.v,dt);o.g.lookAt(pos.clone().add(o.v));o.inner.rotation.x+=dt*22;
   const rock=o.pick,dmg=(1+S.up[rock?"pick":"axe"]*.8)*(1+ab("dmg"))*(1+gearDmg(rock))*(1+fgDmg(rock))*(1+S.pk[rock?"mblood":"wblood"]*.08)*(S.cls===(rock?"miner":"lumberjack")?1.15:1)*(buffs.axe?6:1)*(1+toolB(0)+bonusDmg())*2.2;let hit=false;const n=Math.max(1,Math.ceil(prev.distanceTo(pos)/.6));
   for(let k=1;k<=n&&!hit;k++){const q=prev.clone().lerp(pos,k/n);
@@ -1493,6 +1502,7 @@ $("clsW").onclick=()=>pick("lumberjack");$("clsM").onclick=()=>pick("miner");
 function realmTick(dt){portals.forEach(q=>{if(q.g.visible)q.disc.rotation.z+=dt*.8});if(travelCD>0)travelCD-=dt;else for(const q of portals)if(q.g.visible&&Math.hypot(me.x-q.x,me.z-q.z)<1.5){travel(q.to);break}}
 seaIdx=seasonNow();applySeason(true);applyHero();
 rebuild();paintGates();
+$("prompt").addEventListener("pointerdown",e=>{e.stopPropagation();e.preventDefault();interact()});
 window.GAME={refreshVillage:()=>refresh(),houseBuilt:i=>{const h=houses[i];if(!h)return;h.parts.forEach((o,j)=>{o.visible=false;setTimeout(()=>popIn(o),j*60)});sfx.power()},interact,inspect,jump,grapple,petIt,get pet(){return pet},petTick,applyHero,showClass,SET:()=>SET,setSea:v=>{SET.season=v},addOrb,power,setMenu:v=>{menu=v;for(const k in keys)keys[k]=false},applyLocks,get cine(){return cine},throwTool,liveOf,get thrown(){return thrown},get boss(){return bs},spawnBoss,bossDie,hurt,flights,get queue(){return queue},travel,get realm(){return realm},paintGates,houses,beavers,moles,deliver,shown,me,trees,rocks,logs,power,addOrb,toggle,select,use,sfx,audio,get tool(){return tool}};
 travel(S.rl||"base",true);if(!S.ch)openCreator(true);else showClass();
 live=true;hud();{const back=S.t?away((Date.now()-S.t)/1000):0;toast(back?"Welcome back! Your workers earned "+back.c.toLocaleString("en-US")+" coins in "+Math.round(back.sec/60)+" min":"Sell at the depot in the middle of the realm. Your base turns sales into a village",back?8:6);if(back)hud()}
