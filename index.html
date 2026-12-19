@@ -74,11 +74,12 @@ h1{font:700 24px Georgia,serif;margin:0 0 6px}
 #cine .bar{position:absolute;left:0;right:0;height:12%;background:#000}#cine .t{top:0}#cine .b{bottom:0}
 #cine .ttl{position:absolute;left:0;right:0;bottom:16%;text-align:center;color:#fff3dc;opacity:0;transition:opacity .6s}#cine .ttl.on{opacity:1}
 #cine .ttl small{display:block;letter-spacing:.3em;text-transform:uppercase;font:700 12px system-ui;color:#ff9a7a;margin-bottom:4px}#cine .ttl b{font:700 clamp(26px,6vw,46px) Georgia,serif;text-shadow:0 2px 14px #000}
-.cin .hud,.cin #hotbar,.cin #throwBtn,.cin #map,.cin #realms,.cin #open,.cin #full,.cin #mute,.cin #cfg,.cin #toast{visibility:hidden}
+.cin .hud,.cin #hotbar,.cin #throwBtn,.cin #hookBtn,.cin #map,.cin #realms,.cin #open,.cin #full,.cin #mute,.cin #cfg,.cin #toast{visibility:hidden}
 .up.rl.off{filter:grayscale(1) brightness(.5)}.up.rl.off .nm{color:#8a8070}
 #petBtn{position:absolute;left:calc(50% + 140px);bottom:8px;width:58px;height:60px;z-index:2;background:#3a1626dd;border:2px solid #ff8fb0;border-radius:8px;color:#fff;font-size:11px}#petBtn b{display:block;margin-top:14px}#petBtn kbd{position:absolute;left:4px;top:1px;font:700 11px system-ui;color:#ffb3c8}#petBtn:active{transform:scale(.94)}.cin #petBtn{visibility:hidden}
 #grPets{display:grid;gap:8px}#grPets .pt{padding:12px;border-radius:14px;border:1px solid #ffffff14;background:#ffffff08;display:grid;grid-template-columns:44px 1fr auto;gap:10px;align-items:center}#grPets .pt.on{border-color:#ff8fb0}#grPets .pt .ic{font-size:30px;text-align:center}#grPets .pt small{display:block;color:#d8cbb0}#grPets .pt button{padding:8px 12px;border-radius:10px;border:0;background:#f0a04b;color:#241505;font-weight:700}#grPets .pt button:disabled{opacity:.45}#wPet{display:none}#wPet.on{display:inline-flex}
 #throwBtn{position:absolute;left:calc(50% + 72px);bottom:8px;width:58px;height:60px;z-index:2;background:#14100bcc;border:2px solid #ffffff30;border-radius:8px;color:#fff;font-size:11px;overflow:hidden}
+#hookBtn{position:absolute;right:calc(50% + 72px);bottom:8px;width:58px;height:60px;z-index:2;background:#14100bcc;border:2px solid #ffffff30;border-radius:8px;color:#fff;font-size:11px;overflow:hidden}#hookBtn b{display:block;margin-top:14px}#hookBtn kbd{position:absolute;left:4px;top:1px;font:700 11px system-ui;color:#ffd66b}#hookBtn i{position:absolute;left:0;bottom:0;right:0;background:#000b;height:0}
 #throwBtn b{display:block;margin-top:14px}#throwBtn kbd{position:absolute;left:4px;top:1px;font:700 11px system-ui;color:#ffd66b}#throwBtn i{position:absolute;left:0;bottom:0;right:0;background:#000b;height:0}
 .hire{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:10px;margin-top:14px}
 .wk{margin-top:12px;padding:12px 14px;border-radius:14px;border:1px solid #ffffff14;background:linear-gradient(#ffffff0c,#ffffff05);display:grid;gap:8px}
@@ -172,7 +173,8 @@ button b{color:var(--accent)}
  <button id="open">Upgrades (Tab)</button>
  <button id="mute">Sound on</button><button id="cfg">Settings</button>
  <button id="petBtn" hidden aria-label="Pet your companion"><b>Pet</b><kbd>E</kbd></button>
- <button id="throwBtn" hidden aria-label="Throw your tool"><b>Throw</b><kbd>F</kbd><i></i></button>
+ <button id="throwBtn" hidden aria-label="Throw your tool"><b>Throw</b><kbd>G</kbd><i></i></button>
+ <button id="hookBtn" hidden aria-label="Grappling hook"><b>Hook</b><kbd>3</kbd><i></i></button>
  <div id="hotbar" role="toolbar" aria-label="Tools"></div>
  <div id="creator" hidden><div class="ci"><h3>Create your character</h3><div class="crow"><canvas id="heroC" width="240" height="320" aria-label="Character preview"></canvas><div class="cf">
 <label class="nm">Name <input id="cname" maxlength="16" placeholder="Enter a name" autocomplete="off"></label>
@@ -217,6 +219,8 @@ const SHOP=[
  {g:"Character",k:"bag",n:"Bigger backpack",d:"Carry 6 more items",c:20,m:1.6},
  {g:"Character",k:"boots",n:"Trail boots",d:"Walk faster",c:40,m:1.8,max:10},
  {g:"Character",k:"reach",n:"Long arms",d:"Gather items from farther away",c:45,m:1.8,max:8},
+ {g:"Character",k:"grapcd",n:"Quick winch",d:"Grapple cooldown 0.35s shorter",c:300,m:2.2,max:5},
+ {g:"Character",k:"grapr",n:"Long cable",d:"Grapple range +5",c:250,m:2,max:6},
  {g:"Character",k:"luckorb",n:"Four-leaf clover",d:"Power-ups appear more often",c:150,m:2,max:6},
  {g:"Character",k:"long",n:"Lasting charm",d:"Power-ups last 15% longer",c:130,m:2,max:8},
  {g:"Trade and land",k:"saw",n:"Better saw blade",d:"Wood sells for 25% more",c:90,m:1.9},
@@ -254,7 +258,7 @@ const cosEq=c=>S.cos.eq[c]||COS[c].items[0][0];
 const OLDP={gold:[1,1],head:[1,1],bounty:[2,2],blood:[1,1],crit:[2,1],harvest:[2,2],meals:[1,1],beds:[3,2],owls:[3,2],soil:[1,1],feet:[2,1],dream:[3,2]};
 const PSEQ=[1,3,8,15,28,40],pseq=n=>n<PSEQ.length?PSEQ[n]:Math.round(PSEQ[5]*Math.pow(1.5,n-5)),pcost=q=>pseq(S.pk[q.k])*q.c;
 const PETS={dog:{n:"Dog",e:"🐕",c:800,d:"Fetches sticks and carries them to the depot for coins (Forest and Mine)."},cat:{n:"Cat",e:"🐈",c:3000,d:"Purrs while your crew works: all workers are 5% faster."},boar:{n:"Boar",e:"🐗",c:12000,d:"Rams rocks in the Mine and collects the drops for you."}};
-const KEY="timber-trail-v1",UIC={"axe": "🪓", "pick": "⛏️", "swing": "⚡", "luck": "🎯", "bonus": "💎", "bag": "🎒", "boots": "🥾", "reach": "🧲", "luckorb": "🍀", "long": "⏳", "saw": "🪚", "cart": "🛒", "smelt": "🔥", "seeds": "🌱", "geo": "🧭", "beaver": "🧔", "mole": "👷", "train": "📜"},GN={"Tools": "Tools", "Character": "Adventurer", "Trade and land": "Trade & land", "Helpers": "Village"};
+const KEY="timber-trail-v1",UIC={"axe": "🪓", "pick": "⛏️", "swing": "⚡", "luck": "🎯", "bonus": "💎", "bag": "🎒", "boots": "🥾", "reach": "🧲", "luckorb": "🍀","grapcd": "🪝","grapr": "🔗", "long": "⏳", "saw": "🪚", "cart": "🛒", "smelt": "🔥", "seeds": "🌱", "geo": "🧭", "beaver": "🧔", "mole": "👷", "train": "📜"},GN={"Tools": "Tools", "Character": "Adventurer", "Trade and land": "Trade & land", "Helpers": "Village"};
 let realm="base";const off=()=>realm==="mine"?NR:0;
 const fresh0=()=>({acorns:0,pk:Object.fromEntries(PERKS.map(q=>[q.k,0])),ach:{},rebirths:0,run:0,life:0,t:0,level:0,prog:0,extra:0,coins:0,total:0,mined:0,inv:{pine:0,oak:0,birch:0,stone:0,coal:0,iron:0,gem:0},made:{wood:0,stone:0,gem:0,iron:0},up:Object.fromEntries(SHOP.map(s=>[s.k,0]))});
 const FIB=[0,1,1,2,3,5,8,13,21,34,55,89,144,233,377,610,987,1597,2584,4181,6765],WMAX=16,SMAX=12,
@@ -329,7 +333,7 @@ const setTab=t=>{$("vGr").hidden=t!=="gr";$("tabGr").classList.toggle("on",t==="
 $("tabUp").onclick=()=>setTab("up");$("tabGr").onclick=()=>{setTab("gr");hud()};$("tabRl").onclick=()=>{setTab("rl");hud()};$("tabCr").onclick=()=>{setTab("cr");hud()};$("tabCo").onclick=()=>setTab("co");$("tabPr").onclick=()=>setTab("pr");
 const cosBtns=[];for(const c in COS){const h=document.createElement("div");h.className="sec";h.textContent=COS[c].n;const d=document.createElement("div");d.className="grid";$("cos").append(h,d);
  COS[c].items.forEach(it=>{const b=document.createElement("button");b.className="up";const id=c+":"+it[0];
-  b.onclick=()=>{if(realm!=="base"){toast("Visit your base to change cosmetics.",3);sfx.deny();return}if(cosEq(c)===it[0])return;if(it[2]&&!S.cos.own[id]){if(S.coins<it[2])return;S.coins-=it[2];S.cos.own[id]=1}S.cos.eq[c]=it[0];sfx.buy();hud();save()};
+  b.onclick=()=>{if(realm!=="base"){toast("Visit your base to change cosmetics.",3);sfx.deny();return}if(cosEq(c)===it[0])return;if(it[2]&&!S.cos.own[id]){if(S.coins<it[2])return;S.coins-=it[2];S.cos.own[id]=1}S.cos.eq[c]=it[0];if(c==="tool"&&window.GAME)GAME.inspect(true);sfx.buy();hud();save()};
   d.append(b);cosBtns.push({b,c,it,id})})}
 const HOUSEMAX=8,beds=()=>{const h=Math.min(HOUSEMAX,Math.floor(S.made.wood/20));return h?2*h+S.pk.beds:0},staff=()=>S.wk.length,isWorker=s=>s.k==="beaver"||s.k==="mole";
 const cards=new Map(),rlCards=[];let gSig="";
@@ -847,7 +851,7 @@ function strike(t,lucky,hx,hy,hz){const power=lucky?1.7:1;me.fovK=Math.max(me.fo
   burst(hx,hy,hz,chipMat,lucky?22:13,2.8);dust(hx,hy,hz,2,0xb89a70,.35,.08);leaves(t.x,t.k===2?5.2:4.4,t.z,lucky?22:12,1.8,t.k);
   if(!t.notch){t.notch=new T.Mesh(notchGeos[0],notchMat);t.top.add(t.notch)}const n=t.notch;n.geometry=notchGeos[t.k];n.visible=true;n.position.y=1.15/t.s;n.scale.set(1,.22+(1-ratio)*.5,1);
   n.rotation.y=Math.atan2(-dx,-dz)-t.g.rotation.y}}
-const me={hp:100,hpMax:100,hurtT:9,inv:0,rootT:0,y:0,vy:0,fovK:0,pose:0,stop:0,kick:0,equip:1,swayX:0,swayY:0,ly:0,lp:0,x:0,z:7,vx:0,vz:0,yaw:0,pitch:0,bob:0,swing:0,shake:0};
+const me={hp:100,hpMax:100,hurtT:9,inv:0,rootT:0,stun:0,insp:0,y:0,vy:0,fovK:0,pose:0,stop:0,kick:0,equip:1,swayX:0,swayY:0,ly:0,lp:0,x:0,z:7,vx:0,vz:0,yaw:0,pitch:0,bob:0,swing:0,shake:0};
 let travelCD=0,passAcc=0,slowT=0,cartT=0,orbT=5,clock=0,aimT=null,tool=0,menu=false,streak=0,streakT=0,combo=0,comboT=0,zoom=false,stepAt=0,birdT=4,denyT=0;
 const cool=[0,0,0,0,0],wait=[0,0,25,45,0];
 const pay=(inv,extra=0)=>{const ore=Object.keys(inv).some(k=>ITEMS[k].ore),n=Object.values(inv).reduce((a,b)=>a+b,0);return Math.round((n+extra)*(1+S.up[ore?"smelt":"saw"]*.25)*(1+S.pk[ore?"mmarket":"wmarket"]*.15)*(S.cls===(ore?"miner":"lumberjack")?1.1:1)*(buffs.double?2:1)*boost())};
@@ -902,7 +906,7 @@ function toggle(open=!menu){if(!$("class").hidden||!$("settings").hidden||!$("cr
 $("open").onclick=()=>toggle(true);$("close").onclick=()=>toggle(false);
 // input
 const keys={},look=(dx,dy,s)=>{me.yaw-=dx*s;me.pitch=clamp(me.pitch-dy*s,-1.2,1.2)};
-addEventListener("keydown",e=>{if(e.code==="Tab"){e.preventDefault();if(!e.repeat)toggle();return}if(menu){if(e.code==="Escape")toggle(false);return}keys[e.code]=true;const d=/^Digit([1-2])$/.exec(e.code);if(d&&!e.repeat)select(d[1]-1);if(e.code==="KeyF"&&!e.repeat)throwTool();if(e.code==="KeyE"&&!e.repeat)petIt();if(e.code==="KeyM"&&!e.repeat)mute();if(e.code.startsWith("Arrow"))e.preventDefault()});
+addEventListener("keydown",e=>{if(e.code==="Tab"){e.preventDefault();if(!e.repeat)toggle();return}if(menu){if(e.code==="Escape")toggle(false);return}keys[e.code]=true;const d=/^Digit([1-2])$/.exec(e.code);if(d&&!e.repeat)select(d[1]-1);if(e.code==="KeyG"&&!e.repeat)throwTool();if(e.code==="KeyF"&&!e.repeat)inspect();if(e.code==="Space"){e.preventDefault();if(!e.repeat)jump()}if(e.code==="Digit3"&&!e.repeat)grapple();if(e.code==="KeyE"&&!e.repeat)petIt();if(e.code==="KeyM"&&!e.repeat)mute();if(e.code.startsWith("Arrow"))e.preventDefault()});
 addEventListener("keyup",e=>keys[e.code]=false);
 let stick=null,drag=null;
 addEventListener("blur",()=>{for(const k in keys)keys[k]=false;stick=drag=null;$("stick").hidden=true});
@@ -912,7 +916,7 @@ view.addEventListener("pointerdown",e=>{if(menu||e.target.closest("button"))retu
  try{if(!document.pointerLockElement)view.setPointerCapture(e.pointerId)}catch(_){}});
 view.addEventListener("wheel",e=>{if(menu||document.pointerLockElement!==view&&!document.fullscreenElement)return;e.preventDefault();tool=(tool+1)%2;me.equip=0;zoom=false;sfx.step();paintBar()},{passive:false});
 view.addEventListener("contextmenu",e=>{e.preventDefault();throwTool()});
-$("throwBtn").addEventListener("pointerdown",e=>{e.stopPropagation();e.preventDefault();throwTool()});
+$("throwBtn").addEventListener("pointerdown",e=>{e.stopPropagation();e.preventDefault();throwTool()});$("hookBtn").addEventListener("pointerdown",e=>{e.stopPropagation();e.preventDefault();grapple()});
 view.addEventListener("pointermove",e=>{if(document.pointerLockElement===view)return look(e.movementX,e.movementY,.0024);
  if(stick&&e.pointerId===stick.id){const r=view.getBoundingClientRect();let dx=(e.clientX-r.left-stick.x)/45,dy=(e.clientY-r.top-stick.y)/45;const l=Math.max(1,Math.hypot(dx,dy));stick.dx=dx/l;stick.dy=dy/l;$("stick").firstElementChild.style.transform=`translate(${stick.dx*30}px,${stick.dy*30}px)`}
  else if(drag&&e.pointerId===drag.id){look(e.clientX-drag.x,e.clientY-drag.y,.005);drag.x=e.clientX;drag.y=e.clientY}});
@@ -934,8 +938,10 @@ function update(dt){if(!Number.isFinite(me.x+me.z+me.vx+me.vz+me.yaw+me.pitch)){
  me.yaw+=((keys.ArrowLeft?1:0)-(keys.ArrowRight?1:0))*2.2*dt;
  let f=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0),s=(keys.KeyD?1:0)-(keys.KeyA?1:0);
  if(stick){f=-stick.dy;s=stick.dx}
+ if(me.stun>0){me.stun-=dt;f=s=0}if(me.insp>0)me.insp-=dt;if(me.inspQ&&!menu&&!cine&&tool<2){me.inspQ=false;me.insp=2.4;sfx.power()}
  const l=Math.max(1,Math.hypot(f,s)),sp=(4.6+S.up.boots*.45)*(1+S.pk.feet*.05)*(1+ab("walk")+gearWalk())*(me.rootT>0?.35:1)*(buffs.coffee?1.6:1)*(keys.ShiftLeft||keys.ShiftRight?1.45:1),sin=Math.sin(me.yaw),cos=Math.cos(me.yaw);
  const k=ease(f||s?8:11,dt);me.vx+=((-sin*f+cos*s)/l*sp-me.vx)*k;me.vz+=((-cos*f-sin*s)/l*sp-me.vz)*k;
+ if(hook)hookStep(dt);
  const ox=me.x,oz=me.z;me.x+=me.vx*dt;me.z+=me.vz*dt;if(me.y>0||me.vy>0){me.vy-=24*dt;me.y=Math.max(0,me.y+me.vy*dt);if(me.y===0)me.vy=0}
  const push=(cx,cz,r)=>{const dx=me.x-cx,dz=me.z-cz,d=Math.hypot(dx,dz);if(d<r&&d>0){me.x=cx+dx/d*r;me.z=cz+dz/d*r}};
  for(const t of trees)if(t.state==="up")push(t.x,t.z,.85*t.s);
@@ -965,7 +971,7 @@ function update(dt){if(!Number.isFinite(me.x+me.z+me.vx+me.vz+me.yaw+me.pitch)){
    const g=t.age<1.5?Math.min(1,.2+t.age*.6):1;t.body.scale.set(g*(1+t.sq*.6),g*(1-t.sq),g*(1+t.sq*.6));t.body.position.x=Math.sin(clock*75)*t.sq*.12}
   else if(t.state!=="absorbed"){t.age+=dt;if(t.age>40/((1+S.up.geo*.3)*(1+S.pk.soil*.08))&&dist(me,t)>8)revive(t)}}
  if(bs&&bs.state==="up"&&!bs.dead&&!bs.cine)aim(bs,bs.r+2.6,bs.r*.85);for(const m of minions)aim(m,2.9,.75);
- const was=me.swing,right=aimT&&tool===(aimT.rock?1:0);
+ const was=me.swing,right=aimT&&me.stun<=0&&tool===(aimT.rock?1:0);
  if(right){if(me.stop>0)me.stop-=dt;else me.swing+=dt*(buffs.coffee?2.1:1.4)*(1+S.up.swing*.1)*(1+toolB(1))*(1+ab("swing"));if(Math.floor(me.swing-.68)>Math.floor(was-.68)){const t=aimT,d=best,lucky=Math.random()<lk(t.rock)+S.up.luck*.08+S.pk[t.rock?"mcrit":"wcrit"]*.03,dmg=(1+S.up[t.rock?"pick":"axe"]*.8)*(1+ab("dmg"))*(1+gearDmg(t.rock))*(1+fgDmg(t.rock))*(1+S.pk[t.rock?"mblood":"wblood"]*.08)*(S.cls===(t.rock?"miner":"lumberjack")?1.15:1)*(buffs.axe?6:1)*(1+toolB(0))*(lucky?2:1);t.hp-=dmg;me.shake=lucky?.24:.13;
    t.rock?sfx.pick():sfx.chop();floater((lucky?"LUCKY! ":"")+"-"+Math.round(dmg*10)/10,lucky?"#ffd23f":"#fff",vw()/2+rnd(-50,50),vh()*.47,lucky?28:19,-70,700,rnd(-40,40));
    const off=t.rock?.8:.3,hx=t.x-(t.x-me.x)/d*off,hz=t.z-(t.z-me.z)/d*off,hy=t.rock?.9:1.25;if(t.boss){bossHit(t,lucky);if(t.hp<=0)bossDie()}else if(t.minion){minionDie(t)}else{strike(t,lucky,hx,hy,hz);
@@ -1103,7 +1109,7 @@ $("petBtn").addEventListener("pointerdown",e=>{e.stopPropagation();e.preventDefa
 function frame(now){const rdt=clamp((now-last)/1000,0,.05);last=now;let dt=rdt;if(slowT>0){slowT-=rdt;dt=rdt*.28}me.fovK*=Math.exp(-9*rdt);update(dt);
  const v=Math.hypot(me.vx,me.vz),amt=Math.min(1,v/5),q=me.shake*.12;
  me.kick*=Math.exp(-9*dt);
- if(!cine){cam.position.set(me.x+Math.sin(clock*71)*q*.6,1.7*(S.ch?S.ch.hh:1)+me.y+Math.sin(me.bob*2)*.045*amt+Math.sin(clock*89)*q*.6,me.z);cam.rotation.set(me.pitch+me.kick*.022*Math.cos(me.kick*5),me.yaw,Math.sin(me.bob)*.006*amt+Math.sin(clock*53)*q*.12,"YXZ")};
+ if(!cine){cam.position.set(me.x+Math.sin(clock*71)*q*.6,1.7*(S.ch?S.ch.hh:1)+me.y-(me.stun>0?Math.min(1,me.stun*1.5)*.9:0)+Math.sin(me.bob*2)*.045*amt+Math.sin(clock*89)*q*.6,me.z);cam.rotation.set(me.pitch+me.kick*.022*Math.cos(me.kick*5),me.yaw,Math.sin(me.bob)*.006*amt+Math.sin(clock*53)*q*.12,"YXZ")};
  sun.position.copy(sunDir).multiplyScalar(55).add(cam.position);sun.target.position.set(me.x,0,me.z);
  // swing: wind up, snap through, hold on impact, ease back
  const p=me.swing%1,io=u=>u*u*(3-2*u);let want=0;if(me.swing){want=p<.5?-io(p/.5):p<.68?-1+2*Math.pow((p-.5)/.18,3):p<.76?1-Math.sin((p-.68)/.08*Math.PI)*.12:1-io((p-.76)/.24)}
@@ -1112,6 +1118,7 @@ function frame(now){const rdt=clamp((now-last)/1000,0,.05);last=now;let dt=rdt;i
  me.equip=Math.min(1,me.equip+dt*3.6);const raise=Math.pow(1-me.equip,3),narrow=Math.min(1,hcam.aspect),up=Math.max(0,-a),down=Math.max(0,a);
  axe.position.set(.3*narrow+Math.sin(me.bob)*.018*amt-down*.17+up*.05+me.swayX,-.235-Math.abs(Math.cos(me.bob))*.022*amt+up*.085-down*.04+Math.sin(clock*1.7)*.006-raise*.5-me.swayY,-.66+up*.06-down*.07);
  axe.rotation.set(-.35+up*.62-down*.78+raise*.9,-.25+me.swayX*1.4-down*.12,.28-up*.3+down*.52);
+ if(me.insp>0&&tool<2){const q=1-me.insp/2.4,e2=Math.sin(Math.min(1,q*1.15)*Math.PI);axe.position.set(.06*narrow,-.12,-.5);axe.rotation.set(-.25+Math.sin(q*TAU*1.5)*.55,q*TAU*2+.4,.3+Math.sin(q*TAU)*.5);axe.scale.setScalar(1+e2*.12)}else axe.scale.setScalar(1);
  {const ti=([S.fg.a,S.fg.p][tool])||0,F=FG[ti];head.color.set(buffs.axe?0xffc93c:ti?F.col:toolCol).convertSRGBToLinear();head.emissive.set(ti?F.em:0x111111).convertSRGBToLinear();if(!gemM){gemM=new T.MeshStandardMaterial({color:0xffffff,emissive:0xffffff,emissiveIntensity:1.6});for(const[h,y]of[[axeHead,.52],[pickHead,.53]]){const o=mesh(new T.OctahedronGeometry(.03,0),gemM,h,false);o.position.set(0,y,0)}}
   gemM.emissive.set(F.gem).convertSRGBToLinear();gemM.color.set(F.gem).convertSRGBToLinear();axeHead.children[1].visible=pickHead.children[1].visible=ti>=3;axeM.material=pickM.material=ti>=6?glitchMat:head}axeHead.visible=tool===0;pickHead.visible=tool===1;handle.visible=tool<2;props.forEach((g,i)=>g.visible=tool===i+2);paintBar();
  const fov=72-me.fovK*2.6;if(Math.abs(cam.fov-fov)>.1){cam.fov+=(fov-cam.fov)*ease(12,dt);cam.updateProjectionMatrix()}
@@ -1214,7 +1221,7 @@ function cineTick(dt){const c=cine,B=bs;c.t+=dt;const u=Math.min(1,c.t/c.dur),e=
 function restoreNodes(){let n=0;for(const t of[...trees,...rocks])if(t.state==="absorbed"){n++;t.g.scale.setScalar(1);t.wantM=undefined;t.g.visible=realm===(t.rock?"mine":"wood");t.rock?revive(t):grow(t)}if(n)applyLocks()}
 function bossClear(){if(cine&&cine.near)for(const t of cine.near)if(t.state==="up")t.g.scale.setScalar(1);endCine();restoreNodes();if(bs){scene.remove(bs.g)}bs=null;shots.forEach(o=>scene.remove(o.m));shots=[];spikes.forEach(o=>scene.remove(o.m));spikes=[];minions.forEach(o=>scene.remove(o.g));minions=[];teles.forEach(o=>scene.remove(o.m,o.f));teles=[];$("boss").hidden=true;$("php").hidden=true}
 function bossReset(){if(!bs)return;bs.hp=bs.max;bs.x=bs.sx;bs.z=bs.sz;bs.g.position.set(bs.x,0,bs.z);bs.att=null;bs.cd=3;bs.enraged=false;shots.forEach(o=>scene.remove(o.m));shots=[];spikes.forEach(o=>scene.remove(o.m));spikes=[];minions.forEach(o=>scene.remove(o.g));minions=[];teles.forEach(o=>scene.remove(o.m,o.f));teles=[]}
-function hurt(d,fx,fz,kb=12){if(me.inv>0||!bs||bs.dead)return;d=Math.round(d*bs.rm);me.hp-=d;me.hurtT=0;me.inv=.5;me.shake=Math.max(me.shake,.5);$("hurt").animate([{opacity:.95},{opacity:0}],{duration:560});sfx.deny();const dx=me.x-fx,dz=me.z-fz,l=Math.hypot(dx,dz)||1;me.vx+=dx/l*kb;me.vz+=dz/l*kb;floater("-"+d,"#ff5a4a",vw()/2,vh()*.55,34,-60,800);
+function hurt(d,fx,fz,kb=12){if(me.inv>0||!bs||bs.dead)return;if(hookBoss>0){me.stun=2;hookBoss=0;toast("Knocked down! Stunned for 2 seconds",2.5)}d=Math.round(d*bs.rm);me.hp-=d;me.hurtT=0;me.inv=.5;me.shake=Math.max(me.shake,.5);$("hurt").animate([{opacity:.95},{opacity:0}],{duration:560});sfx.deny();const dx=me.x-fx,dz=me.z-fz,l=Math.hypot(dx,dz)||1;me.vx+=dx/l*kb;me.vz+=dz/l*kb;floater("-"+d,"#ff5a4a",vw()/2,vh()*.55,34,-60,800);
  if(me.hp<=0){S.prog=Math.floor(S.prog*.5);toast("You were knocked out! The guardian left and half of this district's progress is lost",5);me.hp=me.hpMax;me.x=0;me.z=5.5;me.vx=me.vz=0;me.yaw=0;me.y=me.vy=0;me.rootT=0;bossClear();save()}}
 function fireShot(kind,sx,sy,sz){const tx=me.x+me.vx*.3,tz=me.z+me.vz*.3,ty=1.3+me.y,dx=tx-sx,dz=tz-sz,dh=Math.hypot(dx,dz)||1,T_=Math.max(.5,dh/(kind==="rock"?13:16)),gr=14,vy=(ty-sy+.5*gr*T_*T_)/T_;
  const m=new T.Mesh(kind==="rock"?rockShot:coneGeo,kind==="rock"?bs.mat:coneMat,undefined);m.castShadow=true;m.position.set(sx,sy,sz);scene.add(m);shots.push({m,v:V(dx/T_,vy,dz/T_),kind,life:5,dmg:kind==="rock"?16:10})}
@@ -1227,6 +1234,21 @@ function bossHit(t,lucky){const power=lucky?1.7:1;me.fovK=Math.max(me.fovK,power
 function bossDie(){if(!bs||bs.dead)return;bs.dead=true;bs.dt=0;slowT=.6;me.fovK=4;flash(.9);sfx.shatter(1);sfx.crash(1);flare(bs.x,bs.hy*.7,bs.z,bs.rock?0xfff0c8:0xffe0a0,10,.6);wave(bs.x,bs.z,0xffd060,10);burst(bs.x,bs.hy*.6,bs.z,bs.rock?sparkMat:chipMat,60,8);
  const item=(bs.rock?ROCKS:KINDS)[bs.k].item;for(let i=0;i<18;i++)spill(item,bs.x+rnd(-4,4),rnd(1,3),bs.z+rnd(-4,4),DIST[bs.di].val*2);if(Math.random()<.5)gem(bs.x,bs.z);
  shots.forEach(o=>scene.remove(o.m));shots=[];minions.slice().forEach(minionDie);teles.forEach(o=>scene.remove(o.m,o.f));teles=[];spikes.forEach(o=>scene.remove(o.m));spikes=[];$("boss").hidden=true;toast("Guardian defeated!",4)}
+let hookCD=0,hookMax=3,hook=null,hookBoss=0;
+const hookRange=()=>22+S.up.grapr*5,hookCool=()=>Math.max(1,3-S.up.grapcd*.35);
+function jump(){if(menu||cine||me.stun>0||me.y>.02||hook)return;me.vy=8.2;me.y=.02;sfx.step()}
+function inspect(q){if(q===true){me.inspQ=true;return}if(menu||cine||tool>1||me.insp>0)return;me.insp=2.4;sfx.power()}
+function grapple(){if(menu||cine||me.stun>0||hook)return;if(hookCD>0){sfx.deny();return}
+ const d=cam.getWorldDirection(new T.Vector3()),o=cam.position,R=hookRange();let best=null,ba=.2;
+ const cand=(x,y,z,boss,stand)=>{const v=new T.Vector3(x-o.x,y-o.y,z-o.z),l=v.length();if(l>R||l<2)return;const a=v.normalize().angleTo(d);if(a<ba){ba=a;best={x,y,z,boss,stand}}};
+ if(bs&&!bs.dead)cand(bs.x,bs.hy*.8,bs.z,true,bs.r+1.2);
+ if(realm!=="base"){for(const t of realm==="wood"?trees:rocks)if(t.state==="up"&&t.g.visible&&open(t.d))cand(t.x,t.rock?1.4:4,t.z,false,1.6)}
+ if(!best&&d.y<-.05){const l=o.y/-d.y;if(l<=R&&l>3)best={x:o.x+d.x*l,y:0,z:o.z+d.z*l,boss:false,stand:.3}}
+ if(!best){hookCD=.5;hookMax=.5;toast("Nothing to hook onto in range",1.5);sfx.deny();return}
+ hook={...best,t:0};hookCD=hookMax=hookCool();sfx.creak(1);flash(.15)}
+function hookStep(dt){const h=hook;h.t+=dt;const tx=h.x,tz=h.z,ty=Math.max(0,Math.min(8,h.y-1.5)),dx=tx-me.x,dz=tz-me.z,dy=ty-me.y,dh=Math.hypot(dx,dz),len=Math.hypot(dh,dy);
+ if(len<=h.stand+.6||h.t>1.4){hook=null;const l=dh||1;me.vx=dx/l*7;me.vz=dz/l*7;me.vy=h.y>1?3:0;if(h.boss)hookBoss=1.6;return}
+ const sp=34,st=Math.min(1,sp*dt/len);me.vx=dx/(dh||1)*Math.min(sp,dh/dt);me.vz=dz/(dh||1)*Math.min(sp,dh/dt);if(dh<h.stand){me.vx=me.vz=0}me.y=Math.max(0,me.y+dy*st);me.vy=0;me.pitch+=0;me.fovK=Math.max(me.fovK,2)}
 let throwCD=0,thrown=[];const metal=std({color:0xc9d0d6,metalness:.85,roughness:.3});
 function throwTool(){if(menu||cine||realm==="base")return;if(throwCD>0||me.equip<.5){if(throwCD>0)sfx.deny();return}
  const pick=tool===1,g=new T.Group(),inner=new T.Group();g.add(inner);cyl(.03,.035,.9,beam,0,0,0,inner,8);
@@ -1234,7 +1256,7 @@ function throwTool(){if(menu||cine||realm==="base")return;if(throwCD>0||me.equip
  const d=cam.getWorldDirection(new T.Vector3()),p=cam.position.clone().addScaledVector(d,.9);p.y-=.22;g.position.copy(p);scene.add(g);thrown.push({g,inner,v:d.multiplyScalar(30),life:2,pick});
  throwCD=1.1/(1+S.up.swing*.1)/(buffs.coffee?1.6:1);throwMax=throwCD;me.equip=-.35;me.kick=1;sfx.chop()}
 let throwMax=1.1;
-function throwTick(dt){throwCD=Math.max(0,throwCD-dt);const bt=$("throwBtn");bt.hidden=realm==="base"||menu;bt.querySelector("i").style.height=throwCD/throwMax*100+"%";
+function throwTick(dt){throwCD=Math.max(0,throwCD-dt);hookCD=Math.max(0,hookCD-dt);hookBoss=Math.max(0,hookBoss-dt);{const hb=$("hookBtn");hb.hidden=menu;hb.querySelector("i").style.height=hookCD/hookMax*100+"%"}const bt=$("throwBtn");bt.hidden=realm==="base"||menu;bt.querySelector("i").style.height=throwCD/throwMax*100+"%";
  for(let i=thrown.length-1;i>=0;i--){const o=thrown[i],pos=o.g.position,prev=pos.clone();o.life-=dt;o.v.y-=7*dt;pos.addScaledVector(o.v,dt);o.g.lookAt(pos.clone().add(o.v));o.inner.rotation.x+=dt*22;
   const rock=o.pick,dmg=(1+S.up[rock?"pick":"axe"]*.8)*(1+ab("dmg"))*(1+gearDmg(rock))*(1+fgDmg(rock))*(1+S.pk[rock?"mblood":"wblood"]*.08)*(S.cls===(rock?"miner":"lumberjack")?1.15:1)*(buffs.axe?6:1)*(1+toolB(0))*2.2;let hit=false;const n=Math.max(1,Math.ceil(prev.distanceTo(pos)/.6));
   for(let k=1;k<=n&&!hit;k++){const q=prev.clone().lerp(pos,k/n);
@@ -1380,7 +1402,7 @@ $("clsW").onclick=()=>pick("lumberjack");$("clsM").onclick=()=>pick("miner");
 function realmTick(dt){portals.forEach(q=>{if(q.g.visible)q.disc.rotation.z+=dt*.8});if(travelCD>0)travelCD-=dt;else for(const q of portals)if(q.g.visible&&Math.hypot(me.x-q.x,me.z-q.z)<1.5){travel(q.to);break}}
 seaIdx=seasonNow();applySeason(true);applyHero();
 rebuild();paintGates();
-window.GAME={petIt,get pet(){return pet},petTick,applyHero,showClass,SET:()=>SET,setSea:v=>{SET.season=v},addOrb,power,setMenu:v=>{menu=v;for(const k in keys)keys[k]=false},applyLocks,get cine(){return cine},throwTool,liveOf,get thrown(){return thrown},get boss(){return bs},spawnBoss,bossDie,hurt,flights,get queue(){return queue},travel,get realm(){return realm},paintGates,houses,beavers,moles,deliver,shown,me,trees,rocks,logs,power,addOrb,toggle,select,use,sfx,audio,get tool(){return tool}};
+window.GAME={inspect,jump,grapple,petIt,get pet(){return pet},petTick,applyHero,showClass,SET:()=>SET,setSea:v=>{SET.season=v},addOrb,power,setMenu:v=>{menu=v;for(const k in keys)keys[k]=false},applyLocks,get cine(){return cine},throwTool,liveOf,get thrown(){return thrown},get boss(){return bs},spawnBoss,bossDie,hurt,flights,get queue(){return queue},travel,get realm(){return realm},paintGates,houses,beavers,moles,deliver,shown,me,trees,rocks,logs,power,addOrb,toggle,select,use,sfx,audio,get tool(){return tool}};
 travel(S.rl||"base",true);if(!S.ch)openCreator(true);else showClass();
 live=true;hud();{const back=S.t?away((Date.now()-S.t)/1000):0;toast(back?"Welcome back! Your workers earned "+back.c.toLocaleString("en-US")+" coins in "+Math.round(back.sec/60)+" min":"Sell at the depot in the middle of the realm. Your base turns sales into a village",back?8:6);if(back)hud()}
 {let hiddenAt=0;document.addEventListener("visibilitychange",()=>{if(document.hidden)hiddenAt=Date.now();else if(hiddenAt){const b=away((Date.now()-hiddenAt)/1000);hiddenAt=0;if(b){toast("Welcome back! Your workers earned "+b.c.toLocaleString("en-US")+" coins in "+Math.round(b.sec/60)+" min",8);sfx.sell(6);hud()}}})}
