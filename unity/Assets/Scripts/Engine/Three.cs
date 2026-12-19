@@ -169,7 +169,6 @@ public partial class Geo
         var g = new Geo { idx = new List<int>() };
         float hh = h / 2, slope = (rb - rt) / h;
         var grid = new List<int[]>();
-        int n0 = 0;
         for (int y = 0; y <= hs; y++)
         {
             var row = new int[rs + 1]; float v = y / (float)hs, rad = v * (rb - rt) + rt;

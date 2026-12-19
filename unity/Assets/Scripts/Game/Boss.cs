@@ -10,7 +10,7 @@ public partial class Game
 {
     public class Boss : Node
     {
-        public District D; public int di; public Material mat; public string name;
+        public District D; public int di; public string name;
         public float sx, sz, r, hy, cd = 3, face, minionCd = 5, jumpCd = 7, walk, rm, dt, dp, shT = float.NaN, sh, hpL, stT = float.NaN, kT = float.NaN;
         public bool enraged, dead, cine; public List<Transform> arms = new List<Transform>(), eyes = new List<Transform>(); public float[] armX = new float[2];
         public Att att; public Abil ab; public List<Vector3> stk = new List<Vector3>();
