@@ -1,8 +1,33 @@
 # Timber trail - Unity port (work in progress)
 
-Unity 6 LTS (6000.0). Open this folder in Unity Hub, open or create any scene, press Play.
-`Bootstrap` builds the world at runtime, so no scene setup is needed.
+Unity 6 LTS (6000.0), Built-in render pipeline, old Input Manager.
+Open this folder in Unity Hub, open any scene (an empty one is fine) and press Play.
+The game builds its whole world from code at startup, exactly like the web version
+paints its textures and meshes, so there are no scene or asset files to set up.
+The editor script in `Assets/Editor` switches the project to Linear colour on first open.
 
-Controls: WASD move, Shift run, mouse look, left click swing, E at the stand to sell/shop (hold near it).
+## How the port is laid out
+- `Scripts/Engine`: a small three.js-like layer. `Painter` is a software canvas that paints
+  the same procedural textures, `Geo` builds the same geometries (box, cylinder, sphere, lathe...),
+  `M` makes materials that behave like three's standard material, and `Sc` places meshes.
+  Everything uses the web game's coordinates under a root mirrored on Z, so code ports line by line.
+- `Scripts/Game`: data tables, world building (`World`), main loop (`Game`), grass, weather,
+  post effects, and a temporary HUD.
+- `Resources/Shaders`: standard/leaf, fade, unlit, sky, grass, points and post (bloom, filmic curve, vignette).
 
-Batch 1: movement, trees, rocks, drops, selling, first upgrades. See the web game in `../index.html`.
+## Ported so far
+- Sky dome with clouds and hills, fog, sun, ambient light, bloom and colour grade
+- Painted ground with seasonal versions, dirt paths, pebbles, 10,000 wind-blown grass clumps
+- Pine, oak and birch trees with the same card foliage, wind and seasonal colours
+- Rocks with ore veins, gravel, far boulders, decor forest ring
+- 15 districts per realm with fences, gates, signs and fog walls; portals; lumber camp and ore depot
+- Movement, jumping, collisions, aiming, chopping, mining, falling trees, drops, gathering, selling
+- Seasons (every 200 seconds, like the web game), weather particles and motes
+
+## Still to port
+Village and stations, first-person hands, hit effects and sounds, full HUD and menus,
+perks, forge, throwing and grapple, crew, pets, relics, bosses, gear sets, prestige,
+character creator, settings, saving.
+
+Controls: WASD move, Shift run, Space jump, mouse look (click to lock), 1/2 or wheel switch tools,
+E sell or open the temporary shop at the base centre, Esc to free the mouse.

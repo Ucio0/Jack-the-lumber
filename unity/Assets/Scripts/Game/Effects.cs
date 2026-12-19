@@ -1,0 +1,152 @@
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.Rendering;
+using static R;
+
+// 10,000 grass clumps drawn instanced (three.js InstancedMesh in the web game).
+public class Grass
+{
+    readonly Mesh mesh; readonly Material mat;
+    readonly List<Matrix4x4[]> batches = new List<Matrix4x4[]>();
+    public bool visible = true; bool winter;
+
+    public Grass()
+    {
+        var g = new Geo { col = new List<Color>() };
+        Color bas = C(0x2b3814).linear; var tips = new[] { C(0x8d9a3c).linear, C(0xb3a254).linear, C(0x6f8a30).linear };
+        for (int b = 0; b < 9; b++)
+        {
+            float a = rnd(0, TAU), ox = rnd(-.22f, .22f), oz = rnd(-.22f, .22f), h = rnd(.22f, .55f), w = rnd(.012f, .022f), lx = Mathf.Cos(a) * rnd(.05f, .22f), lz = Mathf.Sin(a) * rnd(.05f, .22f), sx = -Mathf.Sin(a) * w, sz = Mathf.Cos(a) * w;
+            var tip = tips[b % 3];
+            Vector3 L = V(ox - sx, 0, oz - sz), Rr = V(ox + sx, 0, oz + sz), ML = V(ox + lx * .35f - sx * .7f, h * .6f, oz + lz * .35f - sz * .7f), MR = V(ox + lx * .35f + sx * .7f, h * .6f, oz + lz * .35f + sz * .7f), Tp = V(ox + lx, h, oz + lz);
+            var mid = Color.Lerp(bas, tip, .6f);
+            foreach (var (v, c) in new[] { (L, bas), (Rr, bas), (MR, mid), (L, bas), (MR, mid), (ML, mid), (ML, mid), (MR, mid), (Tp, tip) })
+            { g.pos.Add(v); g.nrm.Add(Vector3.up); g.uv.Add(Vector2.zero); g.col.Add(c); }
+        }
+        mesh = g.Mesh();
+        mat = new Material(M.Sh("TT/Grass")) { enableInstancing = true };
+        const int N = 10000; var all = new List<Matrix4x4>();
+        int i = 0; var root = Sc.Root.localToWorldMatrix;
+        while (i < N)
+        {
+            float px = rnd(-68, 68), pz = rnd(-68, 68);
+            if (Mathf.Abs(px) < 1.8f && pz > 0 || Mathf.Abs(pz) < 1.8f || hypot(px, pz) < 12 || Mathf.Abs(px) < 10 && pz > -1 && pz < 24) continue;
+            all.Add(root * Matrix4x4.TRS(V(px, 0, pz), R.EulerXYZ(0, rnd(0, TAU), 0), Vector3.one * rnd(.6f, 1.4f))); i++;
+        }
+        for (int s = 0; s < all.Count; s += 1023) batches.Add(all.GetRange(s, Mathf.Min(1023, all.Count - s)).ToArray());
+    }
+    public void SetSeason(int idx, Vector3 c)
+    {
+        winter = idx == 3;
+        mat.SetColor("_Color", new Color(c.x == 0 ? 1 : c.x, c.y == 0 ? 1 : c.y, c.z == 0 ? 1 : c.z).gamma);
+    }
+    public void Draw()
+    {
+        if (!visible || winter) return;
+        foreach (var b in batches) Graphics.DrawMeshInstanced(mesh, 0, mat, b, b.Length, null, ShadowCastingMode.Off, true);
+    }
+}
+
+// three.js Points as a mesh of camera-facing squares.
+public class Points
+{
+    public readonly Vector3[] pos; readonly Vector3[] verts; readonly Mesh mesh; public readonly Material mat; public readonly Transform t;
+    public Points(int n, Texture map, bool additive)
+    {
+        pos = new Vector3[n]; verts = new Vector3[n * 4];
+        mesh = new Mesh(); mesh.vertices = verts;
+        var uv = new Vector2[n * 4]; var ix = new int[n * 6];
+        for (int i = 0; i < n; i++)
+        {
+            uv[i * 4] = V2(0, 0); uv[i * 4 + 1] = V2(1, 0); uv[i * 4 + 2] = V2(1, 1); uv[i * 4 + 3] = V2(0, 1);
+            int o = i * 4; ix[i * 6] = o; ix[i * 6 + 1] = o + 1; ix[i * 6 + 2] = o + 2; ix[i * 6 + 3] = o; ix[i * 6 + 4] = o + 2; ix[i * 6 + 5] = o + 3;
+        }
+        mesh.uv = uv; mesh.triangles = ix; mesh.bounds = new Bounds(Vector3.zero, Vector3.one * 1e5f);
+        mat = new Material(M.Sh("TT/Points")); mat.SetTexture("_MainTex", map);
+        mat.SetFloat("_Src", (float)BlendMode.SrcAlpha); mat.SetFloat("_Dst", (float)(additive ? BlendMode.One : BlendMode.OneMinusSrcAlpha));
+        var go = new GameObject("points"); go.transform.SetParent(Sc.Root, false);
+        go.AddComponent<MeshFilter>().sharedMesh = mesh; var r = go.AddComponent<MeshRenderer>(); r.sharedMaterial = mat; r.shadowCastingMode = ShadowCastingMode.Off; r.receiveShadows = false;
+        t = go.transform;
+    }
+    static Vector2 V2(float a, float b) { return new Vector2(a, b); }
+    public void Upload()
+    {
+        for (int i = 0; i < pos.Length; i++) { var p = pos[i]; verts[i * 4] = p; verts[i * 4 + 1] = p; verts[i * 4 + 2] = p; verts[i * 4 + 3] = p; }
+        mesh.vertices = verts;
+    }
+}
+
+// Seasonal weather (pollen, dust, leaves, snow) and the warm motes around the player.
+public class Weather
+{
+    const int PN = 650; readonly Points pts, motes; readonly float[] ph = new float[PN];
+    Data.Season s;
+    public Weather()
+    {
+        pts = new Points(PN, Tex.dot, false);
+        for (int i = 0; i < PN; i++) { pts.pos[i] = V(rnd(-20, 20), rnd(0, 14), rnd(-20, 20)); ph[i] = rnd(0, TAU); }
+        pts.mat.SetFloat("_Opacity", .9f); pts.mat.SetFloat("_Size", .2f);
+        // drifting pollen near the player: additive, bright
+        var p = new Painter(64, 64); p.RadialRect(32, 32, 0, 32, 0, 0, 64, 64, new[] { 0f, 1f }, new[] { Painter.Hex("#fff"), Painter.Hex("#fff0") });
+        motes = new Points(360, Tex.Make(p), true);
+        motes.mat.SetColor("_Color", new Color(2.2f, 1.6f, .8f).gamma); motes.mat.SetFloat("_Size", .06f); motes.mat.SetFloat("_Fog", 1);
+        for (int i = 0; i < 360; i++) motes.pos[i] = V(rnd(-12, 12), rnd(.2f, 6), rnd(-12, 12));
+    }
+    public void Season(Data.Season S_)
+    {
+        s = S_;
+        pts.mat.SetColor("_Color", new Color(((S_.part >> 16) & 255) / 255f, ((S_.part >> 8) & 255) / 255f, (S_.part & 255) / 255f).gamma);
+        pts.mat.SetFloat("_Size", S_.psz);
+    }
+    public void Tick(float dt, bool on, Vector3 me)
+    {
+        float clock = Game.clock;
+        pts.t.Vis(on);
+        if (on && s != null)
+        {
+            for (int i = 0; i < PN; i++)
+            {
+                var p = pts.pos[i]; float x = p.x, y = p.y, z = p.z;
+                y -= s.pv * dt; x += Mathf.Sin(clock * .9f + ph[i]) * s.sway * dt; z += Mathf.Cos(clock * .7f + ph[i] * 1.3f) * s.sway * dt;
+                if (y < 0) y += 14; else if (y > 14) y -= 14;
+                if (x - me.x > 20) x -= 40; else if (x - me.x < -20) x += 40;
+                if (z - me.z > 20) z -= 40; else if (z - me.z < -20) z += 40;
+                pts.pos[i] = V(x, y, z);
+            }
+            pts.Upload();
+        }
+        for (int i = 0; i < 360; i++)
+        {
+            var p = motes.pos[i];
+            p.x = me.x + Mod(p.x - me.x + Mathf.Sin(clock * .4f + i) * dt * .3f + 36, 24) - 12;
+            p.z = me.z + Mod(p.z - me.z + dt * .15f + 36, 24) - 12;
+            p.y += Mathf.Sin(clock + i) * dt * .08f;
+            motes.pos[i] = p;
+        }
+        motes.Upload();
+    }
+    static float Mod(float a, float b) { return a - b * Mathf.Floor(a / b); }
+}
+
+// Bloom, filmic tone curve, grade and vignette, as in the web game's render().
+[RequireComponent(typeof(Camera))]
+public class PostFX : MonoBehaviour
+{
+    Material m;
+    void OnRenderImage(RenderTexture src, RenderTexture dst)
+    {
+        if (m == null) m = new Material(M.Sh("TT/Post"));
+        int w = Mathf.Max(1, src.width >> 2), h = Mathf.Max(1, src.height >> 2);
+        var a = RenderTexture.GetTemporary(w, h, 0, RenderTextureFormat.ARGBHalf); var b = RenderTexture.GetTemporary(w, h, 0, RenderTextureFormat.ARGBHalf);
+        a.filterMode = b.filterMode = FilterMode.Bilinear;
+        Graphics.Blit(src, a, m, 0);
+        for (int k = 1; k <= 2; k++)
+        {
+            m.SetVector("_D", new Vector4(k / (float)w, 0)); Graphics.Blit(a, b, m, 1);
+            m.SetVector("_D", new Vector4(0, k / (float)h)); Graphics.Blit(b, a, m, 1);
+        }
+        m.SetTexture("_Bloom", a);
+        Graphics.Blit(src, dst, m, 2);
+        RenderTexture.ReleaseTemporary(a); RenderTexture.ReleaseTemporary(b);
+    }
+}
