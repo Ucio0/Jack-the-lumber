@@ -23,9 +23,15 @@ The editor script in `Assets/Editor` switches the project to Linear colour on fi
 - 15 districts per realm with fences, gates, signs and fog walls; portals; lumber camp and ore depot
 - Movement, jumping, collisions, aiming, chopping, mining, falling trees, drops, gathering, selling
 - Seasons (every 200 seconds, like the web game), weather particles and motes
+- The base village: counter, sawmill with a moving blade, cobbled street with lamps and flower beds,
+  8 houses that appear part by part, brickworks with smoke, jeweller, carve bench, gem cutter,
+  station markers; sold goods fly to the workshops and become bricks, necklaces and rings
+- Forest undergrowth: ferns, flowers, mushrooms and mossy fallen logs
+- First-person gloved hand with axe, pickaxe and tool props, swing, sway and bob
+- Hit effects: chips, falling leaves, rock shards, sparks, flares, dust, shock waves, trunk notches, rock cracks
 
 ## Still to port
-Village and stations, first-person hands, hit effects and sounds, full HUD and menus,
+Station menus, sounds, full HUD and menus,
 perks, forge, throwing and grapple, crew, pets, relics, bosses, gear sets, prestige,
 character creator, settings, saving.
 

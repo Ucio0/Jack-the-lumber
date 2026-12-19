@@ -14,9 +14,9 @@ public class Game : MonoBehaviour
     public static int Off() { return realm == "mine" ? NR : 0; }
     public static bool Open(int i) { return i >= Off() && i < Off() + NR && i - Off() <= Mathf.Min(S.level, NR - 1); }
 
-    public class Me { public float x, z = 7, y, vx, vz, vy, yaw, pitch, bob, swing, shake, kick, stop, equip = 1, fovK, pose, stun, insp; }
+    public class Me { public float x, z = 7, y, vx, vz, vy, yaw, pitch, bob, swing, shake, kick, stop, equip = 1, fovK, pose, stun, insp, swayX, swayY, ly, lp; }
     public static Me me = new Me();
-    World wld; Camera cam;
+    World wld; Camera cam; Village vil; FX fx; Hands hands; RenderTexture rt; Village.Station nearSt;
     int tool; float travelCD, denyT, stepAt, cartT; Node aimT; bool sellReady; public static bool menu;
     readonly List<(Transform m, float vy, string item, float mult)> logs = new List<(Transform, float, string, float)>();
     static readonly Dictionary<string, string> REALM_NAMES = new Dictionary<string, string> { { "base", "Your base" }, { "wood", "The Forest" }, { "mine", "The Mine" } };
@@ -33,11 +33,17 @@ public class Game : MonoBehaviour
     void Start()
     {
         I = this;
-        wld = new World();
+        wld = new World(); vil = new Village(wld); fx = new FX(wld);
         var cg = new GameObject("Main Camera"); cg.tag = "MainCamera";
         cam = cg.AddComponent<Camera>(); cam.fieldOfView = 72; cam.nearClipPlane = .1f; cam.farClipPlane = 400; cam.allowHDR = true; cam.allowMSAA = true;
-        cam.clearFlags = CameraClearFlags.SolidColor; cam.backgroundColor = C(0xac9c88);
-        cg.AddComponent<PostFX>(); cg.AddComponent<AudioListener>();
+        cam.clearFlags = CameraClearFlags.SolidColor; cam.backgroundColor = C(0xac9c88); cam.cullingMask = ~(1 << Hands.LAYER);
+        cg.AddComponent<AudioListener>();
+        wld.sun.cullingMask = ~(1 << Hands.LAYER);
+        hands = new Hands(wld, cam);
+        // world and hands render into one HDR target; a last camera runs the post chain to the screen
+        var pg = new GameObject("Present"); var pc = pg.AddComponent<Camera>(); pc.cullingMask = 0; pc.clearFlags = CameraClearFlags.Nothing; pc.depth = hands.cam.depth + 1; pc.allowHDR = false; pc.allowMSAA = false;
+        pg.AddComponent<PostFX>();
+        vil.Rebuild();
         new GameObject("HUD").AddComponent<HUD>();
         wld.seaIdx = SeasonNow(); wld.ApplySeason(true);
         Travel(S.rl, true);
@@ -66,7 +72,7 @@ public class Game : MonoBehaviour
         }
         else { me.x = 0; me.z = 5.5f; me.yaw = 0; tool = r == "mine" ? 1 : 0; me.equip = 0; me.swing = 0; }
         travelCD = 1.4f;
-        if (!quiet) { HUD.Flash(.8f); HUD.Toast(REALM_NAMES[r], 2.5f); }
+        if (!quiet) { HUD.Flash(.8f); HUD.Toast(REALM_NAMES[r], 2.5f); if (r == "base") vil.FlyIn(new Vector2(me.x, me.z)); }
         wld.PaintGates();
     }
     void FaceTo(float tx, float tz) { me.yaw = Mathf.Atan2(-(tx - me.x), -(tz - me.z)); }
@@ -87,13 +93,16 @@ public class Game : MonoBehaviour
         int n = S.Bag();
         return Mathf.RoundToInt((n + S.extra) * (1 + S.up["smelt"] * .25f) * (1 + S.pk["mmarket"] * .15f) * (S.cls == "miner" ? 1.1f : 1) * Boost());
     }
-    void Earn(int c) { S.coins += c; }
+    void Earn(int c) { S.coins += c; S.run += c; S.life += c; }
     bool SellAll()
     {
         if (!sellReady || S.Bag() == 0) return false;
         int c = Pay(), n = S.Bag();
-        foreach (var k in new List<string>(S.inv.Keys)) S.inv[k] = 0; S.extra = 0; Earn(c);
-        HUD.Toast("Sold " + n + (n == 1 ? " item" : " items") + " for " + c + " gold", 2.5f);
+        foreach (var kv in S.inv) S.mat[kv.Key] = (S.mat.TryGetValue(kv.Key, out var had) ? had : 0) + kv.Value;
+        S.extra = 0; Earn(c);
+        HUD.Toast("Sold " + n + (n == 1 ? " item" : " items"), 2.5f); HUD.Flash(.6f); HUD.Floater("+" + c + " coins", Painter.Hex("#ffd23f"), .55f);
+        vil.Deliver(new Dictionary<string, int>(S.inv), new Vector2(me.x, me.z));
+        foreach (var k in new List<string>(S.inv.Keys)) S.inv[k] = 0;
         return true;
     }
 
@@ -131,12 +140,24 @@ public class Game : MonoBehaviour
     {
         float power = lucky ? 1.7f : 1; me.fovK = Mathf.Max(me.fovK, power);
         float dx = t.x - me.x, dz = t.z - me.z, l = hypot(dx, dz); if (l == 0) l = 1;
+        float ratio = Mathf.Max(0, t.hp / t.max);
+        float off = t.rock ? .8f : .3f, hx = t.x - (t.x - me.x) / l * off, hz = t.z - (t.z - me.z) / l * off, hy = t.rock ? .9f : 1.25f;
+        fx.Flare(hx, hy, hz, lucky ? 0xffd23f : t.rock ? 0xffe2b0 : 0xffe8c0, lucky ? 1.8f : t.rock ? 1.2f : .9f, .2f); fx.Wave(hx, hz, t.rock ? 0xfff0d0 : 0xe8c890, lucky ? 1.8f : 1.1f);
         t.barT = 3; me.kick = power; me.stop = lucky ? .11f : .06f;
-        if (t.rock) t.sqV += 2.6f * power;
+        if (t.rock)
+        {
+            t.sqV += 2.6f * power; fx.Shards(hx, hy, hz, t.mat, lucky ? 8 : 5, 2.6f, .04f, .1f); fx.Burst(hx, hy, hz, fx.sparkMat, lucky ? 16 : 9, 4); fx.Dust(hx, hy, hz, 3, 0x9a9288, .55f, .15f);
+            if (t.crack == null) { t.crack = Sc.Mesh(wld.boulder, fx.crackMats[0], t.body, false); t.crack.At(0, .5f, 0); t.crack.Sc3(1.108f, .856f, 1.008f); }
+            t.crack.Vis(true); t.crack.GetComponent<MeshRenderer>().sharedMaterial = fx.crackMats[ratio > .66f ? 0 : ratio > .33f ? 1 : 2];
+        }
         else
         {
             t.bendV += (t.k == 1 ? .55f : t.k == 2 ? 1.5f : 1) * power;
             t.axis = Quaternion.AngleAxis(-t.rotY * Mathf.Rad2Deg, Vector3.up) * V(dz / l, 0, -dx / l);
+            fx.Burst(hx, hy, hz, fx.chipMat, lucky ? 22 : 13, 2.8f); fx.Dust(hx, hy, hz, 2, 0xb89a70, .35f, .08f); fx.Leaves(t.x, t.k == 2 ? 5.2f : 4.4f, t.z, lucky ? 22 : 12, 1.8f, t.k);
+            if (t.notch == null) t.notch = Sc.Mesh(fx.notchGeoList[0], fx.notchMat, t.top, false);
+            t.notch.GetComponent<MeshFilter>().sharedMesh = fx.notchGeoList[t.k].Mesh(); t.notch.Vis(true);
+            t.notch.At(0, 1.15f / t.s, 0); t.notch.Sc3(1, .22f + (1 - ratio) * .5f, 1); t.notch.RotY(Mathf.Atan2(-dx, -dz) - t.rotY);
         }
     }
     void Fell(Node t)
@@ -147,12 +168,22 @@ public class Game : MonoBehaviour
     }
     void Land(Node t)
     {
+        var dr = t.dir; float n = Near(t);
+        if (n > .45f) me.fovK = Mathf.Max(me.fovK, 2);
+        fx.Flare(t.x + dr.x * 4, .5f, t.z + dr.y * 4, 0xffe6b0, 3.4f, .4f); fx.Wave(t.x + dr.x * 2, t.z + dr.y * 2, 0xd8c090, 3);
+        for (int i = 1; i < 7; i++) fx.Dust(t.x + dr.x * i * .9f, .25f, t.z + dr.y * i * .9f, 3, 0xa89068, 1.3f, .5f);
+        fx.Leaves(t.x + dr.x * 5, 1.2f, t.z + dr.y * 5, 70, 1.8f, t.k); fx.Burst(t.x + dr.x * 2.5f, .5f, t.z + dr.y * 2.5f, wld.barkMats[t.k], 40, 4.2f); fx.Wave(t.x + dr.x * 4, t.z + dr.y * 4, 0xd8c090, 4.5f);
         me.shake = Mathf.Max(me.shake, .5f - Dist(t) * .025f);
         if (Random.value < .04f) Gem(t.x + t.dir.x * 2, t.z + t.dir.y * 2);
         for (int i = DropCount(t); i > 0; i--) { float d = rnd(1, 6); Spill(KINDS[t.k].item, t.x + t.dir.x * d + rnd(-.6f, .6f), rnd(.6f, 1.6f), t.z + t.dir.y * d + rnd(-.6f, .6f), DIST[t.d].val); }
     }
+    float Near(Node t) { return clamp(1 - Dist(t) / 30, 0, 1); }
     void Shatter(Node t)
     {
+        me.fovK = Mathf.Max(me.fovK, 2.4f); HUD.Flash(.22f);
+        fx.Flare(t.x, .9f, t.z, t.k == 2 ? 0xffc080 : t.k == 3 ? 0x90e8ff : 0xfff0c8, 4.2f, .38f); fx.Shards(t.x, .7f, t.z, t.mat, 9, 3.2f, .2f, .38f); fx.Burst(t.x, 1, t.z, fx.sparkMat, 14, 6);
+        fx.Shards(t.x, .65f, t.z, t.mat, 22, 4.2f, .09f, .3f); if (t.k > 0) fx.Shards(t.x, .8f, t.z, wld.veinMats[t.k], 10, 4.5f, .06f, .12f); fx.Burst(t.x, .8f, t.z, fx.sparkMat, 18, 5);
+        fx.Dust(t.x, .4f, t.z, 12, 0x9a9288, 1.5f, .6f); fx.Wave(t.x, t.z, t.k == 2 ? 0xffa050 : t.k == 1 ? 0x8090ff : 0xe0d8c8, 3.2f);
         if (Random.value < .06f) Gem(t.x, t.z);
         t.state = "stump"; t.age = 0; t.body.Vis(false); t.rubble.Vis(true); S.mined++; Advance(t);
         me.shake = Mathf.Max(me.shake, .3f - Dist(t) * .03f);
@@ -168,7 +199,7 @@ public class Game : MonoBehaviour
         logs.Add((m, rnd(1, 3), item, mult));
         while (logs.Count > 180) { Destroy(logs[0].m.gameObject); logs.RemoveAt(0); }
     }
-    void Revive(Node t) { t.sq = t.sqV = 0; t.ghost = 1; t.barT = 0; t.state = "up"; t.hp = t.max; t.age = 0; t.body.Vis(true); t.rubble.Vis(false); }
+    void Revive(Node t) { if (t.crack != null) t.crack.Vis(false); t.sq = t.sqV = 0; t.ghost = 1; t.barT = 0; t.state = "up"; t.hp = t.max; t.age = 0; t.body.Vis(true); t.rubble.Vis(false); }
 
     // ---------- input
     bool Key(KeyCode k) { return Input.GetKey(k); }
@@ -190,6 +221,7 @@ public class Game : MonoBehaviour
     void Interact()
     {
         if (SellAll()) return;
+        if (nearSt != null) { HUD.Toast(nearSt.n + ": its menu is ported in the next batch", 3); return; }
         if (realm == "base" && hypot(me.x, me.z) < 6) { HUD.shop = true; Cursor.lockState = CursorLockMode.None; }
     }
 
@@ -210,6 +242,7 @@ public class Game : MonoBehaviour
         if (realm == "wood") foreach (var t in wld.trees) if (t.state == "up") push(t.x, t.z, .85f * t.s);
         if (realm == "mine") foreach (var t in wld.rocks) if (t.state == "up") push(t.x, t.z, 1.35f);
         if (realm != "base") { foreach (var x in new[] { -1.8f, 0, 1.8f }) push(x, -3.8f, 1.3f); push(-1.6f, 10, .55f); push(1.6f, 10, .55f); }
+        else vil.Collide(push);
         if (!Allowed(me.x, me.z))
         {
             float nx = me.x, nz = me.z; if (Allowed(nx, oz)) me.z = oz; else if (Allowed(ox, nz)) me.x = ox; else { me.x = ox; me.z = oz; }
@@ -218,12 +251,12 @@ public class Game : MonoBehaviour
         float v = hypot(me.vx, me.vz); me.bob += v * dt * 1.9f; if (v > 1.5f && me.bob > stepAt) stepAt = me.bob + Mathf.PI;
 
         // aim, chop and mine
-        float fx = -Mathf.Sin(me.yaw), fz = -Mathf.Cos(me.yaw); aimT = null; float best = 1e9f;
+        float fwx = -Mathf.Sin(me.yaw), fwz = -Mathf.Cos(me.yaw); aimT = null; float best = 1e9f;
         System.Action<Node, float, float> aim = (t, range, size) =>
         {
             if (!t.g.gameObject.activeSelf || !Open(t.d)) return;
             float dx = t.x - me.x, dz = t.z - me.z, d = hypot(dx, dz);
-            if (d < range && d < best && me.pitch < (t.rock ? .3f : 1) && me.pitch > -1.2f && Mathf.Acos(clamp((dx * fx + dz * fz) / d, -1, 1)) < Mathf.Atan(size / d) + .14f) { aimT = t; best = d; }
+            if (d < range && d < best && me.pitch < (t.rock ? .3f : 1) && me.pitch > -1.2f && Mathf.Acos(clamp((dx * fwx + dz * fwz) / d, -1, 1)) < Mathf.Atan(size / d) + .14f) { aimT = t; best = d; }
         };
         foreach (var t in wld.trees)
         {
@@ -303,7 +336,8 @@ public class Game : MonoBehaviour
             g.m.localPosition = p; logs[i] = g;
         }
         sellReady = realm != "base" && S.Bag() > 0 && hypot(me.x, me.z) < 6 && !menu;
-        HUD.prompt = sellReady ? "Sell all your resources for " + Pay() + " gold, press E" : realm == "base" && hypot(me.x, me.z) < 6 && !menu ? "Press E: Shop (temporary until the village is ported)" : null;
+        nearSt = null; if (realm == "base" && !menu) foreach (var q in vil.STATIONS) if (hypot(me.x - q.x, me.z - q.z) < q.r) { nearSt = q; break; }
+        HUD.prompt = sellReady ? "Sell all your resources for " + Pay() + " gold, press E" : nearSt != null ? "Press E: " + nearSt.n : realm == "base" && hypot(me.x, me.z) < 6 && !menu ? "Press E: Shop (temporary)" : null;
         cartT -= dt;
         if (S.up["cart"] > 0 && S.Bag() >= S.Cap() && cartT <= 0 && hypot(me.x, me.z) >= 6)
         {
@@ -314,7 +348,7 @@ public class Game : MonoBehaviour
         foreach (var q in wld.portals) if (q.g.gameObject.activeSelf) q.disc.localRotation *= Quaternion.AngleAxis(dt * .8f * Mathf.Rad2Deg, Vector3.forward);
         if (travelCD > 0) travelCD -= dt;
         else foreach (var q in wld.portals) if (q.g.gameObject.activeSelf && hypot(me.x - q.x, me.z - q.z) < 1.5f) { Travel(q.to); break; }
-        wld.FogTick();
+        wld.FogTick(); vil.Tick(dt); fx.Tick(dt);
         int n2 = SeasonNow(); if (n2 != wld.seaIdx) { wld.seaIdx = n2; wld.ApplySeason(false); }
         wld.SeasonTick(dt, V(me.x, 0, me.z));
     }
@@ -336,5 +370,13 @@ public class Game : MonoBehaviour
         var sunPos = World.sunDir * 55 + cp; var target = V(me.x, 0, me.z);
         World.I.sun.transform.rotation = Quaternion.LookRotation(R.W(target - sunPos));
         World.I.grass.Draw();
+        hands.Pose(dt, tool, amt);
+        if (rt == null || rt.width != Screen.width || rt.height != Screen.height)
+        {
+            if (rt != null) { cam.targetTexture = null; hands.cam.targetTexture = null; rt.Release(); }
+            rt = new RenderTexture(Screen.width, Screen.height, 24, RenderTextureFormat.ARGBHalf) { antiAliasing = Mathf.Max(1, QualitySettings.antiAliasing) };
+            cam.targetTexture = rt; hands.cam.targetTexture = rt; PostFX.source = rt;
+        }
+        hands.cam.aspect = cam.aspect = Screen.width / (float)Screen.height;
     }
 }

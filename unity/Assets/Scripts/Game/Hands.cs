@@ -1,0 +1,92 @@
+using System.Collections.Generic;
+using UnityEngine;
+using static R;
+
+// The gloved hand and tool drawn on top of the world by a second camera (the web game's
+// `hands` scene and `hcam`). Everything here is in that scene's own three.js space.
+public class Hands
+{
+    public const int LAYER = 31;
+    public Transform root, axe, handle, axeHead, pickHead; public Transform[] props = new Transform[3];
+    public Material head, glove; public Camera cam;
+    public static Hands I;
+
+    public Hands(World W, Camera main)
+    {
+        I = this;
+        var go = new GameObject("Hands (three.js space)"); root = go.transform; root.position = new Vector3(0, -500, 0); root.localScale = new Vector3(1, 1, -1);
+        var cg = new GameObject("Hands camera"); cg.transform.position = root.position; cg.transform.rotation = Quaternion.identity; // three camera looks -z: +z once mirrored
+        cam = cg.AddComponent<Camera>(); cam.fieldOfView = 55; cam.nearClipPlane = .02f; cam.farClipPlane = 10; cam.cullingMask = 1 << LAYER;
+        cam.clearFlags = CameraClearFlags.Depth; cam.depth = main.depth + 1; cam.allowHDR = true; cam.allowMSAA = true;
+        var hl = new GameObject("Hands light").AddComponent<Light>(); hl.type = LightType.Directional; hl.color = C(0xffcc90); hl.intensity = 1.7f; hl.cullingMask = 1 << LAYER; hl.shadows = LightShadows.None;
+        hl.transform.rotation = Quaternion.LookRotation(R.W(-V(.4f, 1, .6f)));
+
+        axe = Sc.Group(0, 0, 0, root);
+        var wood = M.Std(0xd9a868, Tex.bark, rough: .6f); head = M.Std(0xaab2b8, metal: .8f, rough: .3f, emissive: 0x111111);
+        handle = Sc.Mesh(Geo.Cylinder(.022f, .028f, .72f, 14), wood, axe, false); handle.At(0, .14f, 0);
+        for (int i = 0; i < 3; i++) props[i] = Sc.Group(0, .14f, 0, axe);
+        {
+            Material red = M.Std(0xb8231c, rough: .35f, metal: .4f), steel2 = M.Std(0xd5dade, rough: .25f, metal: .9f), brass = M.Std(0xc79a3e, rough: .28f, metal: .9f), dark = M.Std(0x1b2a33, rough: .1f, metal: .6f);
+            System.Func<Transform, Geo, Material, float, float, float, Transform> add = (g, geo, m, x, y, z) => { var o = Sc.Mesh(geo, m, g, false); o.At(x, y, z); return o; };
+            add(props[0], Geo.Torus(.085f, .032f, 14, 28, Mathf.PI), red, 0, 0, 0).Rot(0, 0, Mathf.PI);
+            foreach (var s in new[] { -1, 1 }) add(props[0], Geo.Cylinder(.032f, .032f, .08f, 16), steel2, s * .085f, .04f, 0);
+            add(props[1], Geo.Cylinder(.065f, .065f, .2f, 24), red, 0, 0, 0); add(props[1], Geo.Cylinder(.068f, .068f, .035f, 24), steel2, 0, .11f, 0); add(props[1], Geo.Cylinder(.04f, .045f, .05f, 20), dark, 0, .15f, 0);
+            add(props[2], Geo.Cylinder(.045f, .04f, .17f, 24), brass, 0, -.02f, 0); add(props[2], Geo.Cylinder(.058f, .055f, .14f, 24), brass, 0, .13f, 0); add(props[2], Geo.Cylinder(.05f, .05f, .01f, 24), dark, 0, .205f, 0);
+        }
+        axeHead = Sc.Group(0, 0, 0, axe); pickHead = Sc.Group(0, 0, 0, axe);
+        {
+            var sh = new Shape2().MoveTo(-.06f, -.045f).LineTo(.03f, -.04f).QuadTo(.1f, -.06f, .14f, -.11f).QuadTo(.19f, 0, .14f, .11f).QuadTo(.1f, .05f, .03f, .04f).LineTo(-.06f, .045f);
+            var m = Sc.Mesh(Geo.Extrude(sh, .035f, .008f, .008f, 2).Translate(0, 0, -.018f), head, axeHead, false); m.At(0, .45f, 0); m.Rot(0, Mathf.PI / 2, 0);
+            var pk = new Shape2().MoveTo(-.24f, -.085f).QuadTo(-.12f, .05f, 0, .055f).QuadTo(.12f, .05f, .24f, -.085f).QuadTo(.11f, 0, 0, -.005f).QuadTo(-.11f, 0, -.24f, -.085f);
+            var q = Sc.Mesh(Geo.Extrude(pk, .035f, .008f, .008f, 2).Translate(0, 0, -.018f), head, pickHead, false); q.At(0, .46f, 0); q.Rot(0, Mathf.PI / 2, 0);
+            pickHead.Vis(false);
+        }
+        // one gloved hand with jointed fingers wrapped round the handle
+        {
+            var gp = new Painter(128, 128); gp.FillRect(0, 0, 128, 128, "#808080"); gp.Speck(1400, new[] { "#00000040", "#ffffff20" }, 2, 3); gp.Mottle(new[] { 16, 64 }, .35f);
+            var gt = Tex.Make(gp, new Vector2(2, 2));
+            glove = M.Std(map: Tex.Cloth("#7a4f2a"), normal: Tex.Normals(gp, gt, 1.5f), rough: .55f); var stitch = M.Std(map: Tex.Cloth("#3d2614"), rough: .6f);
+            var hand = Sc.Group(0, .03f, 0, axe);
+            System.Func<Geo, Material, Transform> part = (geo, m) => Sc.Mesh(geo, m, hand, false);
+            System.Action<Vector3[], float> finger = (pts, r) =>
+            {
+                var c = new CatmullRom(pts); part(Geo.Tube(c, 24, r, 12), glove);
+                foreach (var u in new[] { 0f, .34f, .67f, 1f }) { var j = part(Geo.Sphere(r * (u == 1 ? 1 : 1.07f), 12, 10), u > 0 && u < 1 ? stitch : glove); j.localPosition = c.PointAt(u); }
+            };
+            System.Func<float, float, float, Vector3> at = (deg, y, rad) => V(Mathf.Cos(deg * Mathf.PI / 180) * rad, y, Mathf.Sin(deg * Mathf.PI / 180) * rad);
+            for (int i = 0; i < 4; i++) { float y = .052f - i * .031f, r = .0155f - (i == 3 ? .002f : 0); finger(new[] { at(35, y - .006f, .046f), at(-15, y, .047f), at(-75, y + .002f, .043f), at(-135, y, .04f), at(-185, y - .004f, .037f) }, r); }
+            finger(new[] { at(70, -.045f, .05f), at(105, -.005f, .047f), at(150, .035f, .043f), at(200, .055f, .04f) }, .019f);
+            var palm = part(Geo.Sphere(.052f, 24, 18), glove); palm.At(.033f, 0, .03f); palm.Sc3(.75f, 1.3f, .95f);
+            var dir = V(.38f, -.72f, .58f).normalized; var bas = V(.038f, -.012f, .038f);
+            System.Action<float, float, float, float, Material> seg = (r1, r2, from, len, m) =>
+            {
+                var o = part(Geo.Cylinder(r1, r2, len, 24), m); o.localPosition = bas + dir * (from + len / 2); o.localRotation = Quaternion.FromToRotation(V(0, -1, 0), dir);
+            };
+            seg(.043f, .047f, 0, .085f, glove); seg(.053f, .055f, .075f, .05f, stitch); seg(.049f, .058f, .12f, .08f, W.skin); seg(.07f, .072f, .19f, .045f, W.plaidRed); seg(.066f, .098f, .23f, .5f, W.plaidRed);
+        }
+        SetLayer(root);
+    }
+    static void SetLayer(Transform t) { t.gameObject.layer = LAYER; foreach (Transform c in t) SetLayer(c); }
+
+    // the swing pose, sway and bob from frame() in index.html
+    public void Pose(float dt, int tool, float amt)
+    {
+        var me = Game.me; float clock = Game.clock;
+        float p = me.swing % 1; System.Func<float, float> io = u => u * u * (3 - 2 * u); float want = 0;
+        if (me.swing != 0) want = p < .5f ? -io(p / .5f) : p < .68f ? -1 + 2 * Mathf.Pow((p - .5f) / .18f, 3) : p < .76f ? 1 - Mathf.Sin((p - .68f) / .08f * Mathf.PI) * .12f : 1 - io((p - .76f) / .24f);
+        me.pose += (want - me.pose) * ease(me.swing != 0 ? 45 : 12, dt); float a = me.pose;
+        me.swayX += (clamp((me.yaw - me.ly) * 1.6f, -.09f, .09f) - me.swayX) * ease(10, dt); me.swayY += (clamp((me.pitch - me.lp) * 1.6f, -.07f, .07f) - me.swayY) * ease(10, dt); me.ly = me.yaw; me.lp = me.pitch;
+        me.equip = Mathf.Min(1, me.equip + dt * 3.6f);
+        float raise = Mathf.Pow(1 - me.equip, 3), narrow = Mathf.Min(1, cam.aspect), up = Mathf.Max(0, -a), down = Mathf.Max(0, a);
+        axe.At(.3f * narrow + Mathf.Sin(me.bob) * .018f * amt - down * .17f + up * .05f + me.swayX, -.235f - Mathf.Abs(Mathf.Cos(me.bob)) * .022f * amt + up * .085f - down * .04f + Mathf.Sin(clock * 1.7f) * .006f - raise * .5f - me.swayY, -.66f + up * .06f - down * .07f);
+        axe.Rot(-.35f + up * .62f - down * .78f + raise * .9f, -.25f + me.swayX * 1.4f - down * .12f, .28f - up * .3f + down * .52f);
+        if (me.insp > 0 && tool < 2)
+        {
+            float q = 1 - me.insp / 2.4f, e2 = Mathf.Sin(Mathf.Min(1, q) * Mathf.PI), e3 = e2 * e2 * (3 - 2 * e2);
+            axe.At((.3f - .12f * e3) * narrow, -.235f + .1f * e3, -.66f + .1f * e3);
+            axe.Rot(-.35f - .25f * e3, -.25f + e3 * (.5f + Mathf.Sin(q * TAU * 1.5f) * .35f), .28f - .2f * e3 + e3 * Mathf.Sin(q * TAU) * .15f);
+        }
+        axeHead.Vis(tool == 0); pickHead.Vis(tool == 1); handle.Vis(tool < 2);
+        for (int i = 0; i < 3; i++) props[i].Vis(tool == i + 2);
+    }
+}

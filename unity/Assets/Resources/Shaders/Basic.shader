@@ -1,8 +1,8 @@
 // three.js MeshBasicMaterial: unlit colour times map, blend set from script.
 Shader "TT/Basic" {
-Properties { _Color("Color",Color)=(1,1,1,1) _MainTex("Map",2D)="white"{} _Cull("Cull",Float)=2 _Src("Src",Float)=1 _Dst("Dst",Float)=0 _ZWrite("ZWrite",Float)=1 _Fog("Fog",Float)=1 }
+Properties { _Color("Color",Color)=(1,1,1,1) _MainTex("Map",2D)="white"{} _Cull("Cull",Float)=2 _Src("Src",Float)=1 _Dst("Dst",Float)=0 _ZWrite("ZWrite",Float)=1 _Fog("Fog",Float)=1 _OffF("Offset factor",Float)=0 _OffU("Offset units",Float)=0 }
 SubShader {
- Tags{"RenderType"="Transparent"} Cull [_Cull] Blend [_Src] [_Dst] ZWrite [_ZWrite]
+ Tags{"RenderType"="Transparent"} Cull [_Cull] Blend [_Src] [_Dst] ZWrite [_ZWrite] Offset [_OffF],[_OffU]
  Pass{
   CGPROGRAM
   #pragma vertex vert

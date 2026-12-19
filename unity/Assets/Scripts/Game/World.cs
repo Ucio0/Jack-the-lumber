@@ -10,7 +10,7 @@ public class Node
     public float x, z, s = 1, age, hp, max, bend, bendV, sq, sqV, barT, ghost = 1, rotY;
     public int d, k; public bool live, rock;
     public string state = "up";
-    public Transform g, top, trunk, leaves, stump, body, rubble, notch;
+    public Transform g, top, trunk, leaves, stump, body, rubble, notch, crack;
     public MeshFilter trunkF, leavesF; public MeshRenderer trunkR, leavesR, stumpR;
     public Vector3 axis = Vector3.right; public Vector2 dir;
     public Material mat;
@@ -27,6 +27,7 @@ public class World
     public Geo[] trunkGeo; public Geo[][] foliageGeo; public Geo stumpGeo, boulder, veinGeo, chunk, logGeo;
     public List<Node> trees = new List<Node>(), rocks = new List<Node>();
     public List<Transform> decor = new List<Transform>(), dWood = new List<Transform>(), dMine = new List<Transform>(), baseObjs = new List<Transform>(), gravels = new List<Transform>();
+    public Material thatch; public Geo shardGeo;
     public Material plank, beam, slate, stoneWall, plaster, glow, iron, gold, black, skin, denim, leather, hair, plaidRed, plaidGreen, apron, linen, logMatBark;
     public Material[] logMat;
     public Transform floor; public Material floorMat;
@@ -261,7 +262,7 @@ public class World
     }
     void Rocks()
     {
-        boulder = Lumpy(.8f);
+        boulder = Lumpy(.8f); shardGeo = Lumpy(1);
         var nugget = Geo.Icosahedron(.19f);
         rockMats = new Material[4];
         for (int i = 0; i < 4; i++) rockMats[i] = M.Std(ROCKS[i].col, Tex.stone, Tex.stoneN, rough: .85f);
@@ -323,6 +324,7 @@ public class World
         skin = M.Std(0xbd8462, rough: .65f); denim = M.Std(map: Tex.Cloth("#3c4a63")); leather = M.Std(map: Tex.Cloth("#6b4526"), rough: .6f); hair = M.Std(map: Tex.Cloth("#4a2e1a"));
         plaidRed = M.Std(map: Tex.Weave("#8a2b22", "#1a0c0a77")); plaidGreen = M.Std(map: Tex.Weave("#3f5a38", "#0f170c77")); apron = M.Std(map: Tex.Cloth("#8a6a44")); linen = M.Std(map: Tex.Cloth("#c9bfa8"));
         logMat = new[] { M.Std(0x8a6a52, Tex.bark), stumpTop, stumpTop };
+        thatch = M.Std(map: Tex.Make(Tex.Grain("#8a4a30", "#3c1a1299", "#b8704e99")));
     }
 
     // ---------- people (static for now: the village batch animates them)
