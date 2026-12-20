@@ -189,7 +189,7 @@ public static class Menu
         {
             bool done = S.ach.ContainsKey(i.ToString()); float a = done ? 1 : .5f; var a2 = ACH[i];
             Box(r, done ? Hex("#8ee86a12") : Hex("#ffffff07"), 12); Border(r, done ? Hex("#8ee86a66") : A(Hex("#ffffff14"), a), 1, 12);
-            var ib = new Rect(r.x + 11, r.y + r.height / 2 - 17, 34, 34); Box(ib, A(Hex("#ffffff10"), a), 10); Icon(new Rect(ib.x + 7, ib.y + 7, 20, 20), Rules.AchIcon(a2.n), a, !done);
+            var ib = new Rect(r.x + 11, r.y + r.height / 2 - 17, 34, 34); Box(ib, A(Hex("#ffffff10"), a), 10); Icon(new Rect(ib.x + 7, ib.y + 7, 20, 20), Data.AchIcon(a2.n), a, !done);
             Text(new Rect(r.x + 55, r.y + 9, r.width - 64, 18), a2.n, 13, A(cream, a), true);
             Text(new Rect(r.x + 55, r.y + 27, r.width - 64, 18), a2.d + " · +" + N(a2.c) + " coins", 12, A(mute, a), false, TextAnchor.UpperLeft, true);
         });
