@@ -117,12 +117,14 @@ public static class Overlay
         y += Seg(ix, y + 8, inner, kb) + 16;
         if (Button(new Rect(ix, y + 10, inner, 40), "Reset keys", Hex("#221d17"), Hex("#3d3528"), cream)) { Settings.ResetKeys(); kbWait = null; }
         y += 50;
+        if (Button(new Rect(ix, y + 10, inner, 40), "Test: give me 10000 gold", Hex("#221d17"), Hex("#3d3528"), Hex("#ffd66b"))) { Game.Earn(10000); Game.I.Sfx("sell"); HUD.Coins(10000); Game.S.Save(); }
+        y += 50;
         if (Button(new Rect(ix, y + 10, inner, 40), "Edit character" + (Game.S.LooksWait() > 0 ? " (wait " + State.Mmss(Game.S.LooksWait()) + ")" : ""), Hex("#221d17"), Hex("#3d3528"), cream)) OpenCreator(false);
         y += 50;
         if (Button(new Rect(ix, y + 10, inner, 40), "Change class" + (Game.S.ClsWait() > 0 ? " (wait " + State.Mmss(Game.S.ClsWait()) + ")" : ""), Hex("#221d17"), Hex("#3d3528"), cream)) OpenClass(true);
         y += 50;
         {
-            float dy = y + 14; string ds = "Erases everything: both realms, workers, relics, cosmetics, golden acorns and rebirths. This cannot be undone.";
+            float dy = y + 14; string ds = "Erases everything: both realms, workers, relics, cosmetics, prestige points and rebirths. This cannot be undone.";
             float dh = TextH(ds, 13, inner - 20); var dr = new Rect(ix, dy, inner, 10 + 20 + 6 + dh + 6 + 40 + 10);
             Border(dr, Hex("#ff6a5055"), 1, 10);
             Text(new Rect(ix + 10, dy + 10, inner - 20, 20), "Hard reset", 15, accent, true);

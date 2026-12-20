@@ -205,7 +205,7 @@ public static class Menu
             Card Mk(int i)
             {
                 var it = items[i]; bool eq = Rules.CosEq(c) == it.id, own = it.cost == 0 || S.cosOwn.ContainsKey(c + ":" + it.id);
-                return new Card { swatch = Painter.Hex(it.col), nm = it.n, ds = eq ? "Equipped" : own ? "Owned" : "Costs " + N(it.cost) + " coins", cost = eq ? "Equipped" : own ? "Equip" : N(it.cost) + " coins", maxed = eq, disabled = eq || (!own && S.coins < it.cost) };
+                return new Card { swatch = Painter.Hex(it.col), nm = it.n, ds = (c == "tool" ? "" : Rules.CosDesc(c, it.id) + " · ") + (eq ? "Equipped" : own ? "Owned" : "Costs " + N(it.cost) + " coins"), cost = eq ? "Equipped" : own ? "Equip" : N(it.cost) + " coins", maxed = eq, disabled = eq || (!own && S.coins < it.cost) };
             }
             Grid(items.Length, 270, (i, w) => CardH(Mk(i), w), (i, r) =>
             {
@@ -319,10 +319,10 @@ public static class Menu
     }
 
     // ---------- gear and forge
-    static readonly Dictionary<string, string> RN = new Dictionary<string, string> { { "wood", "Wood" }, { "stone", "Stone" }, { "coal", "Coal" }, { "iron", "Iron" }, { "gem", "Gems" }, { "gold", "Coins" }, { "acorns", "Golden acorns" } };
+    static readonly Dictionary<string, string> RN = new Dictionary<string, string> { { "wood", "Wood" }, { "stone", "Stone" }, { "coal", "Coal" }, { "iron", "Iron" }, { "gem", "Gems" }, { "gold", "Coins" }, { "acorns", "Prestige points" } };
     static void Gear()
     {
-        Note(Base ? "Forge better tools with materials from both realms, coins and golden acorns." : "Visit your Base to forge. Gear drops while you chop and mine.");
+        Note(Base ? "Forge better tools with materials from both realms, coins and prestige points." : "Visit your Base to forge. Gear drops while you chop and mine.");
         Sec("Gear sets");
         var sets = new List<string>(GEAR.Keys);
         Grid(sets.Count, 250, (i, w) => 12 + 22 + 4 + TextH("Wear all 3 for +10% damage to trees and tree bosses · ACTIVE", 12, w - 24) + 6 + 3 * (46 + 6) + 6, (i, r) =>
@@ -423,12 +423,12 @@ public static class Menu
     // ---------- prestige
     static void Prestige()
     {
-        if (!Base) Note("Acorns can only be spent at your Base. Open the Realms bar and go home.");
+        if (!Base) Note("Prestige points can be spent anywhere.");
         sy += 16;
         {
             int pend = Rules.Pending(); bool ok = Rules.Cl() >= 3 && pend >= 1; bool armed = Time.unscaledTime - rbArm < 5;
-            string bt = armed ? "Tap again to confirm" : Rules.Cl() < 3 ? "Clear 3 districts first" : ok ? "Rebirth · +" + pend + " acorns" : "Earn more coins this run";
-            string d = "Start over with a tougher valley that pays more, and bank golden acorns to spend on the tree below. You keep only your acorns and achievements; everything else starts over. Rebirths so far: " + S.rebirths + ".";
+            string bt = armed ? "Tap again to confirm" : Rules.Cl() < 3 ? "Clear 3 districts first" : ok ? "Rebirth · +" + pend + " prestige points" : "Earn more coins this run";
+            string d = "Start over with a tougher valley that pays more, and bank prestige points to spend on the tree below. You keep only your prestige points and achievements; everything else starts over. Rebirths so far: " + S.rebirths + ".";
             float bw = TextW(bt, 15, true) + 30, tw = cw - 32 - 30 - 16 - bw - 16, h = Mathf.Max(60, 22 + TextH(d, 13, tw)) + 28; var r = new Rect(x0, sy, cw, h);
             if (Vis(r))
             {
@@ -443,7 +443,7 @@ public static class Menu
             }
             sy += h;
         }
-        Sec("Acorn tree", S.acorns + " to spend");
+        Sec("Prestige tree", S.acorns + " to spend");
         var branches = new List<string>(); foreach (var q in PERKS) if (!branches.Contains(q.b)) branches.Add(q.b);
         int cols = Mathf.Max(1, Mathf.FloorToInt((cw + 14) / (230 + 14))); float colW = (cw - 14 * (cols - 1)) / cols; float rowTop = sy, rowMax = sy;
         for (int bi = 0; bi < branches.Count; bi++)
@@ -459,13 +459,12 @@ public static class Menu
                 if (q.b != branches[bi]) continue;
                 int lv = S.pk[q.k]; bool done = lv >= q.max, lck = q.req != null && S.pk[q.req] == 0; int cost = Rules.Pcost(q);
                 string reqN = lck ? Array.Find(PERKS, x => x.k == q.req).n : null;
-                var card = new Card { icon = q.i, nm = q.n, ds = q.d(Mathf.Max(1, lv)) + (lv > 0 ? "" : " (per level)"), pips = q.max, lv = lv, maxed = done, no = lck && !done, cost = done ? "Maxed" : lck ? "Needs " + reqN : cost + " acorns", disabled = done || lck || S.acorns < cost || !Base, lockDim = lck };
+                var card = new Card { icon = q.i, nm = q.n, ds = q.d(Mathf.Max(1, lv)) + (lv > 0 ? "" : " (per level)"), pips = q.max, lv = lv, maxed = done, no = lck && !done, cost = done ? "Maxed" : lck ? "Needs " + reqN : cost + " prestige points", disabled = done || lck || S.acorns < cost, lockDim = lck };
                 if (!first) { var ln = new Rect(bx + 34 - 1.5f, y, 3, 16); if (!lck) Grad(ln, goldT, accent, 2); else Box(ln, Hex("#ffffff1c"), 2); y += 16; }
                 first = false; float h = CardH(card, colW); var r = new Rect(bx, y, colW, h);
                 if (Vis(r) && DrawCard(card, r))
                 {
-                    if (!Base) { HUD.Toast("Spend acorns at your base. Use the Base button.", 3); Game.I.Sfx("deny"); }
-                    else if (!(lv >= q.max || S.acorns < cost || lck)) { S.acorns -= cost; S.pk[q.k]++; Game.I.Sfx("buy"); S.Save(); }
+                    if (!(lv >= q.max || S.acorns < cost || lck)) { S.acorns -= cost; S.pk[q.k]++; Game.I.Sfx("buy"); S.Save(); }
                 }
                 y += h;
             }
@@ -474,9 +473,55 @@ public static class Menu
         sy = rowMax;
     }
 
+
+    // ---------- gambling table: 50% double the bet, 50% lose it
+    static int gSt; static long gBet; static bool gWon; static float gT, gTick; static string gMsg = "Pick a bet. Win and it doubles, lose and it is gone.";
+    static void Gamble(Event ev)
+    {
+        Box(new Rect(0, 0, W, H), Hex("#0a0705e8"));
+        float age = Time.unscaledTime - gT, rollT = 1.7f;
+        if (gSt == 1)
+        {
+            if (age > gTick) { gTick = age + Mathf.Lerp(.07f, .22f, age / rollT); Snd.Play("slot"); }
+            if (age >= rollT)
+            {
+                gSt = 2; gT = Time.unscaledTime; age = 0;
+                if (gWon) { S.coins += gBet; Snd.Play("jackpot"); Game.I.Sfx("sell"); HUD.Flash(1); HUD.Coins(gBet); gMsg = "YOU WIN +" + N(gBet) + " gold!"; Game.me.shake = 1f; }
+                else { S.coins -= gBet; Snd.Play("lose"); Game.me.shake = .8f; gMsg = "You lost " + N(gBet) + " gold..."; }
+                S.Save();
+            }
+        }
+        float w = Mathf.Min(460, W * .94f), x = (W - w) / 2, h = 330, y = (H - h) / 2, inner = w - 36;
+        if (gSt == 2 && !gWon) x += Mathf.Sin(age * 60) * Mathf.Max(0, 10 * (1 - age * 1.6f)); // lose: the panel shudders
+        Panel(new Rect(x, y, w, h), gSt == 2 ? (gWon ? Hex("#3a2c08") : Hex("#2a0f0c")) : Hex("#1a140d"), gSt == 2 ? (gWon ? goldT : Hex("#ff4a3a")) : Hex("#ffffff20"), 14, gSt == 2 ? 3 : 1);
+        Text(new Rect(x + 18, y + 14, inner, 30), "Gambling table", 22, cream, true, TextAnchor.UpperLeft, false, true);
+        Text(new Rect(x + 18, y + 46, inner, 20), "You have " + N(S.coins) + " gold · 50% win x2, 50% lose the bet", 13, mute2);
+        // the coin
+        float cx = x + w / 2, cy = y + 120;
+        float sc = gSt == 1 ? Mathf.Abs(Mathf.Cos(age * 14)) : gSt == 2 ? 1 + (gWon ? .25f * Mathf.Sin(age * 12) * Mathf.Max(0, 1 - age) : 0) : 1;
+        bool face = gSt == 1 ? Mathf.Cos(age * 14) > 0 : gWon;
+        var cr = new Rect(cx - 42 * sc, cy - 42, 84 * sc, 84); Box(cr, gSt == 0 ? Hex("#8a7440") : face ? Hex("#ffd23f") : Hex("#8a2a22"), 42);
+        Text(new Rect(cx - 42, cy - 42, 84, 84), gSt == 0 ? "?" : face ? "x2" : "X", 30, Hex("#2a1a02"), true, TextAnchor.MiddleCenter);
+        if (gSt == 2 && gWon) for (int k = 0; k < 14; k++) { float a = k * 2.4f, d = 60 + age * 140 + k * 7, al = Mathf.Clamp01(1.3f - age); Box(new Rect(cx + Mathf.Cos(a) * d - 5, cy + Mathf.Sin(a) * d * .8f - 5 + age * 40, 10, 10), new Color(1, .82f, .25f, al), 5); }
+        if (gSt == 2 && !gWon) Box(new Rect(x, y, w, h), new Color(.8f, 0, 0, Mathf.Clamp01(.35f - age * .25f)), 14);
+        if (gSt == 2 && gWon) Box(new Rect(x, y, w, h), new Color(1, .85f, .3f, Mathf.Clamp01(.5f - age * .4f)), 14);
+        Text(new Rect(x + 18, y + 172, inner, 28), gSt == 1 ? "Flipping..." : gMsg, 18, gSt == 2 ? (gWon ? goldT : Hex("#ff8a7a")) : cream, true, TextAnchor.MiddleCenter);
+        float by = y + 212, bw = (inner - 16) / 3;
+        var opts = new[] { ("Bet 10%", S.coins / 10), ("Bet half", S.coins / 2), ("Bet ALL", S.coins) };
+        for (int i = 0; i < 3; i++)
+        {
+            long bet = opts[i].Item2; bool ok = gSt != 1 && bet >= 1;
+            if (Btn(new Rect(x + 18 + i * (bw + 8), by, bw, 44), opts[i].Item1 + (bet >= 1 ? "\n" + N(bet) : ""), Hex("#2a2016"), ok ? cream : mute, 14, ok, 8, Hex("#ffffff30"), true))
+            { gBet = bet; gWon = UnityEngine.Random.value < .5f; gSt = 1; gT = Time.unscaledTime; gTick = 0; Game.I.Sfx("buy"); }
+            else if (gSt != 1 && bet < 1 && Click(new Rect(x + 18 + i * (bw + 8), by, bw, 44))) Game.I.Sfx("deny");
+        }
+        if (Btn(new Rect(x + 18, y + h - 58, inner, 40), "Close (Esc)", accent, Hex("#1a1008"), 15, gSt != 1, 8, null, true)) { gSt = 0; CloseStation(); }
+    }
+
     // ================= stations
     static void Station(Event e)
     {
+        if (station == "gamble") { Gamble(e); return; }
         Box(new Rect(0, 0, W, H), Hex("#0a0705e8"));
         float w = Mathf.Min(520, W * .94f), x = (W - w) / 2, inner = w - 36;
         var rows = new List<(string t, string d, (string k, int n)[] cost, Action fn, string label, string plain)>();

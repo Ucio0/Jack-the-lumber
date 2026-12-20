@@ -100,7 +100,7 @@ public static partial class Data
         ("Valley master","Clear all 30 districts",S=>Rules.Cl()>=30,100000),("Reborn","Rebirth once",S=>S.rebirths>=1,500),
         ("Woodland hero","Fell 1,000 trees",S=>S.total>=1000,2500),("Rock hound","Break 1,000 rocks",S=>S.mined>=1000,4000),("First sale","Earn 100 coins in total",S=>S.life>=100,20),("Millionaire","Earn 10,000,000 coins in total",S=>S.life>=10000000,50000),
         ("Fifth house","Build 5 houses",S=>S.houses>=5,600),("Full village","Build all 8 houses",S=>S.houses>=8,3000),("Forged","Forge your first axe or pickaxe",S=>S.fg["a"]+S.fg["p"]>=1,400),("Gear up","Find your first gear piece",S=>S.gear.Count>=1,500),
-        ("Pet owner","Adopt a companion",S=>S.pets.Count>=1,300),("Relic hunter","Collect 5 relics",S=>S.bk.Count>=5,2000),("Acorn hoarder","Hold 10 golden acorns at once",S=>S.acorns>=10,1500),("Rebirth three times","Rebirth 3 times",S=>S.rebirths>=3,5000)};
+        ("Pet owner","Adopt a companion",S=>S.pets.Count>=1,300),("Relic hunter","Collect 5 relics",S=>S.bk.Count>=5,2000),("Acorn hoarder","Hold 10 prestige points at once",S=>S.acorns>=10,1500),("Rebirth three times","Rebirth 3 times",S=>S.rebirths>=3,5000)};
 }
 
 // The bonus and cost formulas, word for word from index.html.
@@ -165,6 +165,14 @@ public static class Rules
     static readonly Dictionary<string, float[]> ROOFB = new Dictionary<string, float[]> { { "terra", new float[] { 0, 0, 0, 0 } }, { "slate", new float[] { .05f, .05f, 0, .1f } }, { "moss", new float[] { .08f, .08f, .05f, .15f } }, { "royal", new float[] { .12f, .12f, .1f, .2f } } };
     static readonly Dictionary<string, float[]> LAMPB = new Dictionary<string, float[]> { { "warm", new float[] { 0, 0, 0, 0 } }, { "moon", new float[] { .05f, .05f, 0, .1f } }, { "jade", new float[] { .08f, .08f, .05f, .15f } }, { "rose", new float[] { .12f, .12f, .1f, .2f } } };
     static float CosB(Dictionary<string, float[]> t, string slot, int i) { string id; if (!S.cosEq.TryGetValue(slot, out id) || !t.ContainsKey(id)) return 0; return t[id][i]; }
+    // what an equipped cosmetic gives, as text for the Cosmetics tab
+    public static string CosDesc(string slot, string id)
+    {
+        string P(float v) { return "+" + Mathf.Round(v * 100) + "%"; }
+        if (slot == "glove") { var g = GLOVB.TryGetValue(id, out var a) ? a : null; return g == null || g[0] + g[1] == 0 ? "No bonus" : P(g[0]) + " swing speed" + (g[1] > 0 ? ", " + P(g[1]) + " damage" : ""); }
+        var t = slot == "roof" ? ROOFB : slot == "lamp" ? LAMPB : null; if (t == null || !t.TryGetValue(id, out var b) || b[0] + b[1] + b[2] + b[3] == 0) return "No bonus";
+        return P(b[0] + b[1]) + " crew work speed" + (b[2] > 0 ? ", " + P(b[2]) + " crew strength" : "") + ", " + P(b[3]) + " rest recovery";
+    }
     public static float GloveB(int i) { return CosB(GLOVB, "glove", i); }
     public static float RoofB(int i) { return CosB(ROOFB, "roof", i) + CosB(LAMPB, "lamp", i); }
     public static float BonusHelp(Worker w) { float a = ArtB("help") + S.hc * .04f; foreach (var p in S.acc) if (p.on == w.Id) a += AccV(p); return a; }
@@ -217,7 +225,7 @@ public static class Rules
         switch (k) { case "gold": return S.coins; case "pl": return S.pl; case "br": return S.br; case "wood": return WoodN(); case "acorns": return S.acorns; case "emerald": return S.cut["emerald"]; case "diamond": return S.cut["diamond"]; default: return State.Get(S.mat, k); }
     }
     public static bool Can((string k, int n)[] c) { foreach (var x in c) if (Hv(x.k) < x.n) return false; return true; }
-    public static readonly Dictionary<string, string> NM = new Dictionary<string, string> { { "pl", "planks" }, { "br", "bricks" }, { "gold", "gold" }, { "wood", "wood" }, { "stone", "stone" }, { "gem", "gems" }, { "iron", "iron" }, { "emerald", "emerald" }, { "diamond", "diamond" }, { "coal", "coal" }, { "acorns", "golden acorns" } };
+    public static readonly Dictionary<string, string> NM = new Dictionary<string, string> { { "pl", "planks" }, { "br", "bricks" }, { "gold", "gold" }, { "wood", "wood" }, { "stone", "stone" }, { "gem", "gems" }, { "iron", "iron" }, { "emerald", "emerald" }, { "diamond", "diamond" }, { "coal", "coal" }, { "acorns", "prestige points" } };
     public static string Cs((string k, int n)[] c) { var l = new List<string>(); foreach (var x in c) l.Add(N(x.n) + " " + NM[x.k]); return string.Join(", ", l); }
     public static void Pays((string k, int n)[] c)
     {
