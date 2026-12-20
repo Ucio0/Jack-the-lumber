@@ -21,7 +21,7 @@ public static class Menu
         if (station != null) return;
         work = open; if (open) { Cursor.lockState = CursorLockMode.None; scroll = 0; }
     }
-    public static void OpenStation(string id) { station = id; stScroll = 0; Cursor.lockState = CursorLockMode.None; }
+    public static void OpenStation(string id) { if (id == "mirror") { Overlay.OpenMirror(); return; } station = id; stScroll = 0; Cursor.lockState = CursorLockMode.None; }
     public static void CloseStation() { station = null; }
     static void Done() { S.Save(); Village.I.Refresh(); }
 
@@ -93,12 +93,14 @@ public static class Menu
     static int RelicN() { int n = 0; foreach (var v in S.bk.Values) if (v != 0) n++; return n; }
 
     // ---------- layout pieces
-    static void Sec(string t, string em = null)
+    static void Sec(string t, string em = null, string btn = null, Action act = null, bool btnOn = true)
     {
         sy += 22; var st = t.ToUpperInvariant(); string spaced = string.Join("\u200a", st.ToCharArray());
         float w = TextW(spaced, 12, true); Text(new Rect(x0, sy, w + 4, 16), spaced, 12, secC, true, TextAnchor.MiddleLeft);
         float ex = x0 + w + 8; if (em != null) { Text(new Rect(ex, sy, 300, 16), em, 12, mute, false, TextAnchor.MiddleLeft); ex += TextW(em, 12) + 8; }
-        GradH(new Rect(ex, sy + 8, x0 + cw - ex, 1), A(secC, .33f), A(secC, 0));
+        float bw = btn != null ? TextW(btn, 13, true) + 26 : 0;
+        GradH(new Rect(ex, sy + 8, x0 + cw - ex - (bw > 0 ? bw + 8 : 0), 1), A(secC, .33f), A(secC, 0));
+        if (btn != null && Pill(new Rect(x0 + cw - bw, sy - 6, bw, 28), btn, btnOn ? accent : Hex("#221d17"), btnOn ? Hex("#25170a") : mute, 13, btnOn, Hex("#4a4030"))) act();
         sy += 16 + 10;
     }
     static void Note(string t, float mt = 14)
@@ -169,7 +171,11 @@ public static class Menu
         var groups = new List<string>(); foreach (var s in SHOP) if (!groups.Contains(s.g)) groups.Add(s.g);
         foreach (var gname in groups)
         {
-            Sec(GN.TryGetValue(gname, out var gn) ? gn : gname);
+            string gg = gname; bool any = Array.Exists(SHOP, q => q.g == gg && S.up[q.k] < Rules.Limit(q) && S.coins >= Rules.Price(q));
+            Sec(GN.TryGetValue(gname, out var gn) ? gn : gname, null, "Buy all available", () =>
+            {
+                var r = Rules.BuyAll(gg); if (r.n == 0) return; Game.I.Sfx("buy"); S.Save(); HUD.Toast("Bought " + r.n + (r.n == 1 ? " upgrade" : " upgrades") + " for " + Rules.N(r.cost) + " coins");
+            }, any);
             var items = Array.FindAll(SHOP, s => s.g == gname); var cards = new Card[items.Length];
             for (int i = 0; i < items.Length; i++)
             {

@@ -208,6 +208,11 @@ public class Village
         STATIONS.Add(new Station { id = "gem", x = GEM.x, z = GEM.y + 2, r = 3.2f, n = "Jeweller" });
         STATIONS.Add(new Station { id = "carve", x = CARVE.x, z = CARVE.y + 1.8f, r = 3, n = "Carve bench" });
         STATIONS.Add(new Station { id = "cut", x = CUT.x, z = CUT.y + 1.8f, r = 3, n = "Gem cutter" });
+        // mirror: a standing glass in a wooden frame
+        { var mp = new Vector2(-9, 12); var mg = Sc.Group(mp.x, 0, mp.y); mg.RotY(.5f);
+          Box(1.5f, 2.4f, .12f, beam, 0, 1.3f, 0, mg); Box(1.26f, 2.16f, .06f, M.Std(0xcfe6f0, emissive: 0x6a8a9a, emissiveIntensity: .35f, metal: .9f, rough: .05f), 0, 1.3f, .05f, mg);
+          foreach (var s in new[] { -1, 1 }) Box(.1f, .5f, .1f, beam, s * .6f, .25f, -.2f, mg).Rot(.3f, 0, 0);
+          STATIONS.Add(new Station { id = "mirror", x = mp.x + .3f, z = mp.y + 1.8f, r = 2.6f, n = "Mirror" }); }
         var ringM = M.Basic(new Color(1, .82f, .25f, .55f), transparent: true);
         foreach (var q in STATIONS)
         {
@@ -231,6 +236,7 @@ public class Village
         p.Stroke(ring, 5, Painter.Hex("#ffd23f"));
         switch (id)
         {
+            case "mirror": p.Ellipse(64, 64, 28, 38, 0, "#cfe6f0"); p.Ellipse(64, 64, 20, 30, 0, "#e8f6ff"); break;
             case "saw": p.FillRect(30, 52, 64, 26, "#8a5a2c"); p.Ellipse(94, 65, 11, 13, 0, "#d9a866"); p.Ellipse(94, 65, 5, 6, 0, "#a9763e"); p.Line(34, 58, 88, 58, 2, Painter.Hex("#5a3818")); p.Line(34, 70, 88, 70, 2, Painter.Hex("#5a3818")); break;
             case "kiln": for (int r = 0; r < 3; r++) for (int c = 0; c < 2; c++) { float x = 30 + c * 34 + (r % 2) * 17, y = 42 + r * 16; p.FillRect(x, y, 32, 14, "#c0532f"); } break;
             case "gem": { var d = new List<Vector2> { new Vector2(40, 52), new Vector2(52, 38), new Vector2(76, 38), new Vector2(88, 52), new Vector2(64, 92) }; p.Fill(d, Painter.Hex("#46d8ff")); p.Fill(new List<Vector2> { new Vector2(52, 38), new Vector2(76, 38), new Vector2(64, 52) }, Painter.Hex("#bff2ff")); break; }

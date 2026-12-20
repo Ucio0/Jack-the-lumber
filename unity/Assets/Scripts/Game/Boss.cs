@@ -330,7 +330,7 @@ public partial class Game
         {
             bs.dt += dt; float u = Mathf.Min(1, bs.dt / 2.2f); bs.g.Sc1(Mathf.Max(.01f, 1 - u * u)); bs.g.At(bs.x, -u * 2.5f, bs.z); bs.face += dt * 3 * (1 - u); bs.g.RotY(bs.face);
             if (Random.value < .5f) fx.Dust(bs.x + rnd(-2, 2), .6f, bs.z + rnd(-2, 2), 1, 0xb09a7a, 1.4f, .4f);
-            if (u >= 1) { BossClear(); ClearDistrict(); }
+            if (u >= 1) { float bpx = bs.x, bpz = bs.z; BossClear(); ClearDistrict(bpx, bpz); }
             return;
         }
         bs.age += dt; float bx = me.x - bs.x, bz = me.z - bs.z, dd = hypot(bx, bz); if (dd == 0) dd = 1; float want = Mathf.Atan2(bx, bz);

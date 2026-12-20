@@ -18,6 +18,7 @@ public static class Overlay
         if (open == "settings") SettingsPanel(e);
         else if (open == "class") ClassPanel();
         else if (open == "creator") CreatorPanel(e);
+        else if (open == "mirror") MirrorPanel(e);
     }
     static void Wheel(Event e, float view)
     {
@@ -120,9 +121,9 @@ public static class Overlay
         var st = new List<(string, string, bool, Action)>();
         foreach (var (v, n) in new[] { (1, "Soft thud"), (2, "Wooden tap"), (3, "Gravel crunch"), (0, "Classic") }) { int vv = v; st.Add((n, null, Settings.steps == v, () => { Settings.steps = vv; Settings.Save(); Snd.Play("step"); })); }
         y += Seg(ix, y + 8, inner, st) + 16;
-        if (Button(new Rect(ix, y + 10, inner, 40), "Edit character", Hex("#221d17"), Hex("#3d3528"), cream)) OpenCreator(false);
+        if (Button(new Rect(ix, y + 10, inner, 40), "Edit character" + (Game.S.LooksWait() > 0 ? " (wait " + State.Mmss(Game.S.LooksWait()) + ")" : ""), Hex("#221d17"), Hex("#3d3528"), cream)) OpenCreator(false);
         y += 50;
-        if (Button(new Rect(ix, y + 10, inner, 40), "Change class", Hex("#221d17"), Hex("#3d3528"), cream)) OpenClass(true);
+        if (Button(new Rect(ix, y + 10, inner, 40), "Change class" + (Game.S.ClsWait() > 0 ? " (wait " + State.Mmss(Game.S.ClsWait()) + ")" : ""), Hex("#221d17"), Hex("#3d3528"), cream)) OpenClass(true);
         y += 50;
         {
             float dy = y + 14; string ds = "Erases everything: both realms, workers, relics, cosmetics, golden acorns and rebirths. This cannot be undone.";
@@ -143,7 +144,11 @@ public static class Overlay
 
     // ================= class picker
     static bool clsChange;
-    public static void OpenClass(bool change) { clsChange = change; Show("class"); }
+    public static void OpenClass(bool change)
+    {
+        int w = Game.S.ClsWait(); if (change && w > 0) { HUD.Toast("You can change your class again in " + State.Mmss(w), 4); return; }
+        clsChange = change; Show("class");
+    }
     static void ClassPanel()
     {
         var e = Event.current;
@@ -186,6 +191,25 @@ public static class Overlay
     static float lastC = 560;
     static float CardH(bool soon, float cw) { return soon ? 10 + 28 + 6 + 22 + 6 + 18 + 6 + 18 + 10 : 18 + 46 + 6 + 28 + 6 + TextH("Fell trees in the Forest realm", 13, cw - 28) + 6 + TextH("Pickaxe damage +15% · ore sells for 10% more", 13, cw - 28) + 18; }
 
+    // ================= mirror in the base: look at yourself
+    public static void OpenMirror() { if (Game.S.ch == null) return; Show("mirror"); Hero.Build(Game.S.ch); }
+    static void MirrorPanel(Event e)
+    {
+        Box(new Rect(0, 0, W, H), Hex("#0a0705f2"));
+        if (e.type == EventType.KeyDown && e.keyCode == KeyCode.Escape) { open = null; e.Use(); return; }
+        float w = Mathf.Min(420, W * .94f), h = 267 + 220, x = (W - w) / 2, y = Mathf.Max(10, (H - h) / 2), ix = x + 16, inner = w - 32;
+        Box(new Rect(x, y, w, h), Hex("#1a140d"), 14); Border(new Rect(x, y, w, h), Hex("#ffffff20"), 1, 14);
+        Text(new Rect(ix, y + 14, inner, 30), "Mirror", 22, cream, true, TextAnchor.MiddleLeft, false, true);
+        var pr = new Rect(x + (w - 200) / 2, y + 50, 200, 267);
+        if (heroBg == null) { var p = new Painter(100, 134); p.RadialRect(50, 53.6f, 0, 90, 0, 0, 100, 134, new[] { 0f, 1f }, new[] { Hex("#4a3a28"), Hex("#1a120a") }); heroBg = p.ToTexture(true, false, false); }
+        if (e.type == EventType.Repaint) { GUI.DrawTexture(pr, heroBg, ScaleMode.StretchToFill, true, 0, Color.white, 0, 12); if (Hero.rt != null) GUI.DrawTexture(pr, Hero.rt, ScaleMode.StretchToFill, true, 0, Color.white, 0, 12); Border(pr, Hex("#d8cbb0"), 3, 12); }
+        string nm = CS(Game.S.ch, "name") ?? ""; Text(new Rect(ix, y + 50 + 267 + 6, inner, 24), nm, 16, Hex("#ffe19a"), true, TextAnchor.MiddleCenter);
+        float by = y + 50 + 267 + 36, bw = (inner - 8) / 2;
+        int lw = Game.S.LooksWait();
+        if (Button(new Rect(ix, by, bw, 42), lw > 0 ? "Looks (" + State.Mmss(lw) + ")" : "Change looks", Hex("#ffffff10"), Hex("#ffffff22"), cream)) { if (lw > 0) HUD.Toast("You can change your looks again in " + State.Mmss(lw), 4); else OpenCreator(false); }
+        if (Button(new Rect(ix + bw + 8, by, bw, 42), "Close", accent, accent, ink, true)) open = null;
+    }
+
     // ================= character creator
     public static readonly string[] HAIRS = { "Bald", "Short", "Long", "Mohawk", "Ponytail" }, HCOL = { "#2a1a10", "#5a3720", "#a56a2b", "#d8b25a", "#b8b8b8", "#a8341a", "#2d4a8a" };
     public static readonly Dictionary<string, string[]> SKINS = new Dictionary<string, string[]> {
@@ -196,6 +220,7 @@ public static class Overlay
     static Ch cc; static bool cEdit, heroDirty;
     public static void OpenCreator(bool first)
     {
+        int wt = Game.S.LooksWait(); if (!first && wt > 0) { HUD.Toast("You can change your looks again in " + State.Mmss(wt), 4); return; }
         cEdit = !first; var c = Game.S.ch;
         cc = c != null ? new Ch { name = CS(c, "name"), g = CS(c, "g") ?? "m", race = CS(c, "race") ?? "human", skin = CS(c, "skin"), hair = (int)CF(c, "hair", 1), hc = CS(c, "hc"), beard = c.TryGetValue("beard", out var b) && b is bool bb && bb, h = CF(c, "h", 50) }
             : new Ch { skin = SKINS["human"][1], hc = HCOL[1] };
@@ -249,7 +274,7 @@ public static class Overlay
         if (Button(new Rect(ix, y, bw, 42), "Randomize", Hex("#ffffff10"), Hex("#ffffff22"), cream)) Randomize();
         if (Button(new Rect(ix + bw + 8, y, bw, 42), Game.S.ch != null ? "Save" : "Begin", accent, accent, ink, true))
         {
-            Game.S.ch = Final(); open = null; Game.I.ApplyHero(); Game.S.Save();
+            if (Game.S.ch != null) Game.S.chT = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(); Game.S.ch = Final(); open = null; Game.I.ApplyHero(); Game.S.Save();
             if (string.IsNullOrEmpty(Game.S.cls)) OpenClass(false); else HUD.Toast("Welcome, " + CS(Game.S.ch, "name") + "!", 3);
         }
         y += 42 + 16;

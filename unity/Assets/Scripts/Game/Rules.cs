@@ -171,6 +171,18 @@ public static class Rules
         return (n, cost);
     }
     public static bool Buy(ShopItem s) { var p = Plan(s); if (p.n == 0) return false; S.coins -= p.cost; S.up[s.k] += p.n; return true; }
+    // buy every upgrade of a category that you can afford, one level at a time, always the cheapest first
+    public static (int n, long cost) BuyAll(string group)
+    {
+        int n = 0; long spent = 0;
+        while (true)
+        {
+            ShopItem best = null; long bp = 0;
+            foreach (var s in Data.SHOP) { if (s.g != group || S.up[s.k] >= Limit(s)) continue; long c = Price(s); if (c <= S.coins && (best == null || c < bp)) { best = s; bp = c; } }
+            if (best == null) break; S.coins -= bp; S.up[best.k]++; n++; spent += bp;
+        }
+        return (n, spent);
+    }
     public static string Cost2(ShopItem s) { var p = Plan(s); return p.n > 1 ? "×" + p.n + " · " + N(p.cost) + " coins" : N(Price(s)) + " coins"; }
     public static string N(long v) { return v.ToString("#,0", System.Globalization.CultureInfo.InvariantCulture); }
 

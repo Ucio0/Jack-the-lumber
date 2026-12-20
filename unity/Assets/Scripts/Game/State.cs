@@ -20,7 +20,7 @@ public class Worker
 // The saved state: fresh() and the load code from index.html.
 public class State
 {
-    public long coins, run, life, t;
+    public long coins, run, life, t, clsT, chT; // clsT, chT: when the class / the looks were last changed (ms)
     public int acorns, rebirths, total, mined, houses, hc, pl, br, pt;
     public float extra;
     public string cls = "", rl = "base", pet;
@@ -45,6 +45,12 @@ public class State
     public int prog { get { return pg[RK]; } set { pg[RK] = value; } }
     public int Bag() { int n = 0; foreach (var v in inv.Values) n += v; return n; }
     public int Cap() { return 10 + up["bag"] * 6; }
+    public const long COOLDOWN = 30 * 60 * 1000;
+    static long Now() { return DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(); }
+    // seconds left before the class / the looks can be changed again (0 = free)
+    public int ClsWait() { return (int)Math.Max(0, Math.Ceiling((clsT + COOLDOWN - Now()) / 1000.0)); }
+    public int LooksWait() { return (int)Math.Max(0, Math.Ceiling((chT + COOLDOWN - Now()) / 1000.0)); }
+    public static string Mmss(int s) { return (s / 60) + ":" + (s % 60).ToString("00"); }
     public static int Get(Dictionary<string, int> d, string k) { return d.TryGetValue(k, out var v) ? v : 0; }
 
     // ---------- save
@@ -60,7 +66,7 @@ public class State
         var accL = new List<object>();
         foreach (var a in acc) accL.Add(new Dictionary<string, object> { { "id", a.id }, { "t", a.t }, { "s", a.s }, { "on", a.on } });
         return new Dictionary<string, object> {
-            {"coins",coins},{"run",run},{"life",life},{"t",t},{"acorns",acorns},{"rebirths",rebirths},{"total",total},{"mined",mined},{"houses",houses},{"hc",hc},{"pl",pl},{"br",br},{"pt",pt},
+            {"coins",coins},{"run",run},{"life",life},{"t",t},{"clsT",clsT},{"chT",chT},{"acorns",acorns},{"rebirths",rebirths},{"total",total},{"mined",mined},{"houses",houses},{"hc",hc},{"pl",pl},{"br",br},{"pt",pt},
             {"extra",extra},{"cls",cls},{"rl",rl},{"pet",pet},{"pk",pk},{"ach",ach},{"up",up},{"inv",inv},{"made",made},{"cut",cut},{"art",art},{"gear",gear},{"geq",geq},{"mat",mat},{"fg",fg},
             {"bk",bk},{"pets",pets},{"lv",lv},{"pg",pg},{"cos",new Dictionary<string,object>{{"own",cosOwn},{"eq",cosEq}}},{"acc",accL},{"ch",ch},{"wk",WkL()}};
     }
@@ -89,7 +95,7 @@ public class State
                 if (!d.TryGetValue(k, out var v) || !(v is Dictionary<string, object> o)) return;
                 foreach (var kv in o) if (kv.Value is double x) into[kv.Key] = (int)x;
             }
-            S.coins = L("coins"); S.run = L("run"); S.life = L("life"); S.t = L("t"); S.acorns = I("acorns"); S.rebirths = I("rebirths"); S.total = I("total"); S.mined = I("mined");
+            S.coins = L("coins"); S.run = L("run"); S.life = L("life"); S.t = L("t"); S.clsT = L("clsT"); S.chT = L("chT"); S.acorns = I("acorns"); S.rebirths = I("rebirths"); S.total = I("total"); S.mined = I("mined");
             S.houses = I("houses"); S.hc = I("hc"); S.pl = I("pl"); S.br = I("br"); S.pt = I("pt");
             S.extra = d.TryGetValue("extra", out var ex) && ex is double exd ? (float)exd : 0;
             S.cls = Str("cls", ""); S.rl = Str("rl", "base"); if (S.rl != "wood" && S.rl != "mine") S.rl = "base";
