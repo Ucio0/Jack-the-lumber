@@ -78,6 +78,7 @@ public partial class Game : MonoBehaviour
         foreach (var l in logs) Destroy(l.m.gameObject); logs.Clear();
         foreach (var o in orbs) KillOrb(o); orbs.Clear();
         if (r != "base") vil.EndFlights();
+        foreach (var o in thrown) Del(o.g); thrown.Clear();
         CrewReset();
         me.vx = me.vz = 0; me.pitch = 0;
         if (r == "base")
