@@ -484,8 +484,11 @@ public static class Menu
         switch (station)
         {
             case "saw":
-                title = "Sawmill and house-maker";
+                title = "Sawmill";
                 foreach (int n in new[] { 1, 10, Mathf.Max(1, Rules.WoodN() / 2) }) { int nn = n; rows.Add(("Refine planks x" + nn, "Wood is sawn into planks (2 wood each). You have " + S.pl + " planks and " + Rules.WoodN() + " wood.", new[] { ("wood", 2 * nn) }, () => S.pl += nn, "Refine", null)); }
+                break;
+            case "house":
+                title = "House builder"; intro = "Houses need planks (sawmill) and bricks (brickworks). You have " + S.pl + " planks and " + S.br + " bricks.";
                 { int n = S.houses; if (n < HOUSEMAX) rows.Add(("Build house " + (n + 1) + " of " + HOUSEMAX, "Gives helpers beds. Each house costs far more than the last.", Rules.HCost(n), () => { S.houses++; Village.I.HouseBuilt(n); HUD.Toast("House " + (n + 1) + " is built!", 4); }, "Build", null)); else rows.Add((null, null, null, null, null, "All " + HOUSEMAX + " houses are built.")); }
                 if (S.hc < HCMAX) rows.Add(("Upgrade house comfort " + S.hc + " → " + (S.hc + 1), "Helpers rest 30% faster, work 4% faster and every second level adds a bed per house.", Rules.HcCost(S.hc), () => { S.hc++; HUD.Toast("Houses are now comfort level " + S.hc, 3); }, "Upgrade", null));
                 else rows.Add((null, null, null, null, null, "Houses are at maximum comfort."));
@@ -522,7 +525,7 @@ public static class Menu
         if (e.type == EventType.ScrollWheel) { stScroll = Mathf.Clamp(stScroll + e.delta.y * 22, 0, Mathf.Max(0, h + 20 - H)); e.Use(); }
         float y = h + 20 < H ? (H - h) / 2 : 10 - stScroll;
         var card = new Rect(x, y, w, h); Panel(card, Hex("#1a140d"), Hex("#ffffff20"), 14);
-        float yy = y + 18; Icon(new Rect(x + 18, yy, 30, 30), station == "saw" ? "saw" : station == "kiln" ? "bricks" : station == "cut" ? "cutter" : station == "carve" ? "chisel" : "ring");
+        float yy = y + 18; Icon(new Rect(x + 18, yy, 30, 30), station == "saw" ? "saw" : station == "house" ? "home" : station == "kiln" ? "bricks" : station == "cut" ? "cutter" : station == "carve" ? "chisel" : "ring");
         Text(new Rect(x + 56, yy, inner - 38, 30), title, 22, cream, true, TextAnchor.UpperLeft, false, true); yy += 32;
         if (intro != null) { float ih = TextH(intro, 12, inner); Text(new Rect(x + 18, yy, inner, ih), intro, 12, mute2, false, TextAnchor.UpperLeft, true); yy += ih + 4; }
         foreach (var r in rows)
