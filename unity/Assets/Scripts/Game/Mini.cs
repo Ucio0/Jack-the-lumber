@@ -3,7 +3,7 @@ using UnityEngine;
 using static UI;
 
 // Two bench mini-games drawn inside the station dialog:
-//  - gem cutter: click each rough spot of the stone as its ring closes, to cut it to a higher quality
+//  - gem cutter and carve bench: chip the excess rock or wood away to reveal the gem or carving hidden inside; clean cuts mean higher quality
 //  - jeweller: stop the needle in the green zone to place each part of a ring or necklace
 // Quality 0..100 is saved with the stone (State.cq) and the piece (Acc.q); 50 is the old flat bonus.
 public static class Mini
@@ -21,13 +21,8 @@ public static class Mini
 
     // ---------- start
     // the caller has already taken the cost (Rules.Pays)
-    public static void Cut(string kind)
-    {
-        mode = 1; fin = false; gem = kind; t0 = Time.unscaledTime; pops.Clear();
-        var slots = new List<int> { 0, 1, 2, 3, 4, 5, 6, 7 };
-        for (int i = slots.Count - 1; i > 0; i--) { int j = Random.Range(0, i + 1); var t = slots[i]; slots[i] = slots[j]; slots[j] = t; }
-        for (int i = 0; i < N; i++) { slot[i] = slots[i]; st[i] = 0; sc[i] = 0; }
-    }
+    public static void Cut(string kind) { ChipStart(kind, 1); }
+    public static void Carve(Carving c) { art = c; ChipStart(c.k, 3); }
     public static void Build(string type, string stone)
     {
         mode = 2; fin = false; gem = stone; piece = type; t0 = Time.unscaledTime; pops.Clear();
@@ -44,19 +39,20 @@ public static class Mini
     public static void Draw(Event e)
     {
         Box(new Rect(0, 0, W, H), Hex("#0a0705e8"));
-        float w = Mathf.Min(460, W * .94f), h = 410, x = (W - w) / 2, y = Mathf.Max(6, (H - h) / 2), inner = w - 36;
+        float w = Mathf.Min(460, W * .94f), h = mode == 2 ? 410 : 470, x = (W - w) / 2, y = Mathf.Max(6, (H - h) / 2), inner = w - 36;
         Panel(new Rect(x, y, w, h), Hex("#1a140d"), Hex("#ffffff20"), 14);
-        Text(new Rect(x + 18, y + 14, inner, 30), mode == 1 ? "Cutting the " + gem : "Building a " + piece, 22, cream, true, TextAnchor.UpperLeft, false, true);
-        var gc = GemCol(gem); float cx = x + w / 2;
+        Text(new Rect(x + 18, y + 14, inner, 30), mode == 1 ? "Cutting the " + gem : mode == 3 ? "Carving: " + art.n : "Building a " + piece, 22, cream, true, TextAnchor.UpperLeft, false, true);
+        var gc = mode == 3 ? ShapeCol(art.k) : GemCol(gem); float cx = x + w / 2;
         string status;
-        if (mode == 1) status = CutDraw(x, y, w, h, cx, gc); else status = BuildDraw(e, x, y, w, h, cx, gc, inner);
-        Text(new Rect(x + 18, y + 46, inner, 20), mode == 1 ? "Click each rough spot just as its ring closes on it." : "Stop the needle in the green zone, or press Space.", 13, mute2);
+        if (mode != 2) status = ChipDraw(x, y, w, h, cx, gc); else status = BuildDraw(e, x, y, w, h, cx, gc, inner);
+        Text(new Rect(x + 18, y + 46, inner, 20), mode == 2 ? "Stop the needle in the green zone, or press Space." : mode == 3 ? "Chip away the extra wood, keep the carving inside." : "Chip away the extra rock, keep the gem inside.", 13, mute2);
         foreach (var p in pops.ToArray()) // floating words
         {
             float a = Time.unscaledTime - p.t; if (a > .8f) { pops.Remove(p); continue; }
             Text(new Rect(p.p.x - 60, p.p.y - 12 - a * 40, 120, 24), p.txt, 15, A(p.c, 1 - a / .8f), true, TextAnchor.MiddleCenter, false, false, true);
         }
         Text(new Rect(x + 18, y + h - 96, inner, 28), status, 18, fin ? goldT : cream, true, TextAnchor.MiddleCenter);
+        if (mode == 3 && fin) HUD.ArtFlyDraw();
         if (fin && Btn(new Rect(x + 18, y + h - 58, inner, 40), "Back", accent, Hex("#1a1008"), 15, true, 8, null, true)) { mode = 0; Game.I.Sfx("buy"); }
     }
     static Color GemCol(string k) { return k == "emerald" ? Hex("#2fe07a") : Hex("#dff6ff"); }
@@ -67,46 +63,107 @@ public static class Mini
     }
     static void Spark(Vector2 p, string t, Color c) { pops.Add((p, Time.unscaledTime, t, c)); }
 
-    // ---------- gem cutter
-    const int N = 8; const float APP = 1.1f;
-    static readonly int[] slot = new int[N], st = new int[N], sc = new int[N]; // st: 0 waiting, 1 cut, 2 missed
-    static string CutDraw(float x, float y, float w, float h, float cx, Color gc)
+    // ---------- gem cutter and carve bench: chip the block away, keep the shape hidden inside
+    const int G = 16; const float CS = 14;
+    static Carving art; static bool fine;
+    static readonly bool[,] rock = new bool[G, G], shape = new bool[G, G], cracked = new bool[G, G];
+    static int strikes, shapeCells, excessCells, removedExcess, crackedN;
+    static readonly List<(Vector2 p, Vector2 v, float t, Color c)> deb = new List<(Vector2, Vector2, float, Color)>();
+    public static Color ShapeCol(string k)
     {
-        float now = Time.unscaledTime - t0, cy = y + 175; var c = new Vector2(cx, cy);
-        int open = 0, sum = 0;
-        for (int i = 0; i < N; i++)
-        {
-            float at = .8f + i * .95f, hit = at + APP; var pos = Bump(c, slot[i]);
-            if (st[i] == 0 && now > hit + .4f) { st[i] = 2; sc[i] = 0; Spark(pos, "Missed", Hex("#ff8a7a")); Game.I.Sfx("deny"); }
-            if (st[i] == 0) open++; sum += sc[i];
-            if (st[i] == 1) continue;
-            if (now < at) continue;
-            var r = new Rect(pos.x - 20, pos.y - 20, 40, 40);
-            Box(r, st[i] == 2 ? Hex("#4a3f36") : Hex("#8a7a68"), 20); Border(r, Hex("#00000066"), 2, 20);
-            if (st[i] != 0) continue;
-            float rad = Mathf.Lerp(62, 18, (now - at) / APP), cr = Mathf.Clamp(rad, 18, 62);
-            Border(new Rect(pos.x - cr, pos.y - cr, cr * 2, cr * 2), A(Mathf.Abs(now - hit) < .22f ? goldT : cream, .9f), 3, cr);
-            if (Click(r))
-            {
-                float err = Mathf.Abs(now - hit); int s = err < .1f ? 100 : err < .22f ? 70 : err < .4f ? 35 : 0;
-                st[i] = s > 0 ? 1 : 2; sc[i] = s;
-                Spark(pos, s == 100 ? "Perfect!" : s == 70 ? "Good" : s == 35 ? "Rough" : "Slip", s == 100 ? goldT : s > 0 ? cream : Hex("#ff8a7a"));
-                if (s > 0) { Game.I.Sfx("buy"); Game.me.shake = Mathf.Max(Game.me.shake, .15f); }
-            }
-        }
-        // the stone itself: dull while rough, bright when finished
-        float lit = fin ? 1 : sum / (N * 100f) * .8f;
-        Diamond(c, 78 + (fin ? 8 : 0), Color.Lerp(Color.Lerp(gc, new Color(.35f, .33f, .3f), .65f), gc, lit));
-        if (fin || lit > .3f) Diamond(c + new Vector2(-14, -14), 16, new Color(1, 1, 1, fin ? .7f : .3f));
-        if (!fin && open == 0 && now > .8f + (N - 1) * .95f)
-        {
-            fin = true; quality = Mathf.RoundToInt(sum / (float)N);
-            S.cut[gem]++; S.cq[gem] = State.Get(S.cq, gem) + quality; S.Save(); Game.I.Sfx("power");
-            FinishFx();
-        }
-        return fin ? "A " + QName(quality) + " " + gem + " (quality " + quality + "%)" : "Quality so far " + Mathf.RoundToInt(sum / (float)N) + "%";
+        switch (k) { case "emerald": return Hex("#2fe07a"); case "diamond": return Hex("#dff6ff"); case "totem": return Hex("#c8864a"); case "fox": return Hex("#d98a3a"); case "bear": return Hex("#9a6a44"); default: return Hex("#b89870"); }
     }
-    static Vector2 Bump(Vector2 c, int slotIdx) { float a = slotIdx * Mathf.PI / 4 + .39f; return c + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * 62; }
+    // silhouettes on a -1..1 square: gems are cut shapes, carvings are simple animal and totem outlines
+    public static bool InShape(string k, float u, float v)
+    {
+        switch (k)
+        {
+            case "diamond": return Mathf.Abs(u) + Mathf.Abs(v) <= .82f;
+            case "emerald": return Mathf.Abs(u) <= .62f && Mathf.Abs(v) <= .86f && Mathf.Abs(u) + Mathf.Abs(v) <= 1.2f;
+            case "totem": return (Mathf.Abs(u) <= .42f && Mathf.Abs(v) <= .92f) || (Mathf.Abs(u) <= .85f && Mathf.Abs(v + .05f) <= .18f);
+            case "fox": return (v >= -.4f && v <= .9f && Mathf.Abs(u) <= .85f * (1 - (v + .4f) / 1.3f)) || (v >= -.95f && v < -.4f && Mathf.Abs(Mathf.Abs(u) - .55f) <= .32f * (v + .95f) / .55f);
+            case "bear": return (u * u + (v - .15f) * (v - .15f) <= .5f) || ((Mathf.Abs(u) - .6f) * (Mathf.Abs(u) - .6f) + (v + .55f) * (v + .55f) <= .08f);
+            default: return (u * u / .5f + v * v / .86f <= 1) || (v >= -1 && v < -.62f && Mathf.Abs(Mathf.Abs(u) - .5f) <= .24f * (v + 1) / .38f); // owl
+        }
+    }
+    public static void DrawShape(Rect r, string k, Color c)
+    {
+        float cs = r.width / G;
+        for (int j = 0; j < G; j++) for (int i = 0; i < G; i++)
+            if (InShape(k, (i + .5f) / G * 2 - 1, (j + .5f) / G * 2 - 1)) Box(new Rect(r.x + i * cs, r.y + j * cs, cs + .6f, cs + .6f), Color.Lerp(c * 1.12f, c * .72f, (i + j) / (2f * G)).WithA(1));
+    }
+    static Color WithA(this Color c, float a) { c.a = a; return c; }
+    static float Hs(int i, int j) { return Mathf.Abs(Mathf.Sin(i * 12.9898f + j * 78.233f) * 43758.55f) % 1f; }
+    static void ChipStart(string key, int md)
+    {
+        mode = md; fin = false; gem = key; t0 = Time.unscaledTime; pops.Clear(); deb.Clear(); fine = false; strikes = 26; shapeCells = excessCells = removedExcess = crackedN = 0;
+        for (int j = 0; j < G; j++) for (int i = 0; i < G; i++)
+        {
+            rock[i, j] = true; cracked[i, j] = false; shape[i, j] = InShape(key, (i + .5f) / G * 2 - 1, (j + .5f) / G * 2 - 1);
+            if (shape[i, j]) shapeCells++; else excessCells++;
+        }
+    }
+    static void Strike(int hx, int hy, Rect gr)
+    {
+        int r = fine ? 0 : 1, hurt = 0; strikes--;
+        for (int dy = -r; dy <= r; dy++) for (int dx = -r; dx <= r; dx++)
+        {
+            int i = hx + dx, j = hy + dy; if (i < 0 || j < 0 || i >= G || j >= G || !rock[i, j]) continue;
+            rock[i, j] = false; var cp = new Vector2(gr.x + (i + .5f) * CS, gr.y + (j + .5f) * CS);
+            if (shape[i, j]) { cracked[i, j] = true; crackedN++; hurt++; } else removedExcess++;
+            for (int k = 0; k < 3; k++) deb.Add((cp, new Vector2(Random.Range(-70f, 70f), Random.Range(-90f, -10f)), Time.unscaledTime, mode == 3 ? Hex("#8a5a30") : Hex("#8a8680")));
+        }
+        Spark(new Vector2(gr.x + (hx + .5f) * CS, gr.y + hy * CS), hurt > 0 ? "Cracked!" : "Chip", hurt > 0 ? Hex("#ff8a7a") : cream);
+        Game.I.Sfx(hurt > 0 ? "deny" : "step"); Game.me.shake = Mathf.Max(Game.me.shake, hurt > 0 ? .25f : .08f);
+        if (strikes <= 0) FinishChip();
+    }
+    static float Clean { get { return excessCells > 0 ? removedExcess / (float)excessCells : 1; } }
+    static void FinishChip()
+    {
+        fin = true; quality = Mathf.Clamp(Mathf.RoundToInt(100 * Clean * (1 - 1.5f * crackedN / (float)shapeCells)), 3, 100);
+        if (mode == 1) { S.cut[gem]++; S.cq[gem] = State.Get(S.cq, gem) + quality; }
+        else { S.art[art.k] = 1; S.cq["art_" + art.k] = quality; HUD.ArtFly(art.k); HUD.Floater(art.n, goldT, HUD.vw / 2, HUD.vh * .55f, 28, -40, 3200); }
+        S.Save(); Game.I.Sfx("power"); FinishFx();
+    }
+    static string ChipDraw(float x, float y, float w, float h, float cx, Color gc)
+    {
+        var gr = new Rect(cx - G * CS / 2, y + 72, G * CS, G * CS); var mp = Event.current.mousePosition; int hx = -1, hy = -1;
+        if (!fin && gr.Contains(mp)) { hx = (int)((mp.x - gr.x) / CS); hy = (int)((mp.y - gr.y) / CS); }
+        if (!fin && hx >= 0 && strikes > 0 && Click(gr)) Strike(hx, hy, gr);
+        Box(new Rect(gr.x - 6, gr.y - 6, gr.width + 12, gr.height + 12), Hex("#0d0906"), 10);
+        for (int j = 0; j < G; j++) for (int i = 0; i < G; i++)
+        {
+            var cr = new Rect(gr.x + i * CS, gr.y + j * CS, CS, CS); Color c;
+            if (rock[i, j])
+            {
+                bool edge = (i > 0 && !rock[i - 1, j]) || (j > 0 && !rock[i, j - 1]); float hs = Hs(i, j);
+                if (mode == 3) { float gn = .86f + .14f * Mathf.Sin(j * 1.9f + hs * 3); c = new Color(.55f * gn, .37f * gn, .2f * gn); }
+                else { float g = .36f + .13f * hs; c = new Color(g, g * .97f, g * .92f); }
+                if (edge) c = Color.Lerp(c, Color.white, .16f);
+                if (shape[i, j]) c = Color.Lerp(c, gc, .2f); // the hidden shape shows faintly through the block
+            }
+            else if (cracked[i, j]) c = Hex("#5a2a22");
+            else if (shape[i, j]) { c = Color.Lerp(gc * 1.12f, gc * .72f, (i + j) / (2f * G)); if ((i + j) % 5 == 0) c = Color.Lerp(c, Color.white, .15f); c.a = 1; }
+            else c = Hex("#16100b");
+            Box(cr, c);
+        }
+        if (hx >= 0 && strikes > 0) { int r = fine ? 0 : 1; Border(new Rect(gr.x + (hx - r) * CS, gr.y + (hy - r) * CS, (2 * r + 1) * CS, (2 * r + 1) * CS), A(Color.white, .8f), 2); }
+        foreach (var d in deb.ToArray()) // flying chips
+        {
+            float a = Time.unscaledTime - d.t; if (a > .6f) { deb.Remove(d); continue; }
+            var p = d.p + d.v * a + new Vector2(0, 260 * a * a); Box(new Rect(p.x - 2.5f, p.y - 2.5f, 5, 5), A(d.c, 1 - a / .6f));
+        }
+        float by = y + 304;
+        if (!fin)
+        {
+            float bw = (w - 36 - 16) / 3;
+            if (Btn(new Rect(x + 18, by, bw, 34), "Chunk", fine ? Hex("#2a2016") : accent, fine ? cream : Hex("#1a1008"), 14, true, 8, null, true)) fine = false;
+            if (Btn(new Rect(x + 18 + bw + 8, by, bw, 34), "Fine", fine ? accent : Hex("#2a2016"), fine ? Hex("#1a1008") : cream, 14, true, 8, null, true)) fine = true;
+            if (Btn(new Rect(x + 18 + 2 * (bw + 8), by, bw, 34), "Finish", Hex("#2a2016"), cream, 14, true, 8, Hex("#ffffff30"), true)) FinishChip();
+        }
+        string nm = mode == 3 ? art.n : gem;
+        return fin ? "A " + QName(quality) + " " + nm + " (quality " + quality + "%)" : "Strikes left " + strikes + " · clean " + Mathf.RoundToInt(Clean * 100) + "%" + (crackedN > 0 ? " · cracked " + crackedN : "");
+    }
 
     // ---------- jeweller
     static int step; static float stepT, zc, zw, speed; static readonly List<float> bScore = new List<float>();
@@ -154,5 +211,5 @@ public static class Mini
         return "A " + QName(quality) + " " + gem + " " + piece + " (quality " + quality + "%)";
     }
 
-    static void FinishFx() { Game.me.shake = .5f; HUD.Flash(.4f); HUD.Toast("A " + QName(quality) + " " + gem + (mode == 2 ? " " + piece : "") + " is ready!", 3); }
+    static void FinishFx() { Game.me.shake = .5f; HUD.Flash(.4f); HUD.Toast(mode == 3 ? "A " + QName(quality) + " " + art.n + " is carved: " + Rules.ArtText(art) : "A " + QName(quality) + " " + gem + (mode == 2 ? " " + piece : "") + " is ready!", 3); }
 }

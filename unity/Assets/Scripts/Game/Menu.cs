@@ -195,6 +195,16 @@ public static class Menu
             }
             Grid(items.Length, 270, (i, w) => CardH(cards[i], w), (i, r) => { if (DrawCard(cards[i], r) && Rules.Buy(items[i])) { Game.I.Sfx("buy"); S.Save(); } });
         }
+        { int own = 0; foreach (var q in ART) if (State.Get(S.art, q.k) != 0) own++; Sec("Carvings", own + "/" + ART.Length); }
+        Grid(ART.Length, 270, (i, w) => 54, (i, r) =>
+        {
+            var q = ART[i]; bool done = State.Get(S.art, q.k) != 0; float a = done ? 1 : .5f;
+            Box(r, done ? Hex("#d9a35a14") : Hex("#ffffff07"), 12); Border(r, done ? Hex("#d9a35a66") : A(Hex("#ffffff14"), a), 1, 12);
+            var ib = new Rect(r.x + 11, r.y + r.height / 2 - 17, 34, 34); Box(ib, A(Hex("#ffffff10"), a), 10);
+            if (done) Mini.DrawShape(new Rect(ib.x + 5, ib.y + 5, 24, 24), q.k, Mini.ShapeCol(q.k)); else Text(ib, "?", 18, A(Color.white, .5f), true, TextAnchor.MiddleCenter);
+            Text(new Rect(r.x + 55, r.y + 9, r.width - 64, 18), done ? q.n + " · " + Mini.QName(Rules.ArtQuality(q)) : "Not carved yet", 13, A(cream, a), true);
+            Text(new Rect(r.x + 55, r.y + 27, r.width - 64, 18), done ? Rules.ArtText(q) : "Carve it at the carve bench: " + q.d, 12, A(mute, a), false, TextAnchor.UpperLeft, true);
+        });
         Sec("Achievements", Rules.AchN() + "/" + ACH.Length + " · +" + Rules.AchN() * 2 + "% coins");
         Grid(ACH.Length, 270, (i, w) => 54, (i, r) =>
         {
@@ -581,7 +591,7 @@ public static class Menu
                 break;
             case "carve":
                 title = "Carve bench";
-                foreach (var a in ART) { var aa = a; if (State.Get(S.art, a.k) != 0) rows.Add((null, null, null, null, null, a.n + " carved: " + a.d)); else rows.Add(("Carve: " + a.n, a.d, new[] { ("pl", a.pl), ("gold", a.g) }, () => { S.art[aa.k] = 1; HUD.Toast(aa.n + " carved: " + aa.d, 4); }, "Carve", null)); }
+                foreach (var a in ART) { var aa = a; if (State.Get(S.art, a.k) != 0) rows.Add((null, null, null, null, null, a.n + " carved: " + a.d)); else rows.Add(("Carve: " + a.n, a.d, new[] { ("pl", a.pl), ("gold", a.g) }, () => Mini.Carve(aa), "Carve", null)); }
                 break;
             case "gem":
                 title = "Jeweller"; intro = "You have " + State.Get(S.mat, "gem") + " gems, " + State.Get(S.mat, "iron") + " iron. Necklaces give 12%, rings 6%. Emeralds add luck, diamonds add damage; on helpers either one makes them faster.";
