@@ -10,7 +10,7 @@ public class Village
 {
     public static Village I;
     readonly World W;
-    public static readonly Vector2 SAW = new Vector2(-14, -23), KILN = new Vector2(14, -23), GEM = new Vector2(0, -31), CARVE = new Vector2(-30, -13), CUT = new Vector2(30, -13);
+    public static readonly Vector2 SAW = new Vector2(-22, -23), KILN = new Vector2(-14, -23), HB = new Vector2(-6, -23), GEM = new Vector2(0, -31), CARVE = new Vector2(-30, -13), CUT = new Vector2(30, -13);
     public class Station { public string id, n; public float x, z, r; }
     public readonly List<Station> STATIONS = new List<Station>();
     public class House { public Transform g, door; public List<Transform> parts = new List<Transform>(); public Label zzz; public float x, z, ry, swing, doorRy; public int sleepers; public Vector2 step, inside; }
@@ -20,7 +20,7 @@ public class Village
     Transform blade, rideLog, ridePlank, fire; readonly List<Spr> puffs = new List<Spr>();
     readonly List<Transform> bricks = new List<Transform>(), necklaces = new List<Transform>(), rings = new List<Transform>();
     public Material brickMat, flowerFallback;
-    TextMesh sawSign, kilnSign, gemSign;
+    TextMesh sawSign, kilnSign, gemSign, houseSign;
     public Texture2D puffTex;
 
     static float StreetX(float z) { return Mathf.Sin(Mathf.Max(0, z - 2) / 18 * Mathf.PI * 1.5f) * .9f; }
@@ -80,6 +80,16 @@ public class Village
         AddVillager(SAW.x - .8f, SAW.y - .85f, 0, W.plaidRed, "beanie", "hammer", 5);
         sawSign = W.Sign("SAWMILL", SAW.x + .6f, 1.9f, SAW.y + 2.2f).sub;
 
+        // house builder: drafting table with a little model house, beside the sawmill and brickworks
+        Shed(HB.x, HB.y, 3.4f, 2.2f, M.Std(map: Tex.Cloth("#5a3a2a")));
+        Box(3f, .12f, .9f, plank, HB.x, .9f, HB.y + .3f); foreach (var s in new[] { -1, 1 }) Box(.14f, .9f, .8f, beam, HB.x + s * 1.3f, .45f, HB.y + .3f);
+        Box(.9f, .3f, .7f, linen, HB.x - .6f, 1.11f, HB.y + .3f); Box(.9f, .05f, .8f, M.Std(0xc8442a), HB.x - .6f, 1.3f, HB.y + .3f);
+        Sc.Mesh(Geo.Cone(.6f, .35f, 4), M.Std(0xc8442a)).At(HB.x - .6f, 1.5f, HB.y + .3f).RotY(Mathf.PI / 4);
+        for (int i = 0; i < 4; i++) Box(.5f, .06f, .25f, plank, HB.x + .7f, 1f + i * .06f, HB.y + .3f).RotY(i * .12f);
+        for (int i = 0; i < 3; i++) Sc.Mesh(Geo.Box(.34f, .15f, .17f), M.Std(0xa5482e)).At(HB.x + 1f, 1.02f + i * .15f, HB.y + .3f);
+        AddVillager(HB.x + .4f, HB.y - .6f, 0, W.plaidGreen, "cap", "hammer", 6);
+        houseSign = W.Sign("HOUSE BUILDER", HB.x, 3.5f, HB.y + 1.3f, false).sub;
+
         // cobbled street with lamps, garden fences and flower beds
         {
             var cp = new Painter(512, 512); cp.FillRect(0, 0, 512, 512, "#4a4034");
@@ -105,7 +115,7 @@ public class Village
         }
         {
             var pathM = M.Std(0x8a8478, Tex.stone, offset: -5);
-            foreach (var d in new[] { SAW, KILN, GEM, CARVE, CUT })
+            foreach (var d in new[] { SAW, KILN, HB, GEM, CARVE, CUT })
             {
                 var from = new Vector2(0, -5); var to = new Vector2(d.x, d.y + 3.2f); var dir = to - from; float len = dir.magnitude;
                 var pth = Box(1.7f, .03f, len, pathM, (from.x + to.x) / 2, .03f, (from.y + to.y) / 2); pth.RotY(Mathf.Atan2(dir.x, dir.y));
@@ -203,7 +213,8 @@ public class Village
         foreach (var (dx, c) in new[] { (-.5f, 0x2fe07a), (.5f, 0xdff6ff) }) Sc.Mesh(Geo.Octahedron(.16f), M.Std(c, emissive: c, emissiveIntensity: .5f, metal: .2f, rough: .1f)).At(CUT.x + dx, 1.15f, CUT.y + .4f);
         W.Sign("GEM CUTTER", CUT.x, 3.5f, CUT.y + 1.2f, false);
 
-        STATIONS.Add(new Station { id = "saw", x = SAW.x, z = SAW.y + 2.6f, r = 3.4f, n = "Sawmill and house-maker" });
+        STATIONS.Add(new Station { id = "saw", x = SAW.x, z = SAW.y + 2.6f, r = 3.4f, n = "Sawmill" });
+        STATIONS.Add(new Station { id = "house", x = HB.x, z = HB.y + 2.4f, r = 3.2f, n = "House builder" });
         STATIONS.Add(new Station { id = "kiln", x = KILN.x, z = KILN.y + 2.6f, r = 3.4f, n = "Brickworks" });
         STATIONS.Add(new Station { id = "gem", x = GEM.x, z = GEM.y + 2, r = 3.2f, n = "Jeweller" });
         STATIONS.Add(new Station { id = "carve", x = CARVE.x, z = CARVE.y + 1.8f, r = 3, n = "Carve bench" });
@@ -238,6 +249,7 @@ public class Village
         {
             case "mirror": p.Ellipse(64, 64, 28, 38, 0, "#cfe6f0"); p.Ellipse(64, 64, 20, 30, 0, "#e8f6ff"); break;
             case "saw": p.FillRect(30, 52, 64, 26, "#8a5a2c"); p.Ellipse(94, 65, 11, 13, 0, "#d9a866"); p.Ellipse(94, 65, 5, 6, 0, "#a9763e"); p.Line(34, 58, 88, 58, 2, Painter.Hex("#5a3818")); p.Line(34, 70, 88, 70, 2, Painter.Hex("#5a3818")); break;
+            case "house": { var d = new List<Vector2> { new Vector2(30, 66), new Vector2(64, 34), new Vector2(98, 66) }; p.Fill(d, Painter.Hex("#c8442a")); p.FillRect(38, 66, 52, 32, "#f0dcc0"); p.FillRect(58, 76, 12, 22, "#8a5a32"); break; }
             case "kiln": for (int r = 0; r < 3; r++) for (int c = 0; c < 2; c++) { float x = 30 + c * 34 + (r % 2) * 17, y = 42 + r * 16; p.FillRect(x, y, 32, 14, "#c0532f"); } break;
             case "gem": { var d = new List<Vector2> { new Vector2(40, 52), new Vector2(52, 38), new Vector2(76, 38), new Vector2(88, 52), new Vector2(64, 92) }; p.Fill(d, Painter.Hex("#46d8ff")); p.Fill(new List<Vector2> { new Vector2(52, 38), new Vector2(76, 38), new Vector2(64, 52) }, Painter.Hex("#bff2ff")); break; }
             case "carve": p.Ellipse(64, 46, 14, 16, 0, "#9a9a9a"); p.FillRect(46, 60, 36, 34, "#8a8a8a"); p.FillRect(40, 92, 48, 8, "#6a6a6a"); break;
@@ -331,7 +343,7 @@ public class Village
     public void PaintSigns()
     {
         var S = Game.S;
-        sawSign.text = "Houses " + Mathf.Min(S.houses, 8) + "/8 · Planks " + S.pl; kilnSign.text = "Bricks " + S.br;
+        sawSign.text = "Planks " + S.pl; houseSign.text = "Houses " + Mathf.Min(S.houses, 8) + "/8"; kilnSign.text = "Bricks " + S.br;
         gemSign.text = "Necklaces " + S.acc.FindAll(p => p.t == "necklace").Count + " · Rings " + S.acc.FindAll(p => p.t == "ring").Count;
     }
     void Reveal(string kind)

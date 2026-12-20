@@ -34,7 +34,7 @@ The editor script in `Assets/Editor` switches the project to Linear colour on fi
   minimap, crosshair, health bars over trees and rocks, prompt, toasts, floating rewards, corner buttons, hotbar
 - Workshop (Tab): upgrades with bulk buying and achievements, cosmetics (tool finish, gloves, roofs,
   lantern glow), gear sets, stockpile, forge with all 7 tiers, companions (adoption), relics, rebirth and the acorn tree
-- Stations: sawmill and house-maker, brickworks, gem cutter, carve bench, jeweller with wearable accessories
+- Stations: sawmill, house builder, brickworks, gem cutter, carve bench, jeweller with wearable accessories
 - Power-up orbs, combo streaks, gear drops, relic rewards, all bonus formulas
 - Crew: hiring, district duty, hauling, beds and rest, training, proficiency, away earnings
 - Pets in the world: dog fetches, cat follows, boar rams rocks, petting
