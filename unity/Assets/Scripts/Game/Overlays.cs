@@ -78,7 +78,7 @@ public static class Overlay
     // ================= settings
     static string kbWait; static float hardT = -9;
     public static void OpenSettings() { Show("settings"); kbWait = null; }
-    static readonly (string k, string n)[] SL = { ("master", "Master volume"), ("music", "Music"), ("amb", "Ambience & steps"), ("fx", "Combat & breaking"), ("ui", "Rewards & interface") };
+    static readonly (string k, string n)[] SL = { ("master", "Master volume"), ("music", "Music"), ("amb", "Ambience"), ("fx", "Combat & breaking"), ("ui", "Rewards & interface") };
     static float lastH = 600;
     static void SettingsPanel(Event e)
     {
@@ -117,10 +117,6 @@ public static class Overlay
         y += Seg(ix, y + 8, inner, kb) + 16;
         if (Button(new Rect(ix, y + 10, inner, 40), "Reset keys", Hex("#221d17"), Hex("#3d3528"), cream)) { Settings.ResetKeys(); kbWait = null; }
         y += 50;
-        Text(new Rect(ix, y + 10, inner, 20), "Walking sound", 15, accent, true); y += 32;
-        var st = new List<(string, string, bool, Action)>();
-        foreach (var (v, n) in new[] { (1, "Soft thud"), (2, "Wooden tap"), (3, "Gravel crunch"), (0, "Classic") }) { int vv = v; st.Add((n, null, Settings.steps == v, () => { Settings.steps = vv; Settings.Save(); Snd.Play("step"); })); }
-        y += Seg(ix, y + 8, inner, st) + 16;
         if (Button(new Rect(ix, y + 10, inner, 40), "Edit character" + (Game.S.LooksWait() > 0 ? " (wait " + State.Mmss(Game.S.LooksWait()) + ")" : ""), Hex("#221d17"), Hex("#3d3528"), cream)) OpenCreator(false);
         y += 50;
         if (Button(new Rect(ix, y + 10, inner, 40), "Change class" + (Game.S.ClsWait() > 0 ? " (wait " + State.Mmss(Game.S.ClsWait()) + ")" : ""), Hex("#221d17"), Hex("#3d3528"), cream)) OpenClass(true);

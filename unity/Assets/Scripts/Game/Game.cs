@@ -212,6 +212,8 @@ public partial class Game : MonoBehaviour
         t.stump.Vis(false); S.total++; Advance(t); Sfx("creak", Near(t)); if (own) Reward(t);
     }
     // gear drops, combo streak and the flash on every felled tree or broken rock
+    static Material goldLeaf;
+    Material GoldLeaf() { if (goldLeaf == null) goldLeaf = M.Std(0xffd23f); return goldLeaf; }
     void LuckyPay(Node t)
     {
         string it = t.rock ? ROCKS[t.k].item : KINDS[t.k].item; long c = (long)(20 * DIST[t.d].val * 3);
@@ -477,7 +479,7 @@ public partial class Game : MonoBehaviour
                 t.leaves.Sc1(1 - gone * gone); t.trunk.Sc3(1 - gone, 1, 1 - gone);
                 if (gone >= 1) { t.top.Vis(false); t.state = "stump"; t.age = 0; }
             }
-            else if (t.state != "absorbed") { t.age += dt; if (t.age > 35 / ((1 + S.up["seeds"] * .3f) * (1 + S.pk["soil"] * .08f)) && Dist(t) > 8) { t.lucky = Random.value < .001f; wld.Grow(t); } }
+            else if (t.state != "absorbed") { t.age += dt; if (t.age > 35 / ((1 + S.up["seeds"] * .3f) * (1 + S.pk["soil"] * .08f)) && Dist(t) > 8) { t.lucky = Random.value < .001f; wld.Grow(t); if (t.lucky) t.leavesR.sharedMaterial = GoldLeaf(); } }
         }
         foreach (var t in wld.rocks)
         {

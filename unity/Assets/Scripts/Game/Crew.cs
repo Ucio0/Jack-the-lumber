@@ -94,7 +94,7 @@ public partial class Game
                     if (r.phase == "walk") { w.st = "Heading to rest"; Go(1.5f, 2.5f); if (hypot(b.x - 1.5f, b.z - 2.5f) < 1.4f) { r.phase = r.bed ? "sleep" : "sit"; r.hid = r.bed; } }
                     else
                     {
-                        w.en = Mathf.Min(100, w.en + dt * (r.bed ? 100 / 14f * (1 + S.hc * .3f) : 100 / 45f) * (w.tr == 0 ? 1.5f : 1)); w.st = r.bed ? "Sleeping at home" : "Catching its breath (no free bed)";
+                        w.en = Mathf.Min(100, w.en + dt * (r.bed ? 100 / 14f * (1 + S.hc * .3f + Rules.RoofB(3) + S.pk["night"] * .1f) : 100 / 45f) * (w.tr == 0 ? 1.5f : 1)); w.st = r.bed ? "Sleeping at home" : "Catching its breath (no free bed)";
                         if (w.en >= 100) { w.bed = false; b.rest = null; b.x = 1.5f; b.z = 2.5f; }
                     }
                     continue;
