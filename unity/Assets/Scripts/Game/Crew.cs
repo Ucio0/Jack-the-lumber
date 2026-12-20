@@ -20,18 +20,21 @@ public partial class Game
     readonly Dictionary<Worker, Helper> liveOf = new Dictionary<Worker, Helper>();
     float passAcc;
 
-    // every helper in the current realm says a random line every 10-20 s; "chop chop" is for lumberjacks only
+    // one helper at a time says a random line, with a shared cooldown so lines never overlap; "chop chop" is for lumberjacks only
     static readonly string[] LINES = { "revelion", "munca", "ora_noua", "pog_day" };
     static readonly Dictionary<string, AudioClip> clips = new Dictionary<string, AudioClip>();
+    static float nextVoice;
     void Speak(Helper b, float dt)
     {
         if ((b.say -= dt) > 0) return;
-        b.say = rnd(10, 20);
+        b.say = rnd(20, 40);
+        if (Time.time < nextVoice) return;
         if (!b.g.gameObject.activeInHierarchy || Synth.muted) return;
         int n = LINES.Length + (b.w.c == "lumberjack" ? 1 : 0), i = Random.Range(0, n); string k = i < LINES.Length ? LINES[i] : "chop_chop";
         if (!clips.TryGetValue(k, out var clip)) clips[k] = clip = Resources.Load<AudioClip>("Voice/" + k);
         if (clip == null) return;
         if (b.voice == null) { b.voice = b.g.gameObject.AddComponent<AudioSource>(); b.voice.spatialBlend = 1; b.voice.minDistance = 4; b.voice.maxDistance = 40; }
+        nextVoice = Time.time + clip.length + rnd(25, 50);
         b.voice.PlayOneShot(clip, Mathf.Clamp01(Settings.fx * Settings.master * 5));
     }
 
