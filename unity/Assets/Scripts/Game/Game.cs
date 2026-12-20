@@ -42,7 +42,7 @@ public partial class Game : MonoBehaviour
         var cg = new GameObject("Main Camera"); cg.tag = "MainCamera";
         cam = cg.AddComponent<Camera>(); cam.fieldOfView = 72; cam.nearClipPlane = .1f; cam.farClipPlane = 400; cam.allowHDR = true; cam.allowMSAA = true;
         cam.clearFlags = CameraClearFlags.SolidColor; cam.backgroundColor = C(0xac9c88); cam.cullingMask = ~(1 << Hands.LAYER | 1 << Hero.LAYER);
-        cg.AddComponent<AudioListener>(); cg.AddComponent<Synth>();
+        cg.AddComponent<AudioListener>(); cg.AddComponent<Synth>(); cg.AddComponent<AmbientOcclusion>();
         wld.sun.cullingMask = ~(1 << Hands.LAYER | 1 << Hero.LAYER);
         hands = new Hands(wld, cam);
         // world and hands render into one HDR target; a last camera runs the post chain to the screen
@@ -304,7 +304,8 @@ public partial class Game : MonoBehaviour
         if (Settings.Down("pick")) Select(1);
         if (Input.mouseScrollDelta.y != 0 && Cursor.lockState == CursorLockMode.Locked) { tool = (tool + 1) % 2; me.equip = 0; }
         if (Settings.Down("inspect") && cine == null && tool < 2 && me.insp <= 0) { me.insp = 2.4f; Sfx("power"); }
-        if (Input.GetKeyDown(KeyCode.Space) && cine == null && hook == null && me.y <= .02f && me.stun <= 0) { me.vy = 8.2f; me.y = .02f; Sfx("step"); }
+        if (Input.GetKeyDown(KeyCode.Space) && hook != null) HookCancel();
+        else if (Input.GetKeyDown(KeyCode.Space) && cine == null && hook == null && me.y <= .02f && me.stun <= 0) { me.vy = 8.2f; me.y = .02f; Sfx("step"); }
         if (Settings.Down("throw")) ThrowTool();
         if (Settings.Down("hook")) Grapple();
         if (Input.GetKeyDown(KeyCode.E)) Interact();
@@ -442,10 +443,11 @@ public partial class Game : MonoBehaviour
         if (me.insp > 0) { me.insp -= dt; if (me.swing > 0 || hook != null) me.insp = 0; }
         float l = Mathf.Max(1, hypot(f, s)), sp = (4.6f + S.up["boots"] * .45f) * (1 + S.pk["feet"] * .05f) * (1 + Rules.Ab("walk") + Rules.GearWalk() + Rules.BonusWalk()) * (me.rootT > 0 ? .35f : 1) * (Rules.Buff("coffee") ? 1.6f : 1) * (Key(KeyCode.LeftShift) || Key(KeyCode.RightShift) ? 1.45f : 1);
         float sin = Mathf.Sin(me.yaw), cos = Mathf.Cos(me.yaw), k = ease(f != 0 || s != 0 ? 8 : 11, dt);
+        if (hook != null && !hook.pull) k = 0; else if (fling && me.y > 0) k *= .1f; // the hook and its swing own your speed
         me.vx += ((-sin * f + cos * s) / l * sp - me.vx) * k; me.vz += ((-cos * f - sin * s) / l * sp - me.vz) * k;
         if (hook != null) HookStep(dt);
         float ox = me.x, oz = me.z; me.x += me.vx * dt; me.z += me.vz * dt;
-        if (hook == null && (me.y > 0 || me.vy > 0)) { me.vy -= 24 * dt; me.y = Mathf.Max(0, me.y + me.vy * dt); if (me.y == 0) me.vy = 0; }
+        if ((hook == null || hook.pull) && (me.y > 0 || me.vy > 0)) { me.vy -= 24 * dt; me.y = Mathf.Max(0, me.y + me.vy * dt); if (me.y == 0) { me.vy = 0; fling = false; } }
         System.Action<float, float, float> push = (cx, cz, r) => { float dx = me.x - cx, dz = me.z - cz, d = hypot(dx, dz); if (d < r && d > 0) { me.x = cx + dx / d * r; me.z = cz + dz / d * r; } };
         if (realm == "wood") foreach (var t in wld.trees) if (t.state == "up") push(t.x, t.z, .85f * t.s);
         if (realm == "mine") foreach (var t in wld.rocks) if (t.state == "up") push(t.x, t.z, 1.35f);

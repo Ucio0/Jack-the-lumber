@@ -29,5 +29,33 @@ SubShader {
    c=pow(saturate(c),float3(2.2,2.2,2.2)); // back to linear: Unity encodes to sRGB on the way out
    return float4(c,1.);}
  ENDCG }
+ Pass{ CGPROGRAM
+  #pragma vertex vert
+  #pragma fragment f
+  #pragma target 3.0
+  // pass 3: ambient occlusion from the depth buffer (normal rebuilt from depth, 12 hemisphere samples)
+  sampler2D_float _CameraDepthTexture; float4 _AO; // x radius in metres, y strength, z fade distance
+  float3 P(float2 u){float d=LinearEyeDepth(SAMPLE_DEPTH_TEXTURE(_CameraDepthTexture,u));return float3((u*2-1)/float2(unity_CameraProjection._m00,unity_CameraProjection._m11)*d,d);}
+  float3 H3(float2 u,float k){return frac(sin(float3(dot(u,float2(12.9898,78.233))+k*7.13,dot(u,float2(39.346,11.135))+k*3.71,dot(u,float2(73.156,52.235))+k*5.37))*43758.5453);}
+  float4 f(v2f i):SV_Target{
+   float3 p=P(i.u);if(p.z>_AO.z)return 1;
+   float3 n=normalize(cross(ddy(p),ddx(p)));if(dot(n,p)>0)n=-n;
+   float o=0;
+   [unroll] for(int k=0;k<12;k++){
+    float3 d=normalize(H3(i.u,k)*2-1);if(dot(d,n)<0)d=-d;float s=(k+1)/12.;
+    float3 q=p+(d*lerp(.1,1,s*s)+n*.05)*_AO.x;
+    float2 u=q.xy*float2(unity_CameraProjection._m00,unity_CameraProjection._m11)/q.z*.5+.5;
+    float sd=LinearEyeDepth(SAMPLE_DEPTH_TEXTURE(_CameraDepthTexture,u));
+    o+=(sd<q.z-.02?1:0)*smoothstep(0,1,_AO.x/abs(p.z-sd));
+   }
+   float a=1-o/12*_AO.y*(1-smoothstep(_AO.z*.6,_AO.z,p.z));
+   return float4(a,a,a,1);}
+ ENDCG }
+ Pass{ CGPROGRAM
+  #pragma vertex vert
+  #pragma fragment f
+  // pass 4: darken the lit image by the blurred occlusion
+  float4 f(v2f i):SV_Target{float4 c=tex2D(_MainTex,i.u);c.rgb*=tex2D(_Bloom,i.u).r;return c;}
+ ENDCG }
 }
 }

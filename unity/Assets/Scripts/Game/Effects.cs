@@ -151,3 +151,26 @@ public class PostFX : MonoBehaviour
         RenderTexture.ReleaseTemporary(a); RenderTexture.ReleaseTemporary(b);
     }
 }
+
+// Screen-space ambient occlusion on the world camera: soft contact shadows in creases,
+// under logs and roofs and between rocks. Runs before the hands are drawn, so they stay clean.
+[RequireComponent(typeof(Camera))]
+public class AmbientOcclusion : MonoBehaviour
+{
+    Material m;
+    void OnEnable() { GetComponent<Camera>().depthTextureMode |= DepthTextureMode.Depth; }
+    [ImageEffectOpaque] // before glass, smoke and particles
+    void OnRenderImage(RenderTexture src, RenderTexture dst)
+    {
+        if (m == null) m = new Material(M.Sh("TT/Post"));
+        int w = Mathf.Max(1, src.width >> 1), h = Mathf.Max(1, src.height >> 1);
+        var a = RenderTexture.GetTemporary(w, h, 0, RenderTextureFormat.ARGBHalf); var b = RenderTexture.GetTemporary(w, h, 0, RenderTextureFormat.ARGBHalf);
+        a.filterMode = b.filterMode = FilterMode.Bilinear;
+        m.SetVector("_AO", new Vector4(.9f, 1.1f, 70, 0));
+        Graphics.Blit(src, a, m, 3);
+        m.SetVector("_D", new Vector4(1f / w, 0)); Graphics.Blit(a, b, m, 1);
+        m.SetVector("_D", new Vector4(0, 1f / h)); Graphics.Blit(b, a, m, 1);
+        m.SetTexture("_Bloom", a); Graphics.Blit(src, dst, m, 4);
+        RenderTexture.ReleaseTemporary(a); RenderTexture.ReleaseTemporary(b);
+    }
+}

@@ -6,3 +6,6 @@
 [Uu]ser[Ss]ettings/
 *.csproj
 *.sln
+# free photo textures, downloaded by Assets/Editor/FreeAssets.cs
+/Assets/Resources/Photo/
+/Assets/Resources/Photo.meta

@@ -22,6 +22,19 @@ public static class Tex
     }
     static Color H(string s) { return Painter.Hex(s); }
 
+    // Free CC0 photo textures from Poly Haven (fetched by Editor/FreeAssets into Resources/Photo).
+    // When one is there it replaces the painted pixels, rescaled to the painted colour average,
+    // so tints, seasons and normal maps built from the painter keep working. Missing: painted look stays.
+    public static void Photo(Painter p, string name)
+    {
+        var t = Resources.Load<Texture2D>("Photo/" + name); if (t == null || !t.isReadable) return;
+        Color pm = Mean(p.px), tm = Color.black; var c = new Color[p.px.Length];
+        for (int y = 0; y < p.H; y++) for (int x = 0; x < p.W; x++) { var v = t.GetPixelBilinear((x + .5f) / p.W, 1 - (y + .5f) / p.H); c[y * p.W + x] = v; tm += v; }
+        tm /= c.Length; float kr = pm.r / Mathf.Max(.01f, tm.r), kg = pm.g / Mathf.Max(.01f, tm.g), kb = pm.b / Mathf.Max(.01f, tm.b);
+        for (int i = 0; i < c.Length; i++) p.px[i] = new Color(Mathf.Clamp01(c[i].r * kr), Mathf.Clamp01(c[i].g * kg), Mathf.Clamp01(c[i].b * kb), 1);
+    }
+    static Color Mean(Color[] px) { var m = Color.black; foreach (var c in px) m += c; return m / px.Length; }
+
     public static Painter groundP, barkP, birchP, wallP, stoneP, dirtP, plankP, beamP;
     public static Texture2D ground, groundN, bark, birch, ring, oakLeaf, birchLeaf, needle, wall, stone, stoneN, dirt, dirtN, soft, plank, brick, brickN, beam, plankN, beamN, barkN, birchN, dot;
     public static Texture2D[] seaGround;
@@ -44,6 +57,7 @@ public static class Tex
             for (int i = 0; i < 900; i++) g.Ellipse(rnd(0, w), rnd(0, h), rnd(4, 9), rnd(2, 4), rnd(0, TAU), H(e[i % 4]));
             g.Mottle(new[] { 16, 64, 512 }, .35f);
         }
+        Photo(groundP, "ground");
         ground = Make(groundP, new Vector2(24, 24));
         groundN = Normals(groundP, ground, 3);
         seaGround = new[] { Grade(0), ground, Grade(2), Grade(3) };
@@ -61,6 +75,7 @@ public static class Tex
             }
             g.Mottle(new[] { 32, 256 }, .4f);
         }
+        Photo(barkP, "bark");
         bark = Make(barkP, new Vector2(2, 2)); barkN = Normals(barkP, bark, 4);
 
         birchP = P(256, 512);
@@ -129,6 +144,7 @@ public static class Tex
             for (int i = 0; i < 40; i++) g.Ellipse(rnd(0, w), rnd(0, h), rnd(6, 30), rnd(5, 20), rnd(0, 3), H("#6c7a3a55"));
             g.Mottle(new[] { 8, 32, 256 }, .45f);
         }
+        Photo(stoneP, "stone");
         stone = Make(stoneP, new Vector2(2, 1)); stoneN = Normals(stoneP, stone, 4);
 
         dirtP = P(512, 512);
@@ -138,6 +154,7 @@ public static class Tex
             for (int i = 0; i < 2600; i++) g.Ellipse(rnd(0, w), rnd(0, h), rnd(1, 5), rnd(1, 4), rnd(0, 3), H(c[i % 5]));
             g.Mottle(new[] { 8, 64, 512 }, .45f);
         }
+        Photo(dirtP, "dirt");
         dirt = Make(dirtP, new Vector2(3, 3)); dirtN = Normals(dirtP, dirt, 2.5f);
         {
             var g = P(128, 128);
@@ -149,7 +166,7 @@ public static class Tex
             soft = Make(g);
         }
 
-        plankP = Grain("#b98d58", "#7a542e99", "#d9b47e99"); plank = Make(plankP); plankN = Normals(plankP, plank, 2);
+        plankP = Grain("#b98d58", "#7a542e99", "#d9b47e99"); Photo(plankP, "plank"); plank = Make(plankP); plankN = Normals(plankP, plank, 2);
         { // red bricks in running bond with pale mortar
             var bp = P(256, 256); bp.FillRect(0, 0, 256, 256, "#cdbfa8");
             for (int r = 0; r < 8; r++) for (int c = -1; c < 4; c++)

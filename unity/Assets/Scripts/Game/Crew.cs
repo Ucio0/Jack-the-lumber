@@ -180,7 +180,7 @@ public partial class Game
     }
 
     // ================= companions
-    class PetBody { public Transform g, bd, hd, tl; public List<Transform> legs = new List<Transform>(), ears = new List<Transform>(); public float x, z, ph, vy, y, yaw, ry; }
+    public class PetBody { public Transform g, bd, hd, tl; public List<Transform> legs = new List<Transform>(), ears = new List<Transform>(); public float x, z, ph, vy, y, yaw, ry; }
     PetBody pet; string petKind, petBusyK; float petT = 4, petHappy, petRam, petLunge; int petMoving; Node petTarget; Vector2 petGoal; Transform petStk, petStkW;
     public bool PetNear { get { return pet != null && hypot(pet.x - me.x, pet.z - me.z) < 3.4f && !menu; } }
 
