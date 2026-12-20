@@ -220,7 +220,7 @@ public partial class Game : MonoBehaviour
     void DropGear(bool rock)
     {
         string set = rock ? "mn" : "lj"; var miss = new List<GearPiece>(); foreach (var x in GEAR[set].p) if (State.Get(S.gear, set + "_" + x.sl) == 0) miss.Add(x);
-        if (miss.Count == 0 || Random.value > .001f * (1 + S.up["luck"] * .15f)) return;
+        if (miss.Count == 0 || Random.value > .001f) return;
         var g = miss[Random.Range(0, miss.Count)]; S.gear[set + "_" + g.sl] = 1; S.geq[set + "_" + g.sl] = 1;
         HUD.Toast("Found: " + g.n + "!" + (Rules.SetOn(set) ? " Set complete: +10% damage to " + GEAR[set].t : ""), 6); HUD.Floater(g.n, Painter.Hex("#9fe0ff"), HUD.vw / 2, HUD.vh * .45f, 30, -40, 3000); Sfx("power"); HUD.Flash(.6f); S.Save();
     }
@@ -325,10 +325,10 @@ public partial class Game : MonoBehaviour
     {
         int g = Rules.Pending(); if (Rules.Cl() < 3 || g < 1) return;
         var o = S; var n = new State();
-        n.cls = o.cls; n.clsT = o.clsT; n.chT = o.chT; n.cosOwn = o.cosOwn; n.cosEq = o.cosEq; n.acorns = o.acorns + g; n.pk = o.pk; n.ach = o.ach; n.rebirths = o.rebirths + 1; n.bk = o.bk; n.ch = o.ch; n.pets = o.pets; n.pet = o.pet; n.pt = o.pt;
-        n.gear = o.gear; n.geq = o.geq; n.fg = o.fg; n.life = o.life; n.total = o.total; n.mined = o.mined; n.art = o.art; n.cut = o.cut;
-        foreach (var p in o.acc) n.acc.Add(new Acc { id = p.id, t = p.t, s = p.s, on = p.on == "me" ? "me" : null });
-        n.coins = 150 * n.pk["head"]; // gold resets to 0; only the Head start perk grants coins S = n;
+        n.cls = o.cls; n.clsT = o.clsT; n.chT = o.chT; n.acorns = o.acorns + g; n.ach = o.ach; n.rebirths = o.rebirths + 1; n.ch = o.ch;
+        n.life = o.life; n.total = o.total; n.mined = o.mined;
+        n.coins = 150 * n.pk["head"]; // gold resets to 0; only the Head start perk grants coins
+        S = n;
         ResetWorld(); Menu.Toggle(false); Travel("base", true);
         HUD.Toast("Reborn! +" + g + " golden acorns. You are stronger, and the valley is tougher", 7); HUD.Flash(1); Sfx("power"); Sfx("buy"); HUD.Coins(80);
         HUD.Floater("REBIRTH " + S.rebirths, Painter.Hex("#ffd23f"), HUD.vw / 2, HUD.vh * .4f, 50, -60, 2400); S.Save();
