@@ -25,7 +25,7 @@ public class State
     public float extra;
     public string cls = "", rl = "base", pet;
     public Dictionary<string, int> pk = new Dictionary<string, int>(), ach = new Dictionary<string, int>(), up = new Dictionary<string, int>();
-    public Dictionary<string, int> inv = new Dictionary<string, int> { { "pine", 0 }, { "oak", 0 }, { "birch", 0 }, { "stone", 0 }, { "coal", 0 }, { "iron", 0 }, { "gem", 0 } };
+    public Dictionary<string, int> inv = new Dictionary<string, int> { { "pine", 0 }, { "oak", 0 }, { "birch", 0 }, { "stone", 0 }, { "coal", 0 }, { "iron", 0 }, { "gem", 0 }, { "clay", 0 }, { "granite", 0 }, { "copper", 0 }, { "salt", 0 }, { "obsidian", 0 }, { "slate", 0 }, { "sulfur", 0 }, { "mithril", 0 } };
     public Dictionary<string, int> made = new Dictionary<string, int> { { "wood", 0 }, { "stone", 0 }, { "gem", 0 }, { "iron", 0 } };
     public Dictionary<string, int> cut = new Dictionary<string, int> { { "emerald", 0 }, { "diamond", 0 } };
     public Dictionary<string, int> cq = new Dictionary<string, int>(); // summed quality of the cut stones in stock
