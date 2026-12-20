@@ -33,7 +33,7 @@ public static class Snd
     }
     static void Step()
     {
-        bus = Synth.AMB; int st = Settings.steps;
+        bus = Synth.AMB; int st = 1; // walking sound is always the soft thud
         if (st == 1) { T(rnd(70, 90), .09f, .5f, "sine", 45); H(rnd(300, 450), .06f, .12f); return; }
         if (st == 2) { T(rnd(260, 320), .05f, .18f, "triangle", 200); T(rnd(500, 600), .03f, .08f); return; }
         if (st == 3) { H(rnd(900, 1300), .05f, .2f, "bandpass", 0, 2); H(rnd(1800, 2400), .04f, .1f, "bandpass", .04f, 2); return; }

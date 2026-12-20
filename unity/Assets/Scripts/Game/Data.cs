@@ -71,6 +71,9 @@ public static partial class Data
         new ShopItem{g="Tools",k="swing",n="Quick hands",d="Swing 10% faster",c=60,m=1.9f,max=10},
         new ShopItem{g="Tools",k="luck",n="Lucky strike",d="8% more chance of a double hit",c=120,m=2,max=8},
         new ShopItem{g="Tools",k="bonus",n="Rich veins",d="10% more chance of an extra drop",c=100,m=1.9f,max=10},
+        new ShopItem{g="Tools",k="thrdmg",n="Heavier throws",d="Thrown tools hit 15% harder per level",c=200,m=2,max=8},
+        new ShopItem{g="Tools",k="thrcd",n="Quick throw",d="Throw cooldown 8% shorter per level",c=200,m=2,max=8},
+        new ShopItem{g="Tools",k="boom",n="Boomerang throw",d="Thrown tool flies back and hits once more",c=2000,m=1,max=1},
         new ShopItem{g="Character",k="bag",n="Bigger backpack",d="Carry 6 more items",c=20,m=1.6f},
         new ShopItem{g="Character",k="boots",n="Trail boots",d="Walk faster",c=40,m=1.8f,max=10},
         new ShopItem{g="Character",k="reach",n="Long arms",d="Gather items from farther away",c=45,m=1.8f,max=8},
@@ -78,12 +81,14 @@ public static partial class Data
         new ShopItem{g="Character",k="grapr",n="Long cable",d="Grapple range +5",c=250,m=2,max=6},
         new ShopItem{g="Character",k="luckorb",n="Four-leaf clover",d="Power-ups appear more often",c=150,m=2,max=6},
         new ShopItem{g="Character",k="long",n="Lasting charm",d="Power-ups last 15% longer",c=130,m=2,max=8},
-        new ShopItem{g="Trade and land",k="saw",n="Better saw blade",d="Wood sells for 25% more",c=90,m=1.9f},
+        new ShopItem{g="Trade and land",k="saw",n="Better saw blade",d="Wood sells for 25% more",c=900,m=1.9f},
         new ShopItem{g="Trade and land",k="cart",n="Delivery cart",d="Sells a full backpack for you, keeping 50% (+12.5% per level)",c=220,m=2.4f,max=4},
-        new ShopItem{g="Trade and land",k="smelt",n="Ore smelter",d="Stone, coal and iron sell for 25% more",c=90,m=1.9f},
+        new ShopItem{g="Trade and land",k="smelt",n="Ore smelter",d="Stone, coal and iron sell for 25% more",c=1200,m=1.9f},
         new ShopItem{g="Trade and land",k="seeds",n="Forester's seeds",d="Trees grow back sooner",c=60,m=1.8f,max=12},
         new ShopItem{g="Trade and land",k="geo",n="Prospector's survey",d="Rocks come back sooner",c=60,m=1.8f,max=12},
-        new ShopItem{g="Helpers",k="train",n="Helper training",d="Helpers move and work 20% faster",c=400,m=2.2f,max=8}};
+        new ShopItem{g="Helpers",k="train",n="Helper training",d="Helpers move and work 20% faster",c=400,m=2.2f,max=8},
+        new ShopItem{g="Helpers",k="crewpay",n="Crew wages",d="Helpers earn 8% more per level",c=250,m=2,max=10},
+        new ShopItem{g="Helpers",k="crewstr",n="Crew strength",d="Helpers get 5% stronger per level",c=300,m=2,max=10}};
 
     // seasons and realm lighting
     public class Season { public string n, e; public Vector3 hor, zen; public float cov; public int fog; public float dens, sun; public Vector3 grass; public int part; public float psz, pv, sway; }

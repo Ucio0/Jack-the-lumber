@@ -7,7 +7,7 @@ using static Data;
 public partial class Game
 {
     public class Hook { public float x, y, z, stand, t, fly, rs; public bool boss; }
-    class Thrown { public Transform g, inner; public Vector3 v; public float life, spin; public bool pick; }
+    class Thrown { public Transform g, inner; public Vector3 v; public float life, spin; public bool pick, back; }
     public static Hook hook; public static float hookCD, hookMax = 3, throwCD, throwMax = 1.1f; float hookBoss;
     readonly List<Thrown> thrown = new List<Thrown>();
     Transform hookRope, hookHead; Material metalMat;
@@ -79,7 +79,7 @@ public partial class Game
         else Sc.Box(.05f, .34f, .4f, metalMat, 0, .34f, .2f, inner);
         var d = CamDir(); var p = camP + d * .9f; p.y -= .22f; g.localPosition = p;
         thrown.Add(new Thrown { g = g, inner = inner, v = d * 30, life = 2, pick = pick });
-        throwCD = 1.1f / (1 + S.up["swing"] * .1f) / (Rules.Buff("coffee") ? 1.6f : 1); throwMax = throwCD; me.equip = -.35f; me.kick = 1; Sfx("chop");
+        throwCD = 1.1f / (1 + S.up["swing"] * .1f) / (1 + S.up["thrcd"] * .08f) / (Rules.Buff("coffee") ? 1.6f : 1); throwMax = throwCD; me.equip = -.35f; me.kick = 1; Sfx("chop");
     }
 
     void ThrowTick(float dt)
@@ -88,9 +88,9 @@ public partial class Game
         if (hook == null && hookRope != null && hookRope.gameObject.activeSelf) { hookRope.Vis(false); hookHead.Vis(false); }
         for (int i = thrown.Count - 1; i >= 0; i--)
         {
-            var o = thrown[i]; var pos = o.g.localPosition; var prev = pos; o.life -= dt; o.v.y -= 7 * dt; pos += o.v * dt; o.g.localPosition = pos;
+            var o = thrown[i]; var pos = o.g.localPosition; var prev = pos; o.life -= dt; o.v.y -= 7 * dt; if (o.back) { var to = new Vector3(me.x, 1.2f, me.z) - pos; o.v = to.normalized * 30; } pos += o.v * dt; o.g.localPosition = pos;
             if (o.v.sqrMagnitude > 1e-6f) o.g.localRotation = Quaternion.LookRotation(o.v); o.spin += dt * 22; o.inner.localRotation = EulerXYZ(o.spin, 0, 0);
-            bool rock = o.pick; float dmg = Damage(rock, false) * 2.2f; bool hit = false; int n = Mathf.Max(1, Mathf.CeilToInt(Vector3.Distance(prev, pos) / .6f));
+            bool rock = o.pick; float dmg = Damage(rock, false) * 2.2f * (1 + S.up["thrdmg"] * .15f); bool hit = false; int n = Mathf.Max(1, Mathf.CeilToInt(Vector3.Distance(prev, pos) / .6f));
             for (int k = 1; k <= n && !hit; k++)
             {
                 var q = Vector3.Lerp(prev, pos, k / (float)n);
@@ -107,7 +107,8 @@ public partial class Game
                         break;
                     }
             }
-            if (hit || pos.y < .15f || o.life <= 0)
+            if (hit && S.up["boom"] > 0 && !o.back) { o.back = true; o.life = 3; hit = false; }
+            if (hit || (pos.y < .15f && !o.back) || o.life <= 0 || (o.back && hypot(pos.x - me.x, pos.z - me.z) < 1.2f))
             {
                 if (!hit && pos.y < .15f) { fx.Dust(pos.x, .2f, pos.z, 3, 0xa89068, .6f, .2f); Sfx("step"); }
                 Del(o.g); thrown.RemoveAt(i);

@@ -32,7 +32,8 @@ public static partial class Data
         new Perk{k="beds",b="village",i="bed",n="Cozy beds",d=l=>"+"+l+" helper bed"+(l==1?"":"s")+" once a house stands",max=4,c=3,g=2,req="meals"},
         new Perk{k="soil",b="time",i="seeds",n="Fertile soil",d=l=>"Trees and rocks regrow "+l*8+"% faster",max=8,c=1,g=1},
         new Perk{k="feet",b="time",i="shoe",n="Fleet feet",d=l=>"Walk "+l*5+"% faster",max=6,c=2,g=1,req="soil"},
-        new Perk{k="dream",b="time",i="moon",n="Sleepless village",d=l=>"+"+l*25+"% helper earnings while you are elsewhere",max=4,c=3,g=2,req="feet"}};
+        new Perk{k="dream",b="time",i="moon",n="Sleepless village",d=l=>"+"+l*25+"% helper earnings while you are elsewhere",max=4,c=3,g=2,req="feet"},
+        new Perk{k="wages",b="village",i="coin",n="Crew contracts",d=l=>"Helpers earn "+l*6+"% more",max=8,c=2,g=3,req="beds"}};
     public static readonly Dictionary<string, (string n, string i, string d)> BR = new Dictionary<string, (string, string, string)> {
         {"wood",("Lumberjack","axe","Forest realm")},{"mine",("Miner","pick","Mine realm")},{"village",("Base","home","Village and wealth")},{"time",("Time","hourglass","Growth, travel and rest")}};
     public static readonly Dictionary<string, Buff> BUFFS = new Dictionary<string, Buff> {
@@ -89,7 +90,10 @@ public static partial class Data
         ("Pocket money","Earn 1,000 coins in total",S=>S.life>=1000,50),("Merchant","Earn 25,000 coins in total",S=>S.life>=25000,500),("Tycoon","Earn 1,000,000 coins in total",S=>S.life>=1000000,10000),
         ("Hired hand","Hire a worker",S=>Rules.Staff()>=1,100),("Crew boss","Employ 6 workers",S=>Rules.Staff()>=6,1500),("Homeowner","Build a house",S=>S.houses>=1,100),("Village","Build 4 houses",S=>S.houses>=4,1000),
         ("Jeweller's friend","Sell 5 gems or iron",S=>S.made["gem"]+S.made["iron"]>=5,300),("Pathfinder","Clear 3 districts",S=>Rules.Cl()>=3,200),("Trailblazer","Clear 10 districts",S=>Rules.Cl()>=10,3000),("Halfway there","Clear 15 districts",S=>Rules.Cl()>=15,12000),("Deep delver","Clear 22 districts",S=>Rules.Cl()>=22,25000),
-        ("Valley master","Clear all 30 districts",S=>Rules.Cl()>=30,100000),("Reborn","Rebirth once",S=>S.rebirths>=1,500)};
+        ("Valley master","Clear all 30 districts",S=>Rules.Cl()>=30,100000),("Reborn","Rebirth once",S=>S.rebirths>=1,500),
+        ("Woodland hero","Fell 1,000 trees",S=>S.total>=1000,2500),("Rock hound","Break 1,000 rocks",S=>S.mined>=1000,4000),("First sale","Earn 100 coins in total",S=>S.life>=100,20),("Millionaire","Earn 10,000,000 coins in total",S=>S.life>=10000000,50000),
+        ("Fifth house","Build 5 houses",S=>S.houses>=5,600),("Full village","Build all 8 houses",S=>S.houses>=8,3000),("Forged","Forge your first axe or pickaxe",S=>S.fg["a"]+S.fg["p"]>=1,400),("Gear up","Find your first gear piece",S=>S.gear.Count>=1,500),
+        ("Pet owner","Adopt a companion",S=>S.pets.Count>=1,300),("Relic hunter","Collect 5 relics",S=>S.bk.Count>=5,2000),("Acorn hoarder","Hold 10 golden acorns at once",S=>S.acorns>=10,1500),("Rebirth three times","Rebirth 3 times",S=>S.rebirths>=3,5000)};
 }
 
 // The bonus and cost formulas, word for word from index.html.
@@ -148,8 +152,14 @@ public static class Rules
     public static float DutyOf(Worker w, float bf) { float mw = (50 + w.end * 8) * (w.tr == 1 ? 1.3f : 1), rt = (bf * 14 + (1 - bf) * 45) / (w.tr == 0 ? 1.5f : 1); return mw / (mw + rt); }
     public static float WkRate(Worker w, int ri, float bf)
     {
-        return .16f * (1 + ri * .5f) * (1 + .14f * (w.str - 1)) * (1 + .07f * ProfLv(w, ri)) * DutyOf(w, bf) * Boost() * (1 + S.up["train"] * .2f + S.pk["meals"] * .08f) * (1 + S.pk["dream"] * .25f) * (1 + Ab("crew")) * (S.pet == "cat" ? 1.05f : 1);
+        return .16f * (1 + ri * .5f) * (1 + .14f * (w.str - 1) + RoofB(2) + S.up["crewstr"] * .05f) * (1 + .07f * ProfLv(w, ri)) * DutyOf(w, bf) * Boost() * (1 + S.up["train"] * .2f + S.pk["meals"] * .08f + RoofB(0)) * (1 + S.pk["dream"] * .25f) * (1 + RoofB(1)) * (1 + S.up["crewpay"] * .08f) * (1 + S.pk["wages"] * .06f) * (1 + Ab("crew")) * (S.pet == "cat" ? 1.05f : 1);
     }
+    static readonly Dictionary<string, float[]> GLOVB = new Dictionary<string, float[]> { { "leather", new float[] { 0, 0 } }, { "ember", new float[] { .05f, 0 } }, { "forest", new float[] { .05f, .03f } }, { "midnight", new float[] { .1f, .05f } } };
+    static readonly Dictionary<string, float[]> ROOFB = new Dictionary<string, float[]> { { "terra", new float[] { 0, 0, 0, 0 } }, { "slate", new float[] { .05f, .05f, 0, .1f } }, { "moss", new float[] { .08f, .08f, .05f, .15f } }, { "royal", new float[] { .12f, .12f, .1f, .2f } } };
+    static readonly Dictionary<string, float[]> LAMPB = new Dictionary<string, float[]> { { "warm", new float[] { 0, 0, 0, 0 } }, { "moon", new float[] { .05f, .05f, 0, .1f } }, { "jade", new float[] { .08f, .08f, .05f, .15f } }, { "rose", new float[] { .12f, .12f, .1f, .2f } } };
+    static float CosB(Dictionary<string, float[]> t, string slot, int i) { string id; if (!S.cosEq.TryGetValue(slot, out id) || !t.ContainsKey(id)) return 0; return t[id][i]; }
+    public static float GloveB(int i) { return CosB(GLOVB, "glove", i); }
+    public static float RoofB(int i) { return CosB(ROOFB, "roof", i) + CosB(LAMPB, "lamp", i); }
     public static float BonusHelp(Worker w) { float a = ArtB("help") + S.hc * .04f; foreach (var p in S.acc) if (p.on == w.Id) a += AccV(p); return a; }
     // what the crew earned while the game was closed (at most two hours)
     public static (long c, float sec) Away(float sec)

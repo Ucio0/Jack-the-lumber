@@ -10,7 +10,7 @@ public static class Settings
     public static string season = "auto"; public static int steps = 1;
     public static readonly string[] ACTIONS = { "fwd", "back", "left", "right", "axe", "pick", "throw", "hook", "inspect" };
     public static readonly Dictionary<string, string> KBN = new Dictionary<string, string> { { "fwd", "Forward" }, { "back", "Back" }, { "left", "Left" }, { "right", "Right" }, { "axe", "Axe" }, { "pick", "Pickaxe" }, { "throw", "Throw" }, { "hook", "Hook" }, { "inspect", "Inspect" } };
-    public static readonly Dictionary<string, KeyCode> KB0 = new Dictionary<string, KeyCode> { { "fwd", KeyCode.W }, { "back", KeyCode.S }, { "left", KeyCode.A }, { "right", KeyCode.D }, { "axe", KeyCode.Alpha1 }, { "pick", KeyCode.Alpha2 }, { "throw", KeyCode.G }, { "hook", KeyCode.Alpha3 }, { "inspect", KeyCode.F } };
+    public static readonly Dictionary<string, KeyCode> KB0 = new Dictionary<string, KeyCode> { { "fwd", KeyCode.W }, { "back", KeyCode.S }, { "left", KeyCode.A }, { "right", KeyCode.D }, { "axe", KeyCode.Alpha1 }, { "pick", KeyCode.Alpha2 }, { "throw", KeyCode.F }, { "hook", KeyCode.Alpha3 }, { "inspect", KeyCode.G } };
     public static readonly Dictionary<string, KeyCode> KB = new Dictionary<string, KeyCode>(KB0);
     static bool loaded;
 
@@ -27,6 +27,8 @@ public static class Settings
                 if (d.TryGetValue("steps", out var st) && st is double sv) steps = (int)sv;
                 if (d.TryGetValue("keys", out var ks) && ks is Dictionary<string, object> kd)
                     foreach (var kv in kd) if (KB.ContainsKey(kv.Key) && kv.Value is string name && System.Enum.TryParse(name, out KeyCode kc)) KB[kv.Key] = kc;
+                // old saves had throw on G and inspect on F: move them to the new keys
+                if (KB["throw"] == KeyCode.G && KB["inspect"] == KeyCode.F) { KB["throw"] = KeyCode.F; KB["inspect"] = KeyCode.G; }
             }
         }
         catch { }

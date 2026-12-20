@@ -222,10 +222,10 @@ public static class Menu
     static void Crew()
     {
         int n = S.wk.Count, beds = Rules.Beds(); long k = Rules.HireCost(); bool full = n >= WMAX;
-        Note((Base ? "" : "Visit your Base to hire, assign and train. ") + "Beds " + Mathf.Min(n, beds) + "/" + beds + (n > beds ? " · build more houses so everyone can sleep" : "") + " · Crew " + n + "/" + WMAX, 14);
+        Note((Base ? "" : "Visit your Base to train. ") + "Beds " + Mathf.Min(n, beds) + "/" + beds + (n > beds ? " · build more houses so everyone can sleep" : "") + " · Crew " + n + "/" + WMAX, 14);
         sy += 14;
         var hire = new[] { ("lumberjack", "axe", "Hire a lumberjack", "Fells trees in the Forest"), ("miner", "pick", "Hire a miner", "Breaks rocks in the Mine") };
-        Card Hc(int i) { var h = hire[i]; return new Card { icon = h.Item2, nm = h.Item3, ds = h.Item4 + " · next hire costs more each time", cost = full ? "Crew full" : N(k) + " coins", maxed = full, disabled = !Base || full || S.coins < k }; }
+        Card Hc(int i) { var h = hire[i]; return new Card { icon = h.Item2, nm = h.Item3, ds = h.Item4 + " · next hire costs more each time", cost = full ? "Crew full" : N(k) + " coins", maxed = full, disabled = full || S.coins < k }; }
         Grid(2, 270, (i, w) => CardH(Hc(i), w), (i, r) => { if (DrawCard(Hc(i), r)) Game.I.Hire(hire[i].Item1); });
         // send a whole class to one district
         sy += 8; float bx = x0;
@@ -284,7 +284,7 @@ public static class Menu
                 Text(new Rect(br.x, br.y + 1, br.width, br.height), t, 10, Color.black, true, TextAnchor.MiddleCenter); Text(br, t, 10, Color.white, true, TextAnchor.MiddleCenter);
             }
             y += (barCols == 2 ? 16 : 40) + 8;
-            int nd = Stepper(new Rect(x, y, inner, 32), "District " + (ri + 1) + " · " + DIST[off + ri].n, ri, mx, Base);
+            int nd = Stepper(new Rect(x, y, inner, 32), "District " + (ri + 1) + " · " + DIST[off + ri].n, ri, mx, true);
             if (nd != ri) { w.d = nd; S.Save(); }
             y += 40; float sw = (inner - 12) / 3;
             int si = 0;
@@ -338,7 +338,7 @@ public static class Menu
                 Box(pr, Hex("#00000066"), 10); Border(pr, eq ? green : Hex("#ffffff14"), 1, 10); float a = own ? 1 : .55f;
                 if (own) Icon(new Rect(pr.x + 10, pr.y + 11, 24, 24), x.i); else Text(new Rect(pr.x + 10, pr.y, 24, 46), "?", 22, A(Color.white, .5f), true, TextAnchor.MiddleCenter);
                 Text(new Rect(pr.x + 44, pr.y + 6, pr.width - 50, 18), own ? x.n : "Not found yet", 13, A(cream, a), true);
-                Text(new Rect(pr.x + 44, pr.y + 24, pr.width - 50, 16), own ? x.d + (eq ? " · worn" : " · tap to wear") : "Drops from " + G.t + " (about 2%)", 11, A(mute2, a));
+                Text(new Rect(pr.x + 44, pr.y + 24, pr.width - 50, 16), own ? x.d + (eq ? " · worn" : " · tap to wear") : "Drops from " + G.t + " (about 0.1%)", 11, A(mute2, a));
                 if (Hit(pr, own)) { S.geq[id] = eq ? 0 : 1; Game.I.Sfx("step"); S.Save(); }
                 y += 52;
             }
@@ -428,7 +428,7 @@ public static class Menu
         {
             int pend = Rules.Pending(); bool ok = Rules.Cl() >= 3 && pend >= 1; bool armed = Time.unscaledTime - rbArm < 5;
             string bt = armed ? "Tap again to confirm" : Rules.Cl() < 3 ? "Clear 3 districts first" : ok ? "Rebirth · +" + pend + " acorns" : "Earn more coins this run";
-            string d = "Start over with a tougher valley that pays more, and bank golden acorns to spend on the tree below. You keep every perk. Rebirths so far: " + S.rebirths + ".";
+            string d = "Start over with a tougher valley that pays more, and bank golden acorns to spend on the tree below. You keep only your acorns and achievements; everything else starts over. Rebirths so far: " + S.rebirths + ".";
             float bw = TextW(bt, 15, true) + 30, tw = cw - 32 - 30 - 16 - bw - 16, h = Mathf.Max(60, 22 + TextH(d, 13, tw)) + 28; var r = new Rect(x0, sy, cw, h);
             if (Vis(r))
             {
