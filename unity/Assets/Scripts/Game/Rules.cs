@@ -33,7 +33,8 @@ public static partial class Data
         new Perk{k="soil",b="time",i="seeds",n="Fertile soil",d=l=>"Trees and rocks regrow "+l*8+"% faster",max=8,c=1,g=1},
         new Perk{k="feet",b="time",i="shoe",n="Fleet feet",d=l=>"Walk "+l*5+"% faster",max=6,c=2,g=1,req="soil"},
         new Perk{k="dream",b="time",i="moon",n="Sleepless village",d=l=>"+"+l*25+"% helper earnings while you are elsewhere",max=4,c=3,g=2,req="feet"},
-        new Perk{k="wages",b="village",i="coin",n="Crew contracts",d=l=>"Helpers earn "+l*6+"% more",max=8,c=2,g=3,req="beds"}};
+        new Perk{k="wages",b="village",i="coin",n="Crew contracts",d=l=>"Helpers earn "+l*6+"% more",max=8,c=2,g=3,req="beds"},
+        new Perk{k="night",b="time",i="moon",n="Night watch",d=l=>"Helpers rest "+l*10+"% faster",max=6,c=2,g=2,req="feet"}};
     public static readonly Dictionary<string, (string n, string i, string d)> BR = new Dictionary<string, (string, string, string)> {
         {"wood",("Lumberjack","axe","Forest realm")},{"mine",("Miner","pick","Mine realm")},{"village",("Base","home","Village and wealth")},{"time",("Time","hourglass","Growth, travel and rest")}};
     public static readonly Dictionary<string, Buff> BUFFS = new Dictionary<string, Buff> {
@@ -84,6 +85,12 @@ public static partial class Data
     public static readonly int[] FIB = { 0, 1, 1, 2, 3, 5, 8, 13, 21, 34, 55, 89, 144, 233, 377, 610, 987, 1597, 2584, 4181, 6765 };
 
     // achievements: name, description, test, reward
+    static readonly Dictionary<string, string> ACH_ICON = new Dictionary<string, string> {
+        {"First cut","tree"},{"Lumberjack","axe"},{"Forester","tree"},{"Woodland hero","log"},{"Pebble pusher","stone"},{"Quarryman","pick"},{"Deep miner","gem"},{"Rock hound","iron"},
+        {"Pocket money","coin"},{"First sale","cart"},{"Merchant","moneybag"},{"Tycoon","trophy"},{"Millionaire","trophy"},{"Hired hand","worker"},{"Crew boss","people"},{"Five axes","axe"},{"Five picks","pick"},
+        {"Homeowner","home"},{"Village","people"},{"Fifth house","home"},{"Full village","trophy"},{"Jeweller's friend","ring"},{"Forged","anvil"},{"Gear up","cap"},{"Full kit","shirt"},{"Pet owner","dog"},
+        {"Pathfinder","compass"},{"Trailblazer","boots"},{"Halfway there","map"},{"Deep delver","compass"},{"Valley master","trophy"},{"Reborn","acorn"},{"Relic hunter","urn"},{"Rebirth three times","acorn"},{"Acorn hoarder","acorn"}};
+    public static string AchIcon(string n) { string k; return ACH_ICON.TryGetValue(n, out k) ? k : "trophy"; }
     public static readonly (string n, string d, Func<State, bool> ok, int c)[] ACH = {
         ("First cut","Fell 1 tree",S=>S.total>=1,25),("Lumberjack","Fell 50 trees",S=>S.total>=50,100),("Forester","Fell 300 trees",S=>S.total>=300,600),
         ("Pebble pusher","Break 1 rock",S=>S.mined>=1,25),("Quarryman","Break 40 rocks",S=>S.mined>=40,150),("Deep miner","Break 200 rocks",S=>S.mined>=200,800),

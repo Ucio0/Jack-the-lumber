@@ -212,6 +212,13 @@ public partial class Game : MonoBehaviour
         t.stump.Vis(false); S.total++; Advance(t); Sfx("creak", Near(t)); if (own) Reward(t);
     }
     // gear drops, combo streak and the flash on every felled tree or broken rock
+    static Material goldLeaf;
+    Material GoldLeaf() { if (goldLeaf == null) goldLeaf = M.Std(0xffd23f); return goldLeaf; }
+    void SetLuckyRock(Node t)
+    {
+        if (t.bodyR == null) { t.bodyR = t.body.GetComponentsInChildren<MeshRenderer>(true); t.bodyMats = new Material[t.bodyR.Length]; for (int i = 0; i < t.bodyR.Length; i++) t.bodyMats[i] = t.bodyR[i].sharedMaterial; }
+        for (int i = 0; i < t.bodyR.Length; i++) t.bodyR[i].sharedMaterial = t.lucky ? GoldLeaf() : t.bodyMats[i];
+    }
     void LuckyPay(Node t)
     {
         string it = t.rock ? ROCKS[t.k].item : KINDS[t.k].item; long c = (long)(20 * DIST[t.d].val * 3);
@@ -269,7 +276,7 @@ public partial class Game : MonoBehaviour
         logs.Add(new Log { m = m, vy = rnd(1, 3), item = item, mult = mult });
         while (logs.Count > 180) { Destroy(logs[0].m.gameObject); logs.RemoveAt(0); }
     }
-    void Revive(Node t) { if (t.crack != null) t.crack.Vis(false); t.sq = t.sqV = 0; t.ghost = 1; t.barT = 0; t.state = "up"; t.hp = t.max; t.age = 0; t.body.Vis(true); t.rubble.Vis(false); }
+    void Revive(Node t) { if (t.crack != null) t.crack.Vis(false); t.sq = t.sqV = 0; t.ghost = 1; t.barT = 0; t.state = "up"; t.hp = t.max; t.age = 0; t.body.Vis(true); t.rubble.Vis(false); if (t.rock) SetLuckyRock(t); }
 
     // ---------- input
     bool Key(KeyCode k) { return Input.GetKey(k); }
@@ -477,7 +484,7 @@ public partial class Game : MonoBehaviour
                 t.leaves.Sc1(1 - gone * gone); t.trunk.Sc3(1 - gone, 1, 1 - gone);
                 if (gone >= 1) { t.top.Vis(false); t.state = "stump"; t.age = 0; }
             }
-            else if (t.state != "absorbed") { t.age += dt; if (t.age > 35 / ((1 + S.up["seeds"] * .3f) * (1 + S.pk["soil"] * .08f)) && Dist(t) > 8) { t.lucky = Random.value < .001f; wld.Grow(t); } }
+            else if (t.state != "absorbed") { t.age += dt; if (t.age > 35 / ((1 + S.up["seeds"] * .3f) * (1 + S.pk["soil"] * .08f)) && Dist(t) > 8) { t.lucky = Random.value < .001f; wld.Grow(t); if (t.lucky) t.leavesR.sharedMaterial = GoldLeaf(); } }
         }
         foreach (var t in wld.rocks)
         {
@@ -492,7 +499,7 @@ public partial class Game : MonoBehaviour
                 float g = t.age < 1.5f ? Mathf.Min(1, .2f + t.age * .6f) : 1;
                 t.body.Sc3(g * (1 + t.sq * .6f), g * (1 - t.sq), g * (1 + t.sq * .6f)); t.body.At(Mathf.Sin(clock * 75) * t.sq * .12f, 0, 0);
             }
-            else if (t.state != "absorbed") { t.age += dt; if (t.age > 40 / ((1 + S.up["geo"] * .3f) * (1 + S.pk["soil"] * .08f)) && Dist(t) > 8) Revive(t); }
+            else if (t.state != "absorbed") { t.age += dt; if (t.age > 40 / ((1 + S.up["geo"] * .3f) * (1 + S.pk["soil"] * .08f)) && Dist(t) > 8) { t.lucky = Random.value < .001f; Revive(t); } }
         }
         if (bs != null && bs.state == "up" && !bs.dead && !bs.cine) aim(bs, bs.r + 2.6f, bs.r * .85f);
         foreach (var m in minions) aim(m, 2.9f, .75f);

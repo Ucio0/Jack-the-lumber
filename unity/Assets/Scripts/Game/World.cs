@@ -8,6 +8,7 @@ using static Data;
 public class Node
 {
     public bool lucky;
+    public MeshRenderer[] bodyR; public Material[] bodyMats;
     public float x, z, s = 1, age, hp, max, bend, bendV, sq, sqV, barT, ghost = 1, rotY, bump;
     public bool carried, boss, minion, corrupt;
     public int d, k; public bool live, rock;

@@ -145,6 +145,7 @@ public class HUD : MonoBehaviour
         if (p >= 1) { flyT = -1; return; }
         float s = p < .35f ? Mathf.Lerp(0, 1.7f, p / .35f) : p < .6f ? 1.7f : Mathf.Lerp(1.7f, .35f, (p - .6f) / .4f);
         float u = p < .6f ? 0 : (p - .6f) / .4f, r = 56 * s;
+        var gc = GUI.color; GUI.color = new Color(0, 0, 0, .5f * Mathf.Clamp01(1 - u) * Mathf.Clamp01(p / .15f)); GUI.DrawTexture(new Rect(0, 0, vw, vh), Texture2D.whiteTexture); GUI.color = gc;
         float x = Mathf.Lerp(vw / 2, vw - 60, u), y = Mathf.Lerp(vh * .45f, 40, u);
         UI.Icon(new Rect(x - r, y - r, r * 2, r * 2), relicIcon);
     }
