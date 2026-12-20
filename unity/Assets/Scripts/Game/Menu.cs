@@ -484,45 +484,64 @@ public static class Menu
     }
 
 
-    // ---------- gambling table: 50% double the bet, 50% lose it
-    static int gSt; static long gBet; static bool gWon; static float gT, gTick; static string gMsg = "Pick a bet. Win and it doubles, lose and it is gone.";
+    // ---------- gambling table: roulette, pick Red or Black, 50% x2 the bet, 50% lose it
+    static int gSt, gPick, gLast, gTgt, gStreak; static long gBet; static bool gWon; static float gT, gPos, gEnd; static string gMsg = "Pick Red or Black, then a bet. Win and it doubles, lose and it is gone.";
+    const float CELL = 64, SPIN = 4.2f;
+    static readonly Color rouRed = Hex("#c0302a"), rouBlk = Hex("#1b1714");
     static void Gamble(Event ev)
     {
         Box(new Rect(0, 0, W, H), Hex("#0a0705e8"));
-        float age = Time.unscaledTime - gT, rollT = 1.7f;
+        float age = Time.unscaledTime - gT;
         if (gSt == 1)
         {
-            if (age > gTick) { gTick = age + Mathf.Lerp(.07f, .22f, age / rollT); Snd.Play("slot"); }
-            if (age >= rollT)
+            float k = Mathf.Min(1, age / SPIN); gPos = gEnd * (1 - Mathf.Pow(1 - k, 4)); // fast start, long slow crawl
+            int cellNow = Mathf.FloorToInt(gPos / CELL); if (cellNow != gLast) { gLast = cellNow; Snd.Play("slot"); }
+            if (age >= SPIN)
             {
                 gSt = 2; gT = Time.unscaledTime; age = 0;
-                if (gWon) { S.coins += gBet; Snd.Play("jackpot"); Game.I.Sfx("sell"); HUD.Flash(1); HUD.Coins(gBet); gMsg = "YOU WIN +" + N(gBet) + " gold!"; Game.me.shake = 1f; }
-                else { S.coins -= gBet; Snd.Play("lose"); Game.me.shake = .8f; gMsg = "You lost " + N(gBet) + " gold..."; }
+                if (gWon) { gStreak++; S.coins += gBet; Snd.Play("jackpot"); Game.I.Sfx("sell"); HUD.Flash(1); HUD.Coins(gBet); gMsg = (gPick == 0 ? "RED" : "BLACK") + "! YOU WIN +" + N(gBet) + " gold!" + (gStreak > 1 ? "  Streak x" + gStreak : ""); Game.me.shake = 1f; }
+                else { gStreak = 0; S.coins -= gBet; Snd.Play("lose"); Game.me.shake = .8f; gMsg = (gPick == 0 ? "BLACK" : "RED") + "... you lost " + N(gBet) + " gold"; }
                 S.Save();
             }
         }
-        float w = Mathf.Min(460, W * .94f), x = (W - w) / 2, h = 330, y = (H - h) / 2, inner = w - 36;
+        float w = Mathf.Min(520, W * .94f), x = (W - w) / 2, h = 380, y = (H - h) / 2, inner = w - 36;
         if (gSt == 2 && !gWon) x += Mathf.Sin(age * 60) * Mathf.Max(0, 10 * (1 - age * 1.6f)); // lose: the panel shudders
-        Panel(new Rect(x, y, w, h), gSt == 2 ? (gWon ? Hex("#3a2c08") : Hex("#2a0f0c")) : Hex("#1a140d"), gSt == 2 ? (gWon ? goldT : Hex("#ff4a3a")) : Hex("#ffffff20"), 14, gSt == 2 ? 3 : 1);
-        Text(new Rect(x + 18, y + 14, inner, 30), "Gambling table", 22, cream, true, TextAnchor.UpperLeft, false, true);
-        Text(new Rect(x + 18, y + 46, inner, 20), "You have " + N(S.coins) + " gold · 50% win x2, 50% lose the bet", 13, mute2);
-        // the coin
-        float cx = x + w / 2, cy = y + 120;
-        float sc = gSt == 1 ? Mathf.Abs(Mathf.Cos(age * 14)) : gSt == 2 ? 1 + (gWon ? .25f * Mathf.Sin(age * 12) * Mathf.Max(0, 1 - age) : 0) : 1;
-        bool face = gSt == 1 ? Mathf.Cos(age * 14) > 0 : gWon;
-        var cr = new Rect(cx - 42 * sc, cy - 42, 84 * sc, 84); Box(cr, gSt == 0 ? Hex("#8a7440") : face ? Hex("#ffd23f") : Hex("#8a2a22"), 42);
-        Text(new Rect(cx - 42, cy - 42, 84, 84), gSt == 0 ? "?" : face ? "x2" : "X", 30, Hex("#2a1a02"), true, TextAnchor.MiddleCenter);
-        if (gSt == 2 && gWon) for (int k = 0; k < 14; k++) { float a = k * 2.4f, d = 60 + age * 140 + k * 7, al = Mathf.Clamp01(1.3f - age); Box(new Rect(cx + Mathf.Cos(a) * d - 5, cy + Mathf.Sin(a) * d * .8f - 5 + age * 40, 10, 10), new Color(1, .82f, .25f, al), 5); }
+        float pulse = gSt == 2 && gWon ? .5f + .5f * Mathf.Sin(age * 14) : 0;
+        Panel(new Rect(x, y, w, h), gSt == 2 ? (gWon ? Color.Lerp(Hex("#3a2c08"), Hex("#6a5010"), pulse) : Hex("#2a0f0c")) : Hex("#1a140d"), gSt == 2 ? (gWon ? goldT : Hex("#ff4a3a")) : Hex("#ffffff20"), 14, gSt == 2 ? 3 : 1);
+        Text(new Rect(x + 18, y + 12, inner, 30), "Roulette", 22, cream, true, TextAnchor.UpperLeft, false, true);
+        Text(new Rect(x + 18, y + 42, inner, 20), "You have " + N(S.coins) + " gold · 50% win x2, 50% lose the bet", 13, mute2);
+        // the strip: red and black cells slide past the gold pointer
+        float sx = x + 18, sw = inner, sy = y + 72, sh = 76, cx = sx + sw / 2;
+        Box(new Rect(sx - 4, sy - 4, sw + 8, sh + 8), Hex("#ffffff18"), 8);
+        for (int i = Mathf.Max(0, Mathf.FloorToInt((gPos - sw / 2) / CELL)); i * CELL - gPos < sw / 2 + CELL; i++)
+        {
+            float l = cx - gPos + i * CELL - CELL / 2, r = l + CELL - 3; l = Mathf.Max(l, sx); r = Mathf.Min(r, sx + sw); if (r - l < 2) continue;
+            bool red = i % 2 == 0; bool hit = gSt == 2 && i == gTgt;
+            Box(new Rect(l, sy, r - l, sh), red ? rouRed : rouBlk, 4);
+            if (hit) Box(new Rect(l, sy, r - l, sh), new Color(1, 1, 1, .25f + .25f * Mathf.Sin(age * 16)), 4);
+        }
+        Box(new Rect(cx - 2, sy - 10, 4, sh + 20), goldT, 2); Box(new Rect(cx - 9, sy - 14, 18, 10), goldT, 3);
+        if (gSt == 2 && gWon) for (int k = 0; k < 28; k++) { float a = k * 2.4f, d = 40 + age * (120 + k * 6), al = Mathf.Clamp01(1.4f - age); Box(new Rect(cx + Mathf.Cos(a) * d - 5, sy + sh / 2 + Mathf.Sin(a) * d * .7f - 5 + age * 60, 10, 10), k % 3 == 0 ? new Color(1, .3f, .25f, al) : new Color(1, .82f, .25f, al), 5); }
         if (gSt == 2 && !gWon) Box(new Rect(x, y, w, h), new Color(.8f, 0, 0, Mathf.Clamp01(.35f - age * .25f)), 14);
-        if (gSt == 2 && gWon) Box(new Rect(x, y, w, h), new Color(1, .85f, .3f, Mathf.Clamp01(.5f - age * .4f)), 14);
-        Text(new Rect(x + 18, y + 172, inner, 28), gSt == 1 ? "Flipping..." : gMsg, 18, gSt == 2 ? (gWon ? goldT : Hex("#ff8a7a")) : cream, true, TextAnchor.MiddleCenter);
-        float by = y + 212, bw = (inner - 16) / 3;
+        if (gSt == 2 && gWon) Box(new Rect(x, y, w, h), new Color(1, .85f, .3f, Mathf.Clamp01(.6f - age * .4f)), 14);
+        float ts = gSt == 2 && gWon ? 18 + 6 * Mathf.Max(0, 1 - age * 2) : 18;
+        Text(new Rect(x + 18, y + 160, inner, 30), gSt == 1 ? "Spinning..." : gMsg, ts, gSt == 2 ? (gWon ? goldT : Hex("#ff8a7a")) : cream, true, TextAnchor.MiddleCenter);
+        // colour pick
+        float py = y + 200, pw = (inner - 8) / 2;
+        for (int c = 0; c < 2; c++)
+            if (Btn(new Rect(x + 18 + c * (pw + 8), py, pw, 40), c == 0 ? "RED" : "BLACK", c == 0 ? rouRed : rouBlk, cream, 16, gSt != 1, 8, gPick == c ? goldT : Hex("#ffffff30"), true)) { gPick = c; Game.I.Sfx("step"); }
+        // bet = spin
+        float by = y + 252, bw = (inner - 16) / 3;
         var opts = new[] { ("Bet 10%", S.coins / 10), ("Bet half", S.coins / 2), ("Bet ALL", S.coins) };
         for (int i = 0; i < 3; i++)
         {
             long bet = opts[i].Item2; bool ok = gSt != 1 && bet >= 1;
             if (Btn(new Rect(x + 18 + i * (bw + 8), by, bw, 44), opts[i].Item1 + (bet >= 1 ? "\n" + N(bet) : ""), Hex("#2a2016"), ok ? cream : mute, 14, ok, 8, Hex("#ffffff30"), true))
-            { gBet = bet; gWon = UnityEngine.Random.value < .5f; gSt = 1; gT = Time.unscaledTime; gTick = 0; Game.I.Sfx("buy"); }
+            {
+                gBet = bet; gWon = UnityEngine.Random.value < .5f; gSt = 1; gT = Time.unscaledTime; gLast = -1; Game.I.Sfx("buy");
+                int landRed = (gPick == 0) == gWon ? 0 : 1; // landing cell parity: even = red, odd = black
+                gTgt = 36 + UnityEngine.Random.Range(0, 6) * 2 + landRed; gEnd = gTgt * CELL + UnityEngine.Random.Range(-.3f, .3f) * CELL; gPos = 0;
+            }
             else if (gSt != 1 && bet < 1 && Click(new Rect(x + 18 + i * (bw + 8), by, bw, 44))) Game.I.Sfx("deny");
         }
         if (Btn(new Rect(x + 18, y + h - 58, inner, 40), "Close (Esc)", accent, Hex("#1a1008"), 15, gSt != 1, 8, null, true)) { gSt = 0; CloseStation(); }
