@@ -328,7 +328,7 @@ public partial class Game : MonoBehaviour
         n.cls = o.cls; n.clsT = o.clsT; n.chT = o.chT; n.cosOwn = o.cosOwn; n.cosEq = o.cosEq; n.acorns = o.acorns + g; n.pk = o.pk; n.ach = o.ach; n.rebirths = o.rebirths + 1; n.bk = o.bk; n.ch = o.ch; n.pets = o.pets; n.pet = o.pet; n.pt = o.pt;
         n.gear = o.gear; n.geq = o.geq; n.fg = o.fg; n.life = o.life; n.total = o.total; n.mined = o.mined; n.art = o.art; n.cut = o.cut;
         foreach (var p in o.acc) n.acc.Add(new Acc { id = p.id, t = p.t, s = p.s, on = p.on == "me" ? "me" : null });
-        n.coins = 50 * n.rebirths + 150 * n.pk["head"]; S = n;
+        n.coins = 150 * n.pk["head"]; // gold resets to 0; only the Head start perk grants coins S = n;
         ResetWorld(); Menu.Toggle(false); Travel("base", true);
         HUD.Toast("Reborn! +" + g + " golden acorns. You are stronger, and the valley is tougher", 7); HUD.Flash(1); Sfx("power"); Sfx("buy"); HUD.Coins(80);
         HUD.Floater("REBIRTH " + S.rebirths, Painter.Hex("#ffd23f"), HUD.vw / 2, HUD.vh * .4f, 50, -60, 2400); S.Save();
