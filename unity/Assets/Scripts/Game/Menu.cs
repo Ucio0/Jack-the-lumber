@@ -124,7 +124,18 @@ public static class Menu
 
     // the .up card: icon tile, name, description, pips and a cost pill
     class Card { public string icon, nm, ds, cost; public int pips = -1, lv; public bool levelText, maxed, no, disabled, lockDim, grey; public Color? swatch; }
-    static float CostW(Card c) { if (c.cost == null) return 0; return c.no ? 96 : TextW(c.cost, 13, true) + 22; }
+    // huge prices (level 50+) would squeeze the card text, so numbers from a billion up are shortened: 564T
+    static string CT(string t)
+    {
+        if (t == null) return null;
+        return System.Text.RegularExpressions.Regex.Replace(t, @"\d{1,3}(,\d{3}){3,}", m =>
+        {
+            double v = double.Parse(m.Value.Replace(",", "")); string[] u = { "B", "T", "Qa", "Qi" }; int i = -1; v /= 1e6;
+            while (v >= 1000 && i < u.Length - 1) { v /= 1000; i++; }
+            return (v >= 100 ? v.ToString("0") : v.ToString("0.#")) + u[Mathf.Max(0, i)];
+        });
+    }
+    static float CostW(Card c) { if (c.cost == null) return 0; return c.no ? 96 : TextW(CT(c.cost), 13, true) + 22; }
     static float CardH(Card c, float w)
     {
         float tw = w - 24 - 46 - 12 - (c.cost != null ? CostW(c) + 12 : 0);
@@ -159,7 +170,7 @@ public static class Menu
             else
             {
                 var col = c.maxed ? green : goldT; Box(cr, A(new Color(0, 0, 0, .25f), ca), 14); Border(cr, A(col, .2f * ca), 1, 14);
-                Text(cr, c.cost, 13, A(col, ca), true, TextAnchor.MiddleCenter);
+                Text(cr, CT(c.cost), 13, A(col, ca), true, TextAnchor.MiddleCenter);
             }
         }
         return Hit(r, !c.disabled);
