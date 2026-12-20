@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 using static R;
@@ -127,13 +128,13 @@ public partial class Game : MonoBehaviour
         }
         wld.PaintGates();
     }
-    void ClearDistrict()
+    void ClearDistrict(float dropX, float dropZ)
     {
         int gi = Off() + S.level; var D = DIST[gi];
         if (State.Get(S.bk, gi.ToString()) == 0)
         {
             S.bk[gi.ToString()] = 1; var t = RELIC_T[gi % 6]; string relic = D.n + " " + RELIC_N[gi % 6] + " · " + t.d + " forever";
-            StartCoroutine(HUD.Later(2.6f, () => { HUD.Toast("New relic: " + relic, 7); HUD.Floater(D.n + " " + RELIC_N[gi % 6], Painter.Hex("#9fe0ff"), HUD.vw / 2, HUD.vh * .55f, 28, -40, 3200); Sfx("power"); }));
+            StartCoroutine(CharmPickup(dropX, dropZ, D.n + " " + RELIC_N[gi % 6], relic));
         }
         S.level++; S.prog = 0;
         int rw = Mathf.RoundToInt(D.reward * (1 + .5f * S.rebirths) * (1 + S.pk[realm == "mine" ? "mbounty" : "wbounty"] * .25f)); Earn(rw);
@@ -145,6 +146,29 @@ public partial class Game : MonoBehaviour
         }));
         if (S.level < NR) { var p = World.Polar(World.GateAngle(S.level), 27); fx.Dust(p.x, .5f, p.y, 18, 0xd8c090, 1.6f, 2); fx.Wave(p.x, p.y, 0xffd060, 6); fx.Burst(p.x, 2, p.y, fx.sparkMat, 40, 6); }
         S.Save(); wld.PaintGates();
+    }
+
+    // the boss leaves its charm: it rises, then flies to the player over 2 seconds and joins the relics
+    System.Collections.IEnumerator CharmPickup(float x, float z, string name, string relic)
+    {
+        var g = Sc.Group(x, 1, z); var gold = M.Std(0xffd23f, emissive: 0xffc030, emissiveIntensity: 1.2f, metal: .5f, rough: .15f);
+        var spin = Sc.Group(0, 0, 0, g); Sc.Mesh(Geo.Octahedron(.32f), gold, spin, false); Sc.Mesh(Geo.Torus(.4f, .03f, 8, 28), gold, spin, false);
+        Sc.Mesh(Geo.Sphere(.7f, 16, 12), M.Basic(new Color(1, .82f, .25f, .25f), transparent: true, additive: true, depthWrite: false), g, false);
+        Sc.Mesh(Geo.Cylinder(.06f, .06f, 12, 8, 1, true).Translate(0, 6, 0), M.Basic(new Color(1, .85f, .3f, .35f), transparent: true, depthWrite: false), g, false);
+        Sfx("power"); HUD.Toast("The guardian drops a charm!", 2);
+        const float DUR = 2f, RISE = .8f; float t = 0;
+        while (t < DUR)
+        {
+            t += Time.deltaTime; float u = Mathf.Clamp01(t / DUR); Vector3 a0 = new Vector3(x, 2f, z), a1 = new Vector3(me.x, 1.3f + me.y, me.z);
+            Vector3 p;
+            if (t < RISE) p = new Vector3(x, Mathf.Lerp(.8f, 2f, t / RISE), z);
+            else { float f = (t - RISE) / (DUR - RISE); f = f * f * (3 - 2 * f); p = Vector3.Lerp(a0, a1, f); p.y += Mathf.Sin(f * Mathf.PI) * 1.2f; }
+            g.localPosition = p; spin.Rot(t * 3, t * 5, 0); g.Sc1(t < RISE ? 1 : 1 - .6f * (u - RISE / DUR) / (1 - RISE / DUR));
+            if (Random.value < .5f) fx.Burst(p.x, p.y, p.z, fx.sparkMat, 1, 1.5f);
+            yield return null;
+        }
+        Destroy(g.gameObject); fx.Flare(me.x, 1.3f + me.y, me.z, 0xffd23f, 2f, .3f); HUD.Flash(.5f); Sfx("collect");
+        HUD.Toast("New relic: " + relic, 7); HUD.Floater(name, Painter.Hex("#9fe0ff"), HUD.vw / 2, HUD.vh * .55f, 28, -40, 3200); Sfx("power");
     }
 
     // ---------- chopping and mining
@@ -288,7 +312,7 @@ public partial class Game : MonoBehaviour
     public void ApplyHero() { var sk = S.ch != null ? Overlay.CS(S.ch, "skin") : null; if (sk != null) hands.heroSkin.SetColor("_Color", Painter.Hex(sk)); }
     public void PickClass(string c)
     {
-        bool first = string.IsNullOrEmpty(S.cls); S.cls = c; if (first) S.coins += 50;
+        bool first = string.IsNullOrEmpty(S.cls); if (!first && S.cls != c) S.clsT = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(); S.cls = c; if (first) S.coins += 50;
         Travel(c == "miner" ? "mine" : "wood");
         HUD.Toast(c == "miner" ? "Miner chosen. Break rocks, sell ore at the depot" : "Lumberjack chosen. Fell trees, sell logs at the depot", 5); S.Save();
     }
@@ -302,7 +326,7 @@ public partial class Game : MonoBehaviour
     {
         int g = Rules.Pending(); if (Rules.Cl() < 3 || g < 1) return;
         var o = S; var n = new State();
-        n.cls = o.cls; n.cosOwn = o.cosOwn; n.cosEq = o.cosEq; n.acorns = o.acorns + g; n.pk = o.pk; n.ach = o.ach; n.rebirths = o.rebirths + 1; n.bk = o.bk; n.ch = o.ch; n.pets = o.pets; n.pet = o.pet; n.pt = o.pt;
+        n.cls = o.cls; n.clsT = o.clsT; n.chT = o.chT; n.cosOwn = o.cosOwn; n.cosEq = o.cosEq; n.acorns = o.acorns + g; n.pk = o.pk; n.ach = o.ach; n.rebirths = o.rebirths + 1; n.bk = o.bk; n.ch = o.ch; n.pets = o.pets; n.pet = o.pet; n.pt = o.pt;
         n.gear = o.gear; n.geq = o.geq; n.fg = o.fg; n.life = o.life; n.total = o.total; n.mined = o.mined; n.art = o.art; n.cut = o.cut;
         foreach (var p in o.acc) n.acc.Add(new Acc { id = p.id, t = p.t, s = p.s, on = p.on == "me" ? "me" : null });
         n.coins = 50 * n.rebirths + 150 * n.pk["head"]; S = n;
@@ -530,7 +554,7 @@ public partial class Game : MonoBehaviour
         float rdt = Mathf.Clamp(Time.unscaledDeltaTime, 0, .05f), dt = rdt; if (slowT > 0) { slowT -= rdt; dt = rdt * .28f; }
         Inputs();
         me.fovK *= Mathf.Exp(-9 * rdt);
-        Tick(dt); Snd.Tick(rdt); Hero.Tick(Overlay.open == "creator");
+        Tick(dt); Snd.Tick(rdt); Hero.Tick(Overlay.open == "creator" || Overlay.open == "mirror");
         float v = hypot(me.vx, me.vz), amt = Mathf.Min(1, v / 5), q = me.shake * .12f;
         me.kick *= Mathf.Exp(-9 * dt);
         var cp = V(me.x + Mathf.Sin(clock * 71) * q * .6f, 1.7f * HeroH() + me.y - (me.stun > 0 ? Mathf.Min(1, me.stun * 1.5f) * .9f : 0) + Mathf.Sin(me.bob * 2) * .045f * amt + Mathf.Sin(clock * 89) * q * .6f, me.z);
