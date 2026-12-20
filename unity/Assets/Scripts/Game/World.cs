@@ -250,14 +250,14 @@ public class World
     }
 
     // ---------- rocks
-    static Geo Lumpy(float r)
+    static Geo Lumpy(float r, float s = 0)
     {
         var g = Geo.Sphere(r, 56, 40);
         var planes = new[] { V(.8f, .5f, .3f), V(-.6f, .3f, .74f), V(.1f, .9f, -.4f), V(-.5f, .4f, -.76f) };
         for (int i = 0; i < g.pos.Count; i++)
         {
-            var p = g.pos[i]; float x = p.x, y = p.y, z = p.z;
-            float q = 1 + .2f * Mathf.Sin(x * 4.1f + y * 2.3f) * Mathf.Cos(z * 3.7f + x * 1.9f) + .1f * Mathf.Sin(y * 7 + z * 5 + x * 3) + .05f * Mathf.Sin(x * 15 + z * 11) * Mathf.Sin(y * 13) + .02f * Mathf.Sin(x * 37 + y * 29) * Mathf.Sin(z * 31);
+            var p = g.pos[i]; float x = p.x, y = p.y, z = p.z, u = x + s, w = z - s * 1.7f; // s shifts the noise so each variant is a different rock
+            float q = 1 + .2f * Mathf.Sin(u * 4.1f + y * 2.3f) * Mathf.Cos(w * 3.7f + u * 1.9f) + .1f * Mathf.Sin(y * 7 + w * 5 + u * 3) + .05f * Mathf.Sin(x * 15 + z * 11) * Mathf.Sin(y * 13) + .02f * Mathf.Sin(x * 37 + y * 29) * Mathf.Sin(z * 31);
             foreach (var pl in planes) { float d = (x * pl.x + y * pl.y + z * pl.z) / r * q; if (d > .82f) q *= .82f / d; }
             g.pos[i] = new Vector3(x * q, y * q, z * q);
         }
@@ -265,7 +265,7 @@ public class World
     }
     void Rocks()
     {
-        boulder = Lumpy(.8f); shardGeo = Lumpy(1);
+        boulder = Lumpy(.8f); for (int i = 0; i < rockVar.Length; i++) rockVar[i] = Lumpy(.8f, 1.3f + i * 2.1f); shardGeo = Lumpy(1);
         var nugget = Geo.Icosahedron(.19f);
         rockMats = new Material[4];
         for (int i = 0; i < 4; i++) rockMats[i] = M.Std(ROCKS[i].col, Tex.stone, Tex.stoneN, rough: .85f);
@@ -285,13 +285,17 @@ public class World
         chunk = Geo.Dodecahedron(.2f);
         logGeo = Geo.Cylinder(.17f, .19f, 1.1f, 14).RotateZ(Mathf.PI / 2);
     }
+    readonly Geo[] rockVar = new Geo[5];
     Node MakeRock(float px, float pz, int d)
     {
         var D = DIST[d]; int k = D.k;
         var t = new Node { x = px, z = pz, d = d, k = k, rock = true, mat = distRock[d] };
         t.g = Sc.Group(); t.body = Sc.Group(0, 0, 0, t.g);
-        var b = Sc.Mesh(boulder, distRock[d], t.body); b.At(0, .5f, 0).Sc3(1.1f, .85f, 1);
-        if (k > 0) Sc.Mesh(veinGeo, D.vein >= 0 ? HotVein(D.vein) : veinMats[k], t.body);
+        // random shape and size per rock: scale the shape group so the veins follow
+        float sz = rnd(.7f, 1.5f), sy = sz * rnd(.65f, 1.3f);
+        var sh = Sc.Group(0, 0, 0, t.body); sh.Sc3(sz * rnd(.85f, 1.2f), sy, sz * rnd(.85f, 1.2f));
+        var b = Sc.Mesh(rockVar[Random.Range(0, rockVar.Length)], distRock[d], sh); b.At(0, .5f, 0).Sc3(1.1f, .85f, 1);
+        if (k > 0) Sc.Mesh(veinGeo, D.vein >= 0 ? HotVein(D.vein) : veinMats[k], sh);
         t.rubble = Sc.Group(0, 0, 0, t.g);
         for (int i = 0; i < 4; i++) { var m = Sc.Mesh(boulder, distRock[d], t.rubble, false); m.Sc1(rnd(.1f, .2f)); m.At(rnd(-.6f, .6f), .08f, rnd(-.6f, .6f)); }
         t.rubble.Vis(false);
