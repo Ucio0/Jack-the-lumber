@@ -117,7 +117,11 @@ public static class Rules
         int c = 0; foreach (var kv in S.bk) if (kv.Value != 0 && int.TryParse(kv.Key, out var g) && g % 6 == ti) c++;
         return v + c * Data.RELIC_T[ti].v;
     }
-    public static float ArtB(string k) { float a = 0; foreach (var x in Data.ART) if (State.Get(S.art, x.k) != 0 && x.bk == k) a += x.bv; return a; }
+    public static float ArtB(string k) { float a = 0; foreach (var x in Data.ART) if (State.Get(S.art, x.k) != 0 && x.bk == k) a += x.bv * ArtQ(x); return a; }
+    // carving quality 0..100 scales the bonus x0.75 .. x1.25; carvings made before the mini-game count as 50
+    public static int ArtQuality(Carving x) { return S.cq.TryGetValue("art_" + x.k, out var q) ? q : 50; }
+    public static float ArtQ(Carving x) { return .75f + .5f * ArtQuality(x) / 100f; }
+    public static string ArtText(Carving x) { return "+" + Mathf.Round(x.bv * ArtQ(x) * 1000) / 10 + System.Text.RegularExpressions.Regex.Replace(x.d, @"^\+\d+(\.\d+)?", ""); }
     public static float AccV(Acc p) { return (p.t == "necklace" ? .12f : .06f) * (.75f + .5f * p.q / 100f); } // quality 0..100: x0.75 .. x1.25
     public static float BonusDmg() { float a = ArtB("dmg"); foreach (var p in S.acc) if (p.on == "me" && p.s == "diamond") a += AccV(p); return a; }
     public static float BonusLuck() { float a = ArtB("luck"); foreach (var p in S.acc) if (p.on == "me" && p.s == "emerald") a += AccV(p) * .8f; return a; }

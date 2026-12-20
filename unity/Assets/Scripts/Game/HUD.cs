@@ -150,8 +150,21 @@ public class HUD : MonoBehaviour
         UI.Icon(new Rect(x - r, y - r, r * 2, r * 2), relicIcon);
     }
 
+    // a finished carving pops off in the middle of the screen like a relic, then flies to the corner
+    static string artKey; static float artT = -1;
+    public static void ArtFly(string key) { artKey = key; artT = 0; }
+    public static void ArtFlyDraw()
+    {
+        if (artT < 0 || Event.current.type != EventType.Repaint) return; artT += Time.unscaledDeltaTime; float p = artT / 1.9f;
+        if (p >= 1) { artT = -1; return; }
+        float s = p < .35f ? Mathf.Lerp(0, 1.7f, p / .35f) : p < .6f ? 1.7f : Mathf.Lerp(1.7f, .35f, (p - .6f) / .4f);
+        float u = p < .6f ? 0 : (p - .6f) / .4f, r = 56 * s;
+        float x = Mathf.Lerp(vw / 2, vw - 60, u), y = Mathf.Lerp(vh * .45f, 40, u);
+        Mini.DrawShape(new Rect(x - r, y - r, r * 2, r * 2), artKey, Mini.ShapeCol(artKey));
+    }
+
     static void Floaters()
-    { RelicFlyDraw();
+    { RelicFlyDraw(); if (!Mini.On) ArtFlyDraw();
         foreach (var f in floaters)
         {
             float k = f.t / f.dur; float e = 1 - Mathf.Pow(1 - k, 2.2f); // roughly cubic-bezier(.2,.7,.4,1)
