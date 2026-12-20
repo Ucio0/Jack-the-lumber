@@ -287,7 +287,7 @@ public partial class Game : MonoBehaviour
     {
         if (Overlay.Any) { }
         else if (Input.GetKeyDown(KeyCode.Tab)) Menu.Toggle(!Menu.work);
-        else if (Menu.station != null && (Input.GetKeyDown(KeyCode.Escape) || Input.GetKeyDown(KeyCode.E))) Menu.CloseStation();
+        else if (Menu.station != null && !Mini.Busy && (Input.GetKeyDown(KeyCode.Escape) || Input.GetKeyDown(KeyCode.E))) Menu.CloseStation();
         else if (Menu.work && Input.GetKeyDown(KeyCode.Escape)) Menu.Toggle(false);
         else if (Input.GetKeyDown(KeyCode.Escape)) Cursor.lockState = CursorLockMode.None;
         bool was = menu; menu = Menu.Open || Overlay.Any; if (menu && !was) { Cursor.lockState = CursorLockMode.None; me.vx = me.vz = 0; }

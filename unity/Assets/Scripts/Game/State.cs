@@ -5,7 +5,7 @@ using System.Text;
 using UnityEngine;
 
 // An accessory made at the jeweller: worn by you ("me"), by a worker (its id) or by nobody.
-public class Acc { public double id; public string t, s, on; }
+public class Acc { public double id; public string t, s, on; public int q = 50; } // q: craft quality 0-100, 50 = the old flat bonus
 
 // A hired worker (mkW in index.html): class, district, stats, proficiency per district, energy and trait.
 public class Worker
@@ -28,6 +28,7 @@ public class State
     public Dictionary<string, int> inv = new Dictionary<string, int> { { "pine", 0 }, { "oak", 0 }, { "birch", 0 }, { "stone", 0 }, { "coal", 0 }, { "iron", 0 }, { "gem", 0 } };
     public Dictionary<string, int> made = new Dictionary<string, int> { { "wood", 0 }, { "stone", 0 }, { "gem", 0 }, { "iron", 0 } };
     public Dictionary<string, int> cut = new Dictionary<string, int> { { "emerald", 0 }, { "diamond", 0 } };
+    public Dictionary<string, int> cq = new Dictionary<string, int>(); // summed quality of the cut stones in stock
     public Dictionary<string, int> art = new Dictionary<string, int>(), gear = new Dictionary<string, int>(), geq = new Dictionary<string, int>(), mat = new Dictionary<string, int>();
     public Dictionary<string, int> fg = new Dictionary<string, int> { { "a", 0 }, { "p", 0 } };
     public Dictionary<string, int> bk = new Dictionary<string, int>(), pets = new Dictionary<string, int>();
@@ -64,10 +65,10 @@ public class State
     Dictionary<string, object> ToObj()
     {
         var accL = new List<object>();
-        foreach (var a in acc) accL.Add(new Dictionary<string, object> { { "id", a.id }, { "t", a.t }, { "s", a.s }, { "on", a.on } });
+        foreach (var a in acc) accL.Add(new Dictionary<string, object> { { "id", a.id }, { "t", a.t }, { "s", a.s }, { "on", a.on }, { "q", a.q } });
         return new Dictionary<string, object> {
             {"coins",coins},{"run",run},{"life",life},{"t",t},{"clsT",clsT},{"chT",chT},{"acorns",acorns},{"rebirths",rebirths},{"total",total},{"mined",mined},{"houses",houses},{"hc",hc},{"pl",pl},{"br",br},{"pt",pt},
-            {"extra",extra},{"cls",cls},{"rl",rl},{"pet",pet},{"pk",pk},{"ach",ach},{"up",up},{"inv",inv},{"made",made},{"cut",cut},{"art",art},{"gear",gear},{"geq",geq},{"mat",mat},{"fg",fg},
+            {"extra",extra},{"cls",cls},{"rl",rl},{"pet",pet},{"pk",pk},{"ach",ach},{"up",up},{"inv",inv},{"made",made},{"cut",cut},{"cq",cq},{"art",art},{"gear",gear},{"geq",geq},{"mat",mat},{"fg",fg},
             {"bk",bk},{"pets",pets},{"lv",lv},{"pg",pg},{"cos",new Dictionary<string,object>{{"own",cosOwn},{"eq",cosEq}}},{"acc",accL},{"ch",ch},{"wk",WkL()}};
     }
     List<object> WkL()
@@ -100,7 +101,7 @@ public class State
             S.extra = d.TryGetValue("extra", out var ex) && ex is double exd ? (float)exd : 0;
             S.cls = Str("cls", ""); S.rl = Str("rl", "base"); if (S.rl != "wood" && S.rl != "mine") S.rl = "base";
             S.pet = Str("pet", null); if (S.pet != null && !Data.PETS.ContainsKey(S.pet)) S.pet = null;
-            foreach (var (k, into) in new (string, Dictionary<string, int>)[] { ("pk", S.pk), ("ach", S.ach), ("up", S.up), ("inv", S.inv), ("made", S.made), ("cut", S.cut), ("art", S.art), ("gear", S.gear), ("geq", S.geq), ("mat", S.mat), ("fg", S.fg), ("bk", S.bk), ("pets", S.pets), ("lv", S.lv), ("pg", S.pg) }) Into(k, into);
+            foreach (var (k, into) in new (string, Dictionary<string, int>)[] { ("pk", S.pk), ("ach", S.ach), ("up", S.up), ("inv", S.inv), ("made", S.made), ("cut", S.cut), ("cq", S.cq), ("art", S.art), ("gear", S.gear), ("geq", S.geq), ("mat", S.mat), ("fg", S.fg), ("bk", S.bk), ("pets", S.pets), ("lv", S.lv), ("pg", S.pg) }) Into(k, into);
             if (d.TryGetValue("cos", out var co) && co is Dictionary<string, object> cos)
             {
                 if (cos.TryGetValue("own", out var ow) && ow is Dictionary<string, object> own) foreach (var kv in own) if (kv.Value is double) S.cosOwn[kv.Key] = 1;
@@ -108,7 +109,7 @@ public class State
             }
             if (d.TryGetValue("acc", out var ac) && ac is List<object> al)
                 foreach (var o in al) if (o is Dictionary<string, object> a)
-                        S.acc.Add(new Acc { id = a.TryGetValue("id", out var id) && id is double di ? di : 0, t = a.TryGetValue("t", out var tt) ? tt as string : "ring", s = a.TryGetValue("s", out var ss) ? ss as string : "emerald", on = a.TryGetValue("on", out var on) ? (on is double od ? od.ToString(CultureInfo.InvariantCulture) : on as string) : null });
+                        S.acc.Add(new Acc { id = a.TryGetValue("id", out var id) && id is double di ? di : 0, t = a.TryGetValue("t", out var tt) ? tt as string : "ring", s = a.TryGetValue("s", out var ss) ? ss as string : "emerald", on = a.TryGetValue("on", out var on) ? (on is double od ? od.ToString(CultureInfo.InvariantCulture) : on as string) : null, q = a.TryGetValue("q", out var qv) && qv is double qd ? Mathf.Clamp((int)qd, 0, 100) : 50 });
             if (d.TryGetValue("wk", out var wv) && wv is List<object> wl)
                 foreach (var o in wl) if (o is Dictionary<string, object> a && a.TryGetValue("c", out var cv) && cv is string cs)
                     {
