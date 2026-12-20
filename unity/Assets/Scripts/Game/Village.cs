@@ -447,7 +447,7 @@ public class Village
         {
             blade.localRotation *= Quaternion.AngleAxis(-dt * 30 * Mathf.Rad2Deg, Vector3.forward);
             workLog.Vis(p < .5f); workLog.At(SAW.x - 1.5f + Mathf.Clamp01(p / .5f) * 1.7f, 1.12f, SAW.y);
-            if (p > .08f && p < .5f && (workChip -= dt) < 0) { workChip = .06f; FX.I.Burst(SAW.x + .2f, 1.1f, SAW.y, W.logMat, 3, 1.4f); }
+            if (p > .08f && p < .5f && (workChip -= dt) < 0) { workChip = .06f; FX.I.Burst(SAW.x + .2f, 1.1f, SAW.y, W.logMat[0], 3, 1.4f); }
             for (int i = 0; i < workPlanks.Count; i++) { float q = Mathf.Clamp01((p - .5f - i * .1f) / .2f); workPlanks[i].Vis(q > 0); workPlanks[i].At(SAW.x + .3f + q * 1.1f, .96f + i * .08f, SAW.y); }
         }
         else

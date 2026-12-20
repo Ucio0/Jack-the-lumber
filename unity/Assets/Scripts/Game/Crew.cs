@@ -27,7 +27,7 @@ public partial class Game
     {
         if ((b.say -= dt) > 0) return;
         b.say = rnd(10, 20);
-        if (!b.g.activeInHierarchy || Synth.muted) return;
+        if (!b.g.gameObject.activeInHierarchy || Synth.muted) return;
         int n = LINES.Length + (b.w.c == "lumberjack" ? 1 : 0), i = Random.Range(0, n); string k = i < LINES.Length ? LINES[i] : "chop_chop";
         if (!clips.TryGetValue(k, out var clip)) clips[k] = clip = Resources.Load<AudioClip>("Voice/" + k);
         if (clip == null) return;
