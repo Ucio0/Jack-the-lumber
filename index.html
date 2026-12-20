@@ -235,7 +235,7 @@ const SHOP=[
  {g:"Trade and land",k:"seeds",n:"Forester's seeds",d:"Trees grow back sooner",c:60,m:1.8,max:12},
  {g:"Trade and land",k:"geo",n:"Prospector's survey",d:"Rocks come back sooner",c:60,m:1.8,max:12},
  {g:"Helpers",k:"train",n:"Helper training",d:"Helpers move and work 20% faster",c:400,m:2.2,max:8}];
-const BUFFS={lucky:{n:"Golden luck",c:0xffd23f,t:30,e:"🍀",d:"Every coin earned x2"},coffee:{n:"Coffee rush",c:0xff7a3c,t:15,e:"☕",d:"Swing twice as fast"},axe:{n:"Golden tools",c:0xffd23f,t:12,e:"⚒️",d:"Damage x6"},magnet:{n:"Loot magnet",c:0x4aa8ff,t:20,e:"🧲",d:"Loot flies to you"},double:{n:"Double pay",c:0x66e055,t:25,e:"💰",d:"Sales pay x2"},storm:{n:"Thunder strike",c:0xc87bff,t:12,e:"⚡",d:"Hits chain to 3 more"}};
+const BUFFS={coffee:{n:"Coffee rush",c:0xff7a3c,t:15,e:"☕",d:"Swing twice as fast"},axe:{n:"Golden tools",c:0xffd23f,t:12,e:"⚒️",d:"Damage x6"},magnet:{n:"Loot magnet",c:0x4aa8ff,t:20,e:"🧲",d:"Loot flies to you"},double:{n:"Double pay",c:0x66e055,t:25,e:"💰",d:"Sales pay x2"},storm:{n:"Thunder strike",c:0xc87bff,t:12,e:"⚡",d:"Hits chain to 3 more"}};
 const BR={wood:["Lumberjack","🪓","Forest realm"],mine:["Miner","⛏️","Mine realm"],village:["Base","🏡","Village and wealth"],time:["Time","⏳","Growth, travel and rest"]};
 const PERKS=[
  {k:"wblood",b:"wood",i:"🪓",n:"Woodcutter's blood",d:l=>"+"+l*8+"% axe damage",max:10,c:1,g:1},
@@ -318,7 +318,7 @@ const raceB=k=>((RACES[(S.ch||{}).race]||{})[k])||0;
 let abC=null;const ab=k=>raceB(k)+ab0(k);const ab0=k=>{const n=Object.keys(S.bk).length;if(!abC||abC.S!==S||abC.n!==n){abC={S,n,v:{}};RELIC_T.forEach((t,i)=>{let c=0;for(const g in S.bk)if(S.bk[g]&&(+g)%6===i)c++;abC.v[t[0]]=c*t[3]})}return abC.v[k]};
 const hs=()=>1+.35*S.rebirths,achN=()=>Object.keys(S.ach).length,boost=()=>(1+S.pk.gold*.15)*(1+achN()*.02)*(1+ab("sell")),pending=()=>Math.floor(Math.sqrt(S.run/100));
 const flow=[],t0=performance.now();let live=false,rbArm=0,rebirthFn=null,bulk=1;
-function earn(c){if(buffs.lucky)c*=2;S.coins+=c;S.run+=c;S.life+=c;flow.push([performance.now(),c])}
+function earn(c){S.coins+=c;S.run+=c;S.life+=c;flow.push([performance.now(),c])}
 const limit=s=>Math.min(s.max||1e9,isWorker(s)?S.up[s.k]+Math.max(0,beds()-staff()):1e9);
 function plan(s){let lv=S.up[s.k],coins=S.coins,n=0,cost=0;const want=bulk==="max"?1e9:bulk,top=limit(s);while(n<want&&lv<top){const c=Math.ceil(s.c*Math.pow(s.m,lv));if(c>coins)break;coins-=c;cost+=c;lv++;n++}return{n,cost}}
 function buy(s){const p=plan(s);if(!p.n)return false;S.coins-=p.cost;S.up[s.k]+=p.n;return true}
@@ -340,7 +340,7 @@ const ACH=[["First cut","Fell 1 tree",()=>S.total>=1,25,"🌱"],["Lumberjack","F
  ["Fifth house","Build 5 houses",()=>S.houses>=5,600,"🏡"],["Full village","Build all 8 houses",()=>S.houses>=8,3000,"🏰"],
  ["Forged","Forge your first axe or pickaxe",()=>S.fg.a+S.fg.p>=1,400,"⚒️"],["Gear up","Find your first gear piece",()=>Object.keys(S.gear).length>=1,500,"🧢"],
  ["Full kit","Complete a gear set",()=>setOn("lj")||setOn("mn"),2000,"🎽"],["Pet owner","Adopt a companion",()=>Object.keys(S.pets).length>=1,300,"🐕"],
- ["Relic hunter","Collect 5 relics",()=>Object.keys(S.bk).length>=5,2000,"🏺"],["Rebirth three times","Rebirth 3 times",()=>S.rebirths>=3,5000,"🔁"]];
+ ["Relic hunter","Collect 5 relics",()=>Object.keys(S.bk).length>=5,2000,"🏺"],["Rebirth three times","Rebirth 3 times",()=>S.rebirths>=3,5000,"🔁"],["Acorn hoarder","Hold 10 golden acorns at once",()=>S.acorns>=10,1500,"🌰"]];
 const achEls=ACH.map(a=>{const e=document.createElement("div");e.className="ach";e.innerHTML="<span class=ai>"+a[4]+"</span><span><b>"+a[0]+"</b><small>"+a[1]+" · +"+a[3].toLocaleString("en-US")+" coins</small></span>";$("ach").append(e);return e});
 function checkAch(){if(!live)return;let n=0,sum=0,name="";ACH.forEach((a,i)=>{if(!S.ach[i]&&a[2]()){S.ach[i]=1;n++;sum+=a[3];name=a[0];earn(a[3])}achEls[i].classList.toggle("done",!!S.ach[i])});
  if(n){toast(n>1?n+" achievements unlocked! +"+sum.toLocaleString("en-US")+" coins":"Achievement: "+name+"! +"+sum.toLocaleString("en-US")+" coins · +2% coins forever",5);sfx.power();flash(.5);save()}$("achn").textContent=achN()+"/"+ACH.length+" · +"+achN()*2+"% coins"}
@@ -942,7 +942,8 @@ const info=t=>(t.rock?ROCKS:KINDS)[t.k];
 const dropCount=t=>info(t).drops+(Math.random()<S.up.bonus*.1+ab("drop")+fgX(t.rock)+S.pk[t.rock?"mharvest":"wharvest"]*.04?1:0);
 const near=t=>clamp(1-dist(me,t)/30,0,1);
 function dropGear(rock){const set=rock?"mn":"lj",miss=GEAR[set].p.filter(x=>!S.gear[set+"_"+x[0]]);if(!miss.length||Math.random()>.001*(1+S.up.luck*.15))return;const x=miss[Math.random()*miss.length|0];S.gear[set+"_"+x[0]]=1;S.geq[set+"_"+x[0]]=1;toast("Found: "+x[1]+"!"+(setOn(set)?" Set complete: +10% damage to "+GEAR[set].t:""),6);floater(x[2]+" "+x[1],"#9fe0ff",vw()/2,vh()*.45,30,-40,3000);sfx.power();flash(.6);save()}
-function reward(t){if(t.lucky){t.lucky=false;power("lucky")}dropGear(t.rock);streak++;streakT=9;const n=Math.min(streak,10);if(n>1){const c=n*2;S.coins+=c;sfx.bonus(n);floater("COMBO ×"+streak+"  +"+c,"#ffd23f",vw()/2,vh()*.36,20+n*1.5,-50,1100)}flash(.35+n*.03)}
+function luckyPay(t){const c=20*Math.max(1,pay({[info(t).item]:dropCount(t)}));earn(c);for(let i=0;i<5;i++)spill("gem",t.x+rnd(-1.5,1.5),1,t.z+rnd(-1.5,1.5),1);toast("Lucky "+(t.rock?"vein":"tree")+"! +"+c.toLocaleString("en-US")+" coins and 5 gems",6);floater("🍀 +"+c.toLocaleString("en-US"),"#ffd23f",vw()/2,vh()*.4,40,-50,2000);sfx.power();flash(.8)}
+function reward(t){if(t.lucky){t.lucky=false;luckyPay(t)}dropGear(t.rock);streak++;streakT=9;const n=Math.min(streak,10);if(n>1){const c=n*2;S.coins+=c;sfx.bonus(n);floater("COMBO ×"+streak+"  +"+c,"#ffd23f",vw()/2,vh()*.36,20+n*1.5,-50,1100)}flash(.35+n*.03)}
 function fell(t,own){t.state="falling";t.age=0;const dx=t.x-me.x,dz=t.z-me.z,l=Math.hypot(dx,dz)||1;t.dir={x:dx/l,z:dz/l};
  // fall axis expressed in the tree's own rotated frame
  t.axis=V(t.dir.z,0,-t.dir.x).applyAxisAngle(V(0,1,0),-t.g.rotation.y);t.stump.visible=true;S.total++;advance(t);sfx.creak(near(t));if(own)reward(t)}
@@ -1013,7 +1014,7 @@ function rebirth(){const g=pending();if(cl()<3||g<1)return;S=Object.assign(fresh
  toast("Reborn! +"+g+" golden acorns. You are stronger, and the valley is tougher",7);flash(1);sfx.power();sfx.buy();coins(80);floater("REBIRTH "+S.rebirths,"#ffd23f",vw()/2,vh()*.4,50,-60,2400)}
 rebirthFn=rebirth;
 let armed;$("wipe").onclick=()=>{if(armed){S=fresh();resetWorld();travel("base",true);openCreator(true);armed=clearTimeout(armed);$("wipe").textContent="Erase save"}else{$("wipe").textContent="Press again to erase";armed=setTimeout(()=>{armed=0;$("wipe").textContent="Erase save"},3000)}};
-function revive(t){if(t.crack)t.crack.visible=false;t.sq=t.sqV=0;t.ghost=1;t.barT=0;t.state="up";t.hp=t.max;t.age=0;t.body.visible=true;t.rubble.visible=false}
+function revive(t){const b=t.body.children[0];if(b){t.origMat=t.origMat||b.material;b.material=t.lucky?goldLeaf:t.origMat}if(t.crack)t.crack.visible=false;t.sq=t.sqV=0;t.ghost=1;t.barT=0;t.state="up";t.hp=t.max;t.age=0;t.body.visible=true;t.rubble.visible=false}
 function update(dt){if(me.ko){me.ko=false;doKO()}if(!Number.isFinite(me.x+me.z+me.vx+me.vz+me.yaw+me.pitch)){me.x=0;me.z=5.5;me.vx=me.vz=0;me.yaw=0;me.pitch=0}clock+=dt;wind.value=clock;me.shake=Math.max(0,me.shake-dt);
  if(toastT>0&&(toastT-=dt)<=0)$("toast").style.opacity=0;
  if((streakT-=dt)<=0)streak=0;if((comboT-=dt)<=0)combo=0;denyT-=dt;for(let i=2;i<5;i++)cool[i]=Math.max(0,cool[i]-dt);
@@ -1053,7 +1054,7 @@ function update(dt){if(me.ko){me.ko=false;doKO()}if(!Number.isFinite(me.x+me.z+m
   if(t.state==="up"){t.age+=dt;aim(t,2.9,.8);
    if(t.sq||t.sqV){for(let i=0;i<3;i++){t.sqV+=(-t.sq*330-t.sqV*11)*dt/3;t.sq+=t.sqV*dt/3}if(Math.abs(t.sq)<.001&&Math.abs(t.sqV)<.01)t.sq=t.sqV=0}
    const g=t.age<1.5?Math.min(1,.2+t.age*.6):1;t.body.scale.set(g*(1+t.sq*.6),g*(1-t.sq),g*(1+t.sq*.6));t.body.position.x=Math.sin(clock*75)*t.sq*.12}
-  else if(t.state!=="absorbed"){t.age+=dt;if(t.age>40/((1+S.up.geo*.3)*(1+S.pk.soil*.08))&&dist(me,t)>8)revive(t)}}
+  else if(t.state!=="absorbed"){t.age+=dt;if(t.age>40/((1+S.up.geo*.3)*(1+S.pk.soil*.08))&&dist(me,t)>8){t.lucky=Math.random()<.001;revive(t)}}}
  if(bs&&bs.state==="up"&&!bs.dead&&!bs.cine)aim(bs,bs.r+2.6,bs.r*.85);for(const m of minions)aim(m,2.9,.75);
  const was=me.swing,right=aimT&&me.stun<=0&&tool===(aimT.rock?1:0);
  if(right){if(me.stop>0)me.stop-=dt;else me.swing+=dt*(buffs.coffee?2.1:1.4)*(1+S.up.swing*.1)*(1+toolB(1))*(1+ab("swing"));if(Math.floor(me.swing-.68)>Math.floor(was-.68)){const t=aimT,d=best,lucky=Math.random()<lk(t.rock)+bonusLuck()+S.up.luck*.08+S.pk[t.rock?"mcrit":"wcrit"]*.03,dmg=(1+S.up[t.rock?"pick":"axe"]*.8)*(1+ab("dmg"))*(1+gearDmg(t.rock))*(1+fgDmg(t.rock))*(1+S.pk[t.rock?"mblood":"wblood"]*.08)*(S.cls===(t.rock?"miner":"lumberjack")?1.15:1)*(buffs.axe?6:1)*(1+toolB(0)+bonusDmg())*(lucky?2:1);t.hp-=dmg;me.shake=lucky?.24:.13;
