@@ -27,7 +27,7 @@ public class World
     public Material[] leafMats, barkMats; public Material stumpTop;
     public Dictionary<string, Material> tinted = new Dictionary<string, Material>();
     public Material[] rockMats, distRock, veinMats; public Material hotVein, gemMat;
-    public Geo[] trunkGeo; public Geo[][] foliageGeo; public Geo stumpGeo, boulder, veinGeo, chunk, logGeo;
+    public Geo[] trunkGeo; public Geo[][] foliageGeo; public Geo[][] trunkVar, crownVar; const int NV = 6; public Geo stumpGeo, boulder, veinGeo, chunk, logGeo;
     public List<Node> trees = new List<Node>(), rocks = new List<Node>();
     public List<Transform> decor = new List<Transform>(), dWood = new List<Transform>(), dMine = new List<Transform>(), baseObjs = new List<Transform>(), gravels = new List<Transform>();
     public Material thatch; public Geo shardGeo;
@@ -91,6 +91,7 @@ public class World
     void Ground()
     {
         floorMat = M.Std(map: Tex.ground, normal: Tex.groundN);
+        floorMat.shader = M.Sh("TT/Ground"); floorMat.SetTexture("_Tex2", Tex.dirt); floorMat.SetTextureScale("_Tex2", new Vector2(18, 18)); // splat: dirt patches show through where the turbulence mask is high
         floor = Sc.Mesh(Geo.Plane(240, 240), floorMat, root, false); floor.Rot(-Mathf.PI / 2, 0, 0);
         var dirt = M.Std(map: Tex.dirt, normal: Tex.dirtN, alphaMap: Tex.soft, transparent: true, depthWrite: false, offset: -2);
         Action<float, float, float, float, float> patch = (px, pz, w, l, ry) => { var m = Sc.Mesh(Geo.Plane(w, l), dirt, root, false); m.Rot(-Mathf.PI / 2, 0, ry); m.At(px, .015f, pz); };
@@ -114,21 +115,21 @@ public class World
         }
         return g;
     }
-    static Geo PineGeo()
+    static Geo PineGeo(int tiers = 9, float y0 = 3.2f, float step = .6f, float len0 = 2.3f)
     {
         var l = new List<(Vector3, Vector3, Vector3, Vector3, float)>();
-        for (int i = 0; i < 9; i++)
+        for (int i = 0; i < tiers; i++)
         {
-            float y = 3.2f + i * .6f, len = 2.3f * (1 - i / 10.5f); int num = i > 6 ? 5 : 7;
+            float y = y0 + i * step, len = len0 * (1 - i / (tiers + 1.5f)); int num = i > tiers - 3 ? 5 : 7;
             for (int j = 0; j < num; j++)
             {
                 float a = j / (float)num * TAU + i * .9f + rnd(-.2f, .2f);
                 var o = V(Mathf.Cos(a), 0, Mathf.Sin(a)); var side = V(-o.z, 0, o.x); var down = V(o.x, -.42f, o.z).normalized;
                 var c = o * (len * .5f); c.y = y + rnd(-.15f, .15f);
-                l.Add((c, side * (len * .48f), down * (-len * .62f), V(o.x * .6f, .8f, o.z * .6f).normalized, .6f + i * .055f + rnd(-.08f, .08f)));
+                l.Add((c, side * (len * .48f), down * (-len * .62f), V(o.x * .6f, .8f, o.z * .6f).normalized, .6f + i * (.5f / tiers) + rnd(-.08f, .08f)));
             }
         }
-        foreach (var a in new[] { 0f, Mathf.PI / 2 }) l.Add((V(0, 8.4f, 0), V(Mathf.Cos(a) * .6f, 0, Mathf.Sin(a) * .6f), V(0, -.9f, 0), V(0, 1, 0), 1f));
+        foreach (var a in new[] { 0f, Mathf.PI / 2 }) l.Add((V(0, y0 + tiers * step - .6f, 0), V(Mathf.Cos(a) * .6f, 0, Mathf.Sin(a) * .6f), V(0, -.9f, 0), V(0, 1, 0), 1f));
         return Cards(l);
     }
     static Vector3 RV() { return V(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)); }
@@ -152,6 +153,31 @@ public class World
         g.Apply(Matrix4x4.Rotate(Quaternion.FromToRotation(Vector3.up, d.normalized)));
         return g.Translate(from.x, from.y, from.z);
     }
+    // fractal branching: every limb splits into 2-3 shorter, thinner ones; twig tips get the leaf clusters
+    static void Branch(List<Geo> limbs, List<Vector3> tips, Vector3 from, Vector3 dir, float len, float r, int depth, int fan, float ang, float lift)
+    {
+        var to = from + dir * len; limbs.Add(Limb(from, to, r, r * .62f));
+        if (depth == 0) { tips.Add(to); return; }
+        int n = fan + (UnityEngine.Random.value < .4f ? 1 : 0);
+        for (int i = 0; i < n; i++)
+        {
+            var perp = Vector3.Cross(dir, Mathf.Abs(dir.y) > .95f ? Vector3.right : Vector3.up).normalized;
+            perp = Quaternion.AngleAxis(i * 360f / n + rnd(-35, 35), dir) * perp;
+            var nd = Quaternion.AngleAxis(ang + rnd(-8, 8), perp) * dir; nd.y += lift; nd.Normalize();
+            Branch(limbs, tips, to, nd, len * rnd(.66f, .8f), r * .6f, depth - 1, fan, ang, lift);
+        }
+    }
+    // kind 1 = oak (wide, spreading), 2 = birch (tall, slim); h scales the height
+    static (Geo trunk, Geo crown) FractalTree(int kind, float h)
+    {
+        var limbs = Roots(kind == 1 ? .55f : .2f, kind == 1 ? .55f : .25f); var tips = new List<Vector3>();
+        float bole = (kind == 1 ? 3f : 4.4f) * h, r0 = kind == 1 ? .55f : .2f;
+        var lean = V(rnd(-.1f, .1f), 1, rnd(-.1f, .1f)).normalized;
+        Branch(limbs, tips, V(0, 0, 0), lean, bole, r0, kind == 1 ? 3 : 2, 2, kind == 1 ? 42 : 24, kind == 1 ? .12f : .35f);
+        var crowns = new List<Geo>(); float rho = kind == 1 ? 1.5f : .95f;
+        foreach (var t in tips) crowns.Add(CrownGeo(kind == 1 ? 11 : 10, t, rho, rho * .8f, kind == 1 ? .72f : .5f));
+        return (Geo.Merge(limbs), Geo.Merge(crowns));
+    }
     static List<Geo> Roots(float r, float len)
     {
         var l = new List<Geo>();
@@ -171,6 +197,16 @@ public class World
         var t1 = Roots(.55f, .55f); t1.AddRange(new[] { Limb(V(0, 0, 0), V(0, 3.2f, 0), .6f, .42f), Limb(V(0, 2.8f, 0), V(1.8f, 4.8f, .4f), .3f, .1f), Limb(V(0, 2.9f, 0), V(-1.7f, 5, -.3f), .3f, .1f), Limb(V(0, 3, 0), V(.2f, 5.8f, -.8f), .34f, .1f), Limb(V(0, 2.6f, 0), V(-.4f, 4.4f, 1.7f), .24f, .08f) });
         var t2 = Roots(.2f, .25f); t2.AddRange(new[] { Limb(V(0, 0, 0), V(.12f, 4, 0), .21f, .15f), Limb(V(.12f, 4, 0), V(-.05f, 7.4f, 0), .15f, .04f), Limb(V(.1f, 3.8f, 0), V(.9f, 5.6f, .2f), .07f, .02f), Limb(V(.08f, 4.4f, 0), V(-.8f, 6, -.2f), .07f, .02f) });
         trunkGeo = new[] { Geo.Merge(t0), Geo.Merge(t1), Geo.Merge(t2) };
+        // NV shape variants per species: different heights, spreads and branch layouts
+        trunkVar = new Geo[3][]; crownVar = new Geo[3][];
+        for (int k = 0; k < 3; k++) { trunkVar[k] = new Geo[NV]; crownVar[k] = new Geo[NV]; }
+        for (int v = 0; v < NV; v++)
+        {
+            int tiers = 6 + v % 5; float y0 = rnd(2.2f, 3.4f), st = rnd(.46f, .66f), top = y0 + tiers * st;
+            var pt = new List<Geo> { Geo.Cylinder(rnd(.12f, .16f), .3f, top, 24, 6).Translate(0, top / 2, 0) }; pt.AddRange(Roots(.3f, .35f));
+            trunkVar[0][v] = Geo.Merge(pt); crownVar[0][v] = PineGeo(tiers, y0, st, rnd(1.8f, 2.7f));
+            for (int k = 1; k < 3; k++) { var ft = FractalTree(k, rnd(.75f, 1.35f)); trunkVar[k][v] = ft.trunk; crownVar[k][v] = ft.crown; }
+        }
 
         var leafTex = new[] { Tex.needle, Tex.oakLeaf, Tex.birchLeaf };
         leafMats = new Material[3];
@@ -180,7 +216,7 @@ public class World
         stumpGeo = Geo.Cylinder(.34f, .44f, .55f, 12).Translate(0, .27f, 0);
         stumpTop = M.Std(map: Tex.ring);
     }
-    Material LeafMat(Texture map, int color) { return M.Std(color, map, rough: .75f, alphaTest: .25f, doubleSide: true, vcol: true, emissive: 0x1a2208, emissiveMap: map, wind: true); }
+    Material LeafMat(Texture map, int color) { var m = M.Std(color, map, rough: .75f, alphaTest: .25f, doubleSide: true, vcol: true, emissive: 0x1a2208, emissiveMap: map, wind: true); m.SetFloat("_SSS", .55f); return m; }
     // season tint: base colour times the kind's factor, done in linear space like three
     readonly Dictionary<Material, (int k, Color b)> seaLeaf = new Dictionary<Material, (int, Color)>();
     Material SeaLeaf(Material m, int k) { seaLeaf[m] = (k, m.GetColor("_Color").linear); return m; }
@@ -199,22 +235,35 @@ public class World
     public float hs() { return 1 + .35f * Game.S.rebirths; }
 
     // ---------- trees
+    // Poisson-disk style sampling (best candidate): each new point is the one farthest from the others, never closer than 3.3
     public static Vector2[] Spots(int i, int n)
     {
         var o = new List<Vector2>();
-        for (int tries = 0; o.Count < n && tries < 3000; tries++)
+        for (int tries = 0; o.Count < n && tries < 400; tries++)
         {
-            float a = (180 + SEC * i + rnd(-(HALF - 2.5f), HALF - 2.5f)) * Mathf.PI / 180, r = Mathf.Sqrt(rnd(31 * 31, (ROUT - 3) * (ROUT - 3)));
-            var p = new Vector2(Mathf.Sin(a) * r, Mathf.Cos(a) * r);
-            bool ok = true; foreach (var q in o) if ((q - p).magnitude <= 3.3f) { ok = false; break; }
-            if (ok) o.Add(p);
+            Vector2 best = default; float bd = -1;
+            for (int c = 0; c < 14; c++)
+            {
+                float a = (180 + SEC * i + rnd(-(HALF - 2.5f), HALF - 2.5f)) * Mathf.PI / 180, r = Mathf.Sqrt(rnd(31 * 31, (ROUT - 3) * (ROUT - 3)));
+                var p = new Vector2(Mathf.Sin(a) * r, Mathf.Cos(a) * r); float d = float.MaxValue;
+                foreach (var q in o) d = Mathf.Min(d, (q - p).magnitude);
+                if (d > bd) { bd = d; best = p; }
+            }
+            if (bd > 3.3f) o.Add(best);
         }
         return o.ToArray();
+    }
+    // soft dark blob on the ground under trees and rocks: cheap ambient occlusion where they touch the floor
+    Material contactMat; static Geo contactGeo;
+    void Contact(Transform g, float size)
+    {
+        if (contactMat == null) { contactMat = M.Std(0x000000, alphaMap: Tex.soft, transparent: true, depthWrite: false, offset: -3, opacity: .55f); contactGeo = Geo.Plane(1, 1); }
+        var m = Sc.Mesh(contactGeo, contactMat, g, false); m.Rot(-Mathf.PI / 2, 0, 0); m.At(0, .02f, 0); m.Sc3(size, size, 1);
     }
     Node MakeTree(float px, float pz, bool live, int d = 0)
     {
         var t = new Node { x = px, z = pz, d = d, live = live };
-        t.g = Sc.Group(); t.top = Sc.Group(0, 0, 0, t.g);
+        t.g = Sc.Group(); t.top = Sc.Group(0, 0, 0, t.g); Contact(t.g, live ? 5.2f : 4.2f);
         t.trunk = Sc.Mesh(trunkGeo[0], barkMats[0], t.top); t.leaves = Sc.Mesh(foliageGeo[0][0], leafMats[0], t.top, live);
         t.stump = Sc.Mesh(stumpGeo, new[] { barkMats[0], stumpTop, stumpTop }, t.g); t.stump.Vis(false);
         t.trunkF = t.trunk.GetComponent<MeshFilter>(); t.trunkR = t.trunk.GetComponent<MeshRenderer>();
@@ -225,8 +274,8 @@ public class World
         else
         {
             int k = UnityEngine.Random.value < .7f ? 0 : 1;
-            t.trunkF.sharedMesh = trunkGeo[k].Mesh(); t.trunkR.sharedMaterial = barkMats[k];
-            t.leavesF.sharedMesh = foliageGeo[k][0].Mesh(); t.leavesR.sharedMaterial = leafMats[k]; t.k = k;
+            int v = UnityEngine.Random.Range(0, NV); t.trunkF.sharedMesh = trunkVar[k][v].Mesh(); t.trunkR.sharedMaterial = barkMats[k];
+            t.leavesF.sharedMesh = crownVar[k][v].Mesh(); t.leavesR.sharedMaterial = leafMats[k]; t.k = k;
             t.top.Sc1(t.s);
         }
         return t;
@@ -235,8 +284,8 @@ public class World
     {
         var D = DIST[t.d]; int k = D.k; t.k = k;
         t.max = t.hp = Mathf.Round(KINDS[k].hp * D.hp * hs()); t.state = "up"; t.age = 0;
-        t.trunkF.sharedMesh = trunkGeo[k].Mesh(); t.trunkR.sharedMaterial = barkMats[k];
-        t.leavesR.sharedMaterial = LeafFor(D); t.leavesF.sharedMesh = foliageGeo[k][UnityEngine.Random.value < .5f ? 0 : 1].Mesh();
+        int v = UnityEngine.Random.Range(0, NV); t.trunkF.sharedMesh = trunkVar[k][v].Mesh(); t.trunkR.sharedMaterial = barkMats[k];
+        t.leavesR.sharedMaterial = LeafFor(D); t.leavesF.sharedMesh = crownVar[k][v].Mesh();
         t.stumpR.sharedMaterials = new[] { barkMats[k], stumpTop, stumpTop }; t.stump.Sc1(new[] { 1f, 1.6f, .65f }[k]); t.stump.Vis(false);
         t.top.Vis(true); t.top.localRotation = Quaternion.identity; t.top.Sc1(t.s); t.leaves.Sc1(1); t.trunk.Sc1(1);
         if (t.notch) t.notch.Vis(false);
@@ -254,12 +303,15 @@ public class World
     {
         var g = Geo.Sphere(r, 56, 40);
         var planes = new[] { V(.8f, .5f, .3f), V(-.6f, .3f, .74f), V(.1f, .9f, -.4f), V(-.5f, .4f, -.76f) };
+        g.col = new List<Color>(g.pos.Count);
         for (int i = 0; i < g.pos.Count; i++)
         {
             var p = g.pos[i]; float x = p.x, y = p.y, z = p.z, u = x + s, w = z - s * 1.7f; // s shifts the noise so each variant is a different rock
             float q = 1 + .2f * Mathf.Sin(u * 4.1f + y * 2.3f) * Mathf.Cos(w * 3.7f + u * 1.9f) + .1f * Mathf.Sin(y * 7 + w * 5 + u * 3) + .05f * Mathf.Sin(x * 15 + z * 11) * Mathf.Sin(y * 13) + .02f * Mathf.Sin(x * 37 + y * 29) * Mathf.Sin(z * 31);
-            foreach (var pl in planes) { float d = (x * pl.x + y * pl.y + z * pl.z) / r * q; if (d > .82f) q *= .82f / d; }
+            float wear = 0; foreach (var pl in planes) { float d = (x * pl.x + y * pl.y + z * pl.z) / r * q; if (d > .82f) { q *= .82f / d; wear = Mathf.Max(wear, Mathf.Clamp01((d - .82f) * 5)); } }
             g.pos[i] = new Vector3(x * q, y * q, z * q);
+            float ao = Mathf.Lerp(.5f, 1, Mathf.Clamp01((y / r + .85f) / 1.1f)) * (.78f + .45f * Mathf.Clamp01(q - .75f)) + .16f * wear; // dark at the base and in dips, lighter on worn edges
+            g.col.Add(new Color(ao, ao, ao));
         }
         return g.ComputeNormals();
     }
@@ -268,9 +320,9 @@ public class World
         boulder = Lumpy(.8f); for (int i = 0; i < rockVar.Length; i++) rockVar[i] = Lumpy(.8f, 1.3f + i * 2.1f); shardGeo = Lumpy(1);
         var nugget = Geo.Icosahedron(.19f);
         rockMats = new Material[4];
-        for (int i = 0; i < 4; i++) rockMats[i] = M.Std(ROCKS[i].col, Tex.stone, Tex.stoneN, rough: .85f);
+        for (int i = 0; i < 4; i++) rockMats[i] = M.Std(ROCKS[i].col, Tex.stone, Tex.stoneN, rough: .85f, vcol: true);
         distRock = new Material[DIST.Length];
-        for (int i = 0; i < DIST.Length; i++) distRock[i] = DIST[i].col >= 0 ? M.Std(DIST[i].col, Tex.stone, Tex.stoneN, rough: .8f) : rockMats[DIST[i].k];
+        for (int i = 0; i < DIST.Length; i++) distRock[i] = DIST[i].col >= 0 ? M.Std(DIST[i].col, Tex.stone, Tex.stoneN, rough: .8f, vcol: true) : rockMats[DIST[i].k];
         gemMat = M.Std(0x4fe0ff, emissive: 0x1a8fc0, rough: .1f, metal: .3f);
         veinMats = new[] { null, M.Std(0x15151a, rough: .18f, metal: .6f), M.Std(0xc8793c, rough: .3f, metal: .85f), gemMat };
         var parts = new List<Geo>();
@@ -296,6 +348,7 @@ public class World
         var sh = Sc.Group(0, 0, 0, t.body); sh.Sc3(sz * rnd(.85f, 1.2f), sy, sz * rnd(.85f, 1.2f));
         var b = Sc.Mesh(rockVar[UnityEngine.Random.Range(0, rockVar.Length)], distRock[d], sh); b.At(0, .5f, 0).Sc3(1.1f, .85f, 1);
         if (k > 0) Sc.Mesh(veinGeo, D.vein >= 0 ? HotVein(D.vein) : veinMats[k], sh);
+        Contact(t.g, 3.4f * sz);
         t.rubble = Sc.Group(0, 0, 0, t.g);
         for (int i = 0; i < 4; i++) { var m = Sc.Mesh(boulder, distRock[d], t.rubble, false); m.Sc1(rnd(.1f, .2f)); m.At(rnd(-.6f, .6f), .08f, rnd(-.6f, .6f)); }
         t.rubble.Vis(false);
