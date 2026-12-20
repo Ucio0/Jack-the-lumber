@@ -26,12 +26,16 @@ public class Village
 
     static float StreetX(float z) { return Mathf.Sin(Mathf.Max(0, z - 2) / 18 * Mathf.PI * 1.5f) * .9f; }
 
+    Transform grp;
     public Village(World w)
     {
         I = this; W = w;
         var root = W.root; int vStart = root.childCount;
         Build();
-        for (int i = vStart; i < root.childCount; i++) W.baseObjs.Add(root.GetChild(i));
+        // one group for the whole village, so toggling it never overrides a child's own visibility (bricks, jewellery, work props)
+        grp = Sc.Group(); var kids = new List<Transform>(); for (int i = vStart; i < root.childCount - 1; i++) kids.Add(root.GetChild(i));
+        foreach (var c in kids) c.SetParent(grp, false);
+        W.baseObjs.Add(grp);
         Undergrowth();
     }
 
@@ -384,10 +388,12 @@ public class Village
                 if (flights.Count > 50) { if (f.kind != null) Reveal(f.kind); continue; }
                 bool ore = Data.ITEMS[kv.Key].ore;
                 var m = ore ? Sc.Mesh(W.chunk, FX.ItemMat(kv.Key), null, false) : Sc.Mesh(W.logGeo, W.logMat, null, false);
-                if (!ore) m.Sc1(.6f); m.Vis(false);
+                if (!ore) m.Sc1(.6f); m.Vis(false); m.SetParent(grp, false);
                 flights.Add((m, f.kind, V(from.x, 1, from.y), V(f.to.x, 1.2f, f.to.y), -(d++) * .11f));
             }
     }
+    // leaving the base mid-delivery: finish the flights now so no logs or ore hang in the air in the other realms
+    public void EndFlights() { foreach (var f in flights) { UnityEngine.Object.Destroy(f.m.gameObject); if (f.kind != null) Reveal(f.kind); } flights.Clear(); }
     public void FlyIn(Vector2 me) { var q = queue; queue = new Dictionary<string, int>(); Deliver(q, me); }
     public void Rebuild()
     {
