@@ -356,7 +356,9 @@ public static class Menu
         Sec("Stockpile");
         {
             float x = x0;
-            foreach (var (k, ic, nm) in new[] { ("wood", "wood", "Wood"), ("stone", "stone", "Stone"), ("coal", "coal", "Coal"), ("iron", "iron", "Iron"), ("gem", "gem", "Gems") })
+            var stock = new List<(string, string, string)> { ("wood", "wood", "Wood"), ("stone", "stone", "Stone"), ("coal", "coal", "Coal"), ("iron", "iron", "Iron"), ("gem", "gem", "Gems") };
+            foreach (var kv in ITEMS) if (kv.Value.ore && !stock.Exists(z => z.Item1 == kv.Key) && State.Get(S.mat, kv.Key) > 0) stock.Add((kv.Key, "stone", kv.Value.n)); // newer ores show once found
+            foreach (var (k, ic, nm) in stock)
             {
                 string v = N(Rules.Hv(k)); float w = 12 + 16 + 6 + TextW(nm + " ", 13) + TextW(v, 13, true) + 12; if (x + w > x0 + cw) { x = x0; sy += 34; }
                 var r = new Rect(x, sy, w, 28); Box(r, Hex("#ffffff10"), 14); Border(r, Hex("#ffffff1c"), 1, 14);
@@ -582,12 +584,12 @@ public static class Menu
                 foreach (var a in ART) { var aa = a; if (State.Get(S.art, a.k) != 0) rows.Add((null, null, null, null, null, a.n + " carved: " + a.d)); else rows.Add(("Carve: " + a.n, a.d, new[] { ("pl", a.pl), ("gold", a.g) }, () => { S.art[aa.k] = 1; HUD.Toast(aa.n + " carved: " + aa.d, 4); }, "Carve", null)); }
                 break;
             case "gem":
-                title = "Jeweller"; intro = "You have " + S.cut["emerald"] + " emeralds, " + S.cut["diamond"] + " diamonds, " + State.Get(S.mat, "iron") + " iron. Necklaces give 12%, rings 6%. Emeralds add luck, diamonds add damage; on helpers either one makes them faster.";
+                title = "Jeweller"; intro = "You have " + State.Get(S.mat, "gem") + " gems, " + State.Get(S.mat, "iron") + " iron. Necklaces give 12%, rings 6%. Emeralds add luck, diamonds add damage; on helpers either one makes them faster.";
                 foreach (var st in new[] { "emerald", "diamond" })
                 {
                     var s2 = st;
-                    rows.Add(("Necklace with " + st, "", new[] { (st, 1), ("iron", 3), ("gold", 300) }, () => Mini.Build("necklace", s2), "Craft", null));
-                    rows.Add(("Ring with " + st, "", new[] { (st, 1), ("iron", 1), ("gold", 150) }, () => Mini.Build("ring", s2), "Craft", null));
+                    rows.Add(("Necklace with " + st, "", new[] { ("gem", 3), ("iron", 3), ("gold", 300) }, () => Mini.Build("necklace", s2), "Craft", null));
+                    rows.Add(("Ring with " + st, "", new[] { ("gem", 1), ("iron", 1), ("gold", 150) }, () => Mini.Build("ring", s2), "Craft", null));
                 }
                 break;
         }

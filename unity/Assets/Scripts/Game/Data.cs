@@ -9,7 +9,7 @@ public class District
 {
     public string n; public bool rock; public int k, ri; public string rl;
     public int goal, val, reward; public float hp;
-    public int tint = -1, col = -1, vein = -1; public float size = 1;
+    public string mat; public int tint = -1, col = -1, vein = -1; public float size = 1;
 }
 
 public class ShopItem { public string g, k, n, d; public int c; public float m; public int max; }
@@ -31,12 +31,12 @@ public static partial class Data
 
     // name, rock?, kind, extras (tint, size, col, vein)
     static readonly object[][] RAW = {
-        new object[]{"Pine Grove",0,0}, new object[]{"Stone Quarry",1,0}, new object[]{"Birch Meadow",0,2,"tint",0xb8e060}, new object[]{"Oak Wood",0,1}, new object[]{"Clay Banks",1,0,"col",0xa5623f},
-        new object[]{"Coal Pit",1,1}, new object[]{"Willow Fen",0,2,"tint",0x7fd08a,"size",1.1f}, new object[]{"Frost Firs",0,0,"tint",0xdcefff}, new object[]{"Granite Cliffs",1,0,"col",0xb59a98}, new object[]{"Iron Ridge",1,2},
-        new object[]{"Maple Heights",0,1,"tint",0xff7a3a}, new object[]{"Amber Pines",0,0,"tint",0xffb048,"size",1.1f}, new object[]{"Copper Hills",1,2,"col",0xb8683c}, new object[]{"Salt Flats",1,0,"col",0xe8e2d4}, new object[]{"Crystal Cavern",1,3},
-        new object[]{"Cherry Grove",0,2,"tint",0xff9ac8}, new object[]{"Ancient Oaks",0,1,"tint",0xff8a58,"size",1.25f}, new object[]{"Obsidian Fields",1,1,"col",0x2c2236}, new object[]{"Golden Birches",0,2,"tint",0xffd23f,"size",1.2f}, new object[]{"Dragon's Vein",1,2,"vein",0xff3a28,"col",0x4a2c28},
-        new object[]{"Redwood Ridge",0,0,"tint",0xd8785a,"size",1.3f}, new object[]{"Slate Falls",1,0,"col",0x59657a}, new object[]{"Moonlit Birches",0,2,"tint",0xbcd0ff,"size",1.1f}, new object[]{"Sulfur Springs",1,1,"col",0x9a8a2a}, new object[]{"Emerald Vale",0,1,"tint",0x40e08a,"size",1.2f},
-        new object[]{"Mithril Deep",1,2,"col",0x8fb8d8}, new object[]{"Spirit Willows",0,2,"tint",0xc8a0ff,"size",1.3f}, new object[]{"Ruby Hollow",1,3,"col",0x8a3048}, new object[]{"World Tree Grove",0,1,"tint",0xfff0a0,"size",1.5f}, new object[]{"Heart of the Mountain",1,2,"vein",0xffe040,"col",0x2a2a3a}};
+        new object[]{"Pine Grove",0,0}, new object[]{"Stone Quarry",1,0}, new object[]{"Birch Meadow",0,2,"tint",0xb8e060}, new object[]{"Oak Wood",0,1}, new object[]{"Clay Banks",1,0,"col",0xa5623f,"mat","clay"},
+        new object[]{"Coal Pit",1,1,"mat","coal"}, new object[]{"Willow Fen",0,2,"tint",0x7fd08a,"size",1.1f}, new object[]{"Frost Firs",0,0,"tint",0xdcefff}, new object[]{"Granite Cliffs",1,0,"col",0xb59a98,"mat","granite"}, new object[]{"Iron Ridge",1,2,"mat","iron"},
+        new object[]{"Maple Heights",0,1,"tint",0xff7a3a}, new object[]{"Amber Pines",0,0,"tint",0xffb048,"size",1.1f}, new object[]{"Copper Hills",1,2,"col",0xb8683c,"mat","copper"}, new object[]{"Salt Flats",1,0,"col",0xe8e2d4,"mat","salt"}, new object[]{"Crystal Cavern",1,3,"mat","diamond"},
+        new object[]{"Cherry Grove",0,2,"tint",0xff9ac8}, new object[]{"Ancient Oaks",0,1,"tint",0xff8a58,"size",1.25f}, new object[]{"Obsidian Fields",1,1,"col",0x2c2236,"mat","obsidian"}, new object[]{"Golden Birches",0,2,"tint",0xffd23f,"size",1.2f}, new object[]{"Dragon's Vein",1,2,"vein",0xff3a28,"col",0x4a2c28,"mat","iron"},
+        new object[]{"Redwood Ridge",0,0,"tint",0xd8785a,"size",1.3f}, new object[]{"Slate Falls",1,0,"col",0x59657a,"mat","slate"}, new object[]{"Moonlit Birches",0,2,"tint",0xbcd0ff,"size",1.1f}, new object[]{"Sulfur Springs",1,1,"col",0x9a8a2a,"mat","sulfur"}, new object[]{"Emerald Vale",0,1,"tint",0x40e08a,"size",1.2f},
+        new object[]{"Mithril Deep",1,2,"col",0x8fb8d8,"mat","mithril"}, new object[]{"Spirit Willows",0,2,"tint",0xc8a0ff,"size",1.3f}, new object[]{"Ruby Hollow",1,3,"col",0x8a3048,"mat","ruby"}, new object[]{"World Tree Grove",0,1,"tint",0xfff0a0,"size",1.5f}, new object[]{"Heart of the Mountain",1,2,"vein",0xffe040,"col",0x2a2a3a,"mat","emerald"}};
 
     public static readonly District[] DIST = Build();
     static District[] Build()
@@ -54,7 +54,7 @@ public static partial class Data
                 for (int i = 3; i + 1 < r.Length; i += 2)
                 {
                     var key = (string)r[i];
-                    if (key == "tint") d.tint = (int)r[i + 1]; else if (key == "col") d.col = (int)r[i + 1]; else if (key == "vein") d.vein = (int)r[i + 1]; else if (key == "size") d.size = (float)r[i + 1];
+                    if (key == "tint") d.tint = (int)r[i + 1]; else if (key == "col") d.col = (int)r[i + 1]; else if (key == "vein") d.vein = (int)r[i + 1]; else if (key == "size") d.size = (float)r[i + 1]; else if (key == "mat") d.mat = (string)r[i + 1];
                 }
                 l.Add(d); ri++;
             }
@@ -63,7 +63,10 @@ public static partial class Data
     }
 
     public static readonly Dictionary<string, (string n, int v, bool ore)> ITEMS = new Dictionary<string, (string, int, bool)> {
-        {"pine",("Pine",1,false)},{"oak",("Oak",1,false)},{"birch",("Birch",1,false)},{"stone",("Stone",1,true)},{"coal",("Coal",1,true)},{"iron",("Iron",1,true)},{"gem",("Gem",1,true)}};
+        {"pine",("Pine",1,false)},{"oak",("Oak",1,false)},{"birch",("Birch",1,false)},{"stone",("Stone",1,true)},{"coal",("Coal",1,true)},{"iron",("Iron",1,true)},{"gem",("Gem",1,true)},
+        {"clay",("Clay",1,true)},{"granite",("Granite",1,true)},{"copper",("Copper",2,true)},{"salt",("Salt",1,true)},{"obsidian",("Obsidian",2,true)},{"slate",("Slate",1,true)},{"sulfur",("Sulfur",2,true)},{"mithril",("Mithril",3,true)}};
+    // districts whose material is a gem: it counts as a Gem in the stockpile
+    public static readonly HashSet<string> GEMS = new HashSet<string> { "diamond", "emerald", "ruby" };
 
     public static readonly ShopItem[] SHOP = {
         new ShopItem{g="Tools",k="axe",n="Sharper axe",d="Axe hits harder",c=30,m=1.8f},

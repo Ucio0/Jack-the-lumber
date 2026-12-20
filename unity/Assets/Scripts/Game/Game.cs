@@ -266,13 +266,17 @@ public partial class Game : MonoBehaviour
         if (!quiet && Random.value < .06f) Gem(t.x, t.z);
         t.state = "stump"; t.age = 0; t.body.Vis(false); t.rubble.Vis(true); S.mined++; Advance(t);
         me.shake = Mathf.Max(me.shake, .3f - Dist(t) * .03f);
-        if (!quiet) for (int i = DropCount(t); i > 0; i--) Spill(ROCKS[t.k].item, t.x + rnd(-.4f, .4f), rnd(.3f, .6f), t.z + rnd(-.4f, .4f), DIST[t.d].val);
+        if (quiet) return;
+        // every rock gives 1-3 stone, then its own material (gems count as Gems)
+        string mat = DIST[t.d].mat; if (mat != null && GEMS.Contains(mat)) mat = "gem"; if (mat == null) mat = ROCKS[t.k].item;
+        if (mat != "stone") for (int i = Random.Range(1, 4); i > 0; i--) Spill("stone", t.x + rnd(-.4f, .4f), rnd(.3f, .6f), t.z + rnd(-.4f, .4f), DIST[t.d].val);
+        for (int i = DropCount(t); i > 0; i--) Spill(mat, t.x + rnd(-.4f, .4f), rnd(.3f, .6f), t.z + rnd(-.4f, .4f), DIST[t.d].val, t.mat);
     }
     void Gem(float x, float z) { Spill("gem", x, 1.2f, z); HUD.Toast("Rare find! A gem, worth 40", 3); Sfx("power"); HUD.Flash(.8f); }
-    void Spill(string item, float px, float py, float pz, float mult = 1)
+    void Spill(string item, float px, float py, float pz, float mult = 1, Material tint = null)
     {
         bool ore = ITEMS[item].ore; Transform m;
-        if (ore) m = Sc.Mesh(wld.chunk, item == "stone" ? wld.rockMats[0] : item == "coal" ? wld.veinMats[1] : item == "iron" ? wld.veinMats[2] : wld.gemMat);
+        if (ore) m = Sc.Mesh(wld.chunk, item == "stone" ? wld.rockMats[0] : item == "coal" ? wld.veinMats[1] : item == "iron" ? wld.veinMats[2] : item == "gem" ? wld.gemMat : tint != null ? tint : wld.rockMats[0]);
         else { int k = item == "pine" ? 0 : item == "oak" ? 1 : 2; m = Sc.Mesh(wld.logGeo, new[] { wld.barkMats[k], wld.stumpTop, wld.stumpTop }); }
         m.At(clamp(px, -66, 66), py, clamp(pz, -66, 66)); m.RotY(rnd(0, TAU));
         logs.Add(new Log { m = m, vy = rnd(1, 3), item = item, mult = mult });
