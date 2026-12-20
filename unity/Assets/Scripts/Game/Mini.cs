@@ -58,7 +58,7 @@ public static class Mini
     static Color GemCol(string k) { return k == "emerald" ? Hex("#2fe07a") : Hex("#dff6ff"); }
     static void Diamond(Vector2 c, float side, Color col)
     {
-        var m = GUI.matrix; GUIUtility.RotateAroundPivot(45, c);
+        var m = GUI.matrix; GUI.matrix = m * Matrix4x4.TRS(new Vector3(c.x, c.y, 0), Quaternion.Euler(0, 0, 45), Vector3.one) * Matrix4x4.Translate(new Vector3(-c.x, -c.y, 0)); // rotate about c in GUI space (the GUI matrix is scaled)
         Box(new Rect(c.x - side / 2, c.y - side / 2, side, side), col, side * .12f); GUI.matrix = m;
     }
     static void Spark(Vector2 p, string t, Color c) { pops.Add((p, Time.unscaledTime, t, c)); }
@@ -171,18 +171,30 @@ public static class Mini
     static void NewStep() { stepT = Time.unscaledTime; zc = Random.Range(.25f, .75f); zw = Mathf.Lerp(.24f, .12f, step / (float)(Steps - 1)); speed = .8f + step * .12f; }
     static string BuildDraw(Event e, float x, float y, float w, float h, float cx, Color gc, float inner)
     {
-        // the piece so far: beads for each placed step (gold when well placed), the stone last
-        int arcs = Steps - 1; bool ring = piece == "ring"; var mid = new Vector2(cx, y + (ring ? 150 : 100));
-        for (int a = 0; a < arcs && a < bScore.Count; a++) for (int b = 0; b < 4; b++)
+        // the piece: a continuous band (ring) or chain (necklace) of overlapping links, one section per placed step,
+        // with the setting for the stone drawn from the start: top of the ring, bottom of the chain
+        int arcs = Steps - 1; bool ring = piece == "ring"; var mid = new Vector2(cx, y + (ring ? 150 : 96));
+        int per = ring ? 16 : 10; float gap = .3f; // ring: angle left open for the setting
+        Vector2 At(float u)
         {
-            Vector2 p; float u = (a * 4 + b + .5f) / (arcs * 4);
-            if (ring) { float an = -Mathf.PI / 2 + u * Mathf.PI * 2; p = mid + new Vector2(Mathf.Cos(an), Mathf.Sin(an)) * 52; }
-            else { float an = u * Mathf.PI; p = mid + new Vector2(-Mathf.Cos(an) * 120, Mathf.Sin(an) * 100); }
-            float sloppy = (1 - bScore[a]) * 7; p += new Vector2(Mathf.Sin(a * 7 + b * 3) * sloppy, Mathf.Cos(a * 5 + b * 11) * sloppy);
-            Box(new Rect(p.x - 7, p.y - 7, 14, 14), Color.Lerp(Hex("#8a7a5a"), Hex("#ffd23f"), bScore[a]), 7);
+            if (ring) { float an = -Mathf.PI / 2 + gap + u * (Mathf.PI * 2 - 2 * gap); return mid + new Vector2(Mathf.Cos(an), Mathf.Sin(an)) * 52; }
+            float an2 = u * Mathf.PI; return mid + new Vector2(-Mathf.Cos(an2) * 120, Mathf.Sin(an2) * 96);
         }
-        if (bScore.Count == Steps) { var sp = ring ? mid + new Vector2(0, -62) : mid + new Vector2(0, 124); Diamond(sp, ring ? 24 : 30, Color.Lerp(Color.Lerp(gc, Color.gray, .5f), gc, bScore[arcs])); }
-        if (ring) Box(new Rect(mid.x - 4, mid.y - 4, 8, 8), Hex("#ffffff10"), 4);
+        var sp = ring ? mid + new Vector2(0, -52) : mid + new Vector2(0, 96 + 20); // the stone sits on the band / hangs from the chain
+        for (int a = 0; a < arcs; a++) for (int b = 0; b < per; b++)
+        {
+            var p = At((a * per + b + .5f) / (arcs * per)); bool done = a < bScore.Count;
+            if (!done) { Box(new Rect(p.x - 3, p.y - 3, 6, 6), Hex("#ffffff14"), 3); continue; } // faint guide where the next part goes
+            float sloppy = (1 - bScore[a]) * 4; p += new Vector2(Mathf.Sin(a * 7 + b * 3) * sloppy, Mathf.Cos(a * 5 + b * 11) * sloppy);
+            var col = Color.Lerp(Hex("#8a7a5a"), Hex("#ffd23f"), bScore[a]); if (b % 2 == 1) col = Color.Lerp(col, Color.white, .18f); // alternate links read as a chain
+            Box(new Rect(p.x - 6.5f, p.y - 6.5f, 13, 13), col, 6.5f); Border(new Rect(p.x - 6.5f, p.y - 6.5f, 13, 13), A(Color.black, .3f), 1, 6.5f);
+        }
+        float ss = ring ? 24 : 30;
+        if (!ring) { Box(new Rect(sp.x - 2, sp.y - 24, 4, 12), Hex("#ffd23f"), 2); Box(new Rect(sp.x - 5, sp.y - 30, 10, 10), Hex("#ffd23f"), 5); } // bail joining the stone to the chain
+        Diamond(sp, ss + 10, bScore.Count == Steps ? Hex("#ffd23f") : Hex("#6a5a3a")); // the mount, with its prongs
+        foreach (var pr in new[] { new Vector2(-1, 0), new Vector2(1, 0), new Vector2(0, -1), new Vector2(0, 1) }) Box(new Rect(sp.x + pr.x * (ss * .78f) - 2.5f, sp.y + pr.y * (ss * .78f) - 2.5f, 5, 5), bScore.Count == Steps ? Hex("#fff0b0") : Hex("#8a7a5a"), 2.5f);
+        if (bScore.Count == Steps) Diamond(sp, ss, Color.Lerp(Color.Lerp(gc, Color.gray, .5f), gc, bScore[arcs]));
+        else Diamond(sp, ss - 6, Hex("#00000055"));
         // the needle
         float by = y + 262; var bar = new Rect(x + 18, by, inner, 22);
         Box(bar, Hex("#2a2016"), 6); Border(bar, Hex("#ffffff30"), 1, 6);
