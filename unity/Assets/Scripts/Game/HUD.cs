@@ -137,8 +137,20 @@ public class HUD : MonoBehaviour
     }
 
     // ---------- floating rewards
-    static void Floaters()
+    public static string relicIcon = "sword"; static float flyT = -1;
+    public static void RelicFly() { flyT = 0; }
+    static void RelicFlyDraw()
     {
+        if (flyT < 0) return; flyT += Time.unscaledDeltaTime; float p = flyT / 1.9f;
+        if (p >= 1) { flyT = -1; return; }
+        float s = p < .35f ? Mathf.Lerp(0, 1.7f, p / .35f) : p < .6f ? 1.7f : Mathf.Lerp(1.7f, .35f, (p - .6f) / .4f);
+        float u = p < .6f ? 0 : (p - .6f) / .4f, r = 56 * s;
+        float x = Mathf.Lerp(vw / 2, vw - 60, u), y = Mathf.Lerp(vh * .45f, 40, u);
+        UI.Icon(new Rect(x - r, y - r, r * 2, r * 2), relicIcon);
+    }
+
+    static void Floaters()
+    { RelicFlyDraw();
         foreach (var f in floaters)
         {
             float k = f.t / f.dur; float e = 1 - Mathf.Pow(1 - k, 2.2f); // roughly cubic-bezier(.2,.7,.4,1)

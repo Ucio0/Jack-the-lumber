@@ -132,7 +132,7 @@ public partial class Game : MonoBehaviour
         int gi = Off() + S.level; var D = DIST[gi];
         if (State.Get(S.bk, gi.ToString()) == 0)
         {
-            S.bk[gi.ToString()] = 1; var t = RELIC_T[gi % 6]; string relic = D.n + " " + RELIC_N[gi % 6] + " · " + t.d + " forever";
+            S.bk[gi.ToString()] = 1; var t = RELIC_T[gi % 6]; string relic = D.n + " " + RELIC_N[gi % 6] + " · " + t.d + " forever"; HUD.relicIcon = t.i;
             StartCoroutine(CharmPickup(dropX, dropZ, D.n + " " + RELIC_N[gi % 6], relic));
         }
         S.level++; S.prog = 0;
@@ -167,6 +167,7 @@ public partial class Game : MonoBehaviour
             yield return null;
         }
         Destroy(g.gameObject); fx.Flare(me.x, 1.3f + me.y, me.z, 0xffd23f, 2f, .3f); HUD.Flash(.5f); Sfx("collect");
+        HUD.RelicFly();
         HUD.Toast("New relic: " + relic, 7); HUD.Floater(name, Painter.Hex("#9fe0ff"), HUD.vw / 2, HUD.vh * .55f, 28, -40, 3200); Sfx("power");
     }
 
@@ -174,7 +175,7 @@ public partial class Game : MonoBehaviour
     float Damage(Node t, bool lucky) { return Damage(t.rock, lucky); }
     float Damage(bool rock, bool lucky)
     {
-        return (1 + S.up[rock ? "pick" : "axe"] * .8f) * (1 + Rules.Ab("dmg")) * (1 + Rules.GearDmg(rock)) * (1 + Rules.FgDmg(rock)) * (1 + S.pk[rock ? "mblood" : "wblood"] * .08f) * (S.cls == (rock ? "miner" : "lumberjack") ? 1.15f : 1) * (Rules.Buff("axe") ? 6 : 1) * (1 + Rules.ToolB(0) + Rules.BonusDmg()) * (lucky ? 2 : 1);
+        return (1 + S.up[rock ? "pick" : "axe"] * .8f) * (1 + Rules.Ab("dmg")) * (1 + Rules.GearDmg(rock)) * (1 + Rules.FgDmg(rock)) * (1 + S.pk[rock ? "mblood" : "wblood"] * .08f) * (S.cls == (rock ? "miner" : "lumberjack") ? 1.15f : 1) * (Rules.Buff("axe") ? 6 : 1) * (1 + Rules.GloveB(1)) * (1 + Rules.ToolB(0) + Rules.BonusDmg()) * (lucky ? 2 : 1);
     }
     int DropCount(Node t) { var k = (t.rock ? ROCKS : KINDS)[t.k]; return k.drops + (Random.value < S.up["bonus"] * .1f + Rules.Ab("drop") + Rules.FgX(t.rock) + S.pk[t.rock ? "mharvest" : "wharvest"] * .04f ? 1 : 0); }
     float Dist(Node t) { return hypot(t.x - me.x, t.z - me.z); }
@@ -208,11 +209,20 @@ public partial class Game : MonoBehaviour
     {
         t.state = "falling"; t.age = 0; float dx = t.x - me.x, dz = t.z - me.z, l = hypot(dx, dz); if (l == 0) l = 1; t.dir = new Vector2(dx / l, dz / l);
         t.axis = Quaternion.AngleAxis(-t.rotY * Mathf.Rad2Deg, Vector3.up) * V(t.dir.y, 0, -t.dir.x);
-        t.stump.Vis(true); S.total++; Advance(t); Sfx("creak", Near(t)); if (own) Reward(t);
+        t.stump.Vis(false); S.total++; Advance(t); Sfx("creak", Near(t)); if (own) Reward(t);
     }
     // gear drops, combo streak and the flash on every felled tree or broken rock
+    void LuckyPay(Node t)
+    {
+        string it = t.rock ? ROCKS[t.k].item : KINDS[t.k].item; long c = (long)(20 * DIST[t.d].val * 3);
+        S.coins += c; S.run += c; S.life += c;
+        for (int i = 0; i < 20; i++) Spill(it, t.x + rnd(-.5f, .5f), rnd(.3f, .6f), t.z + rnd(-.5f, .5f), DIST[t.d].val);
+        for (int i = 0; i < 5; i++) Spill("gem", t.x + rnd(-.5f, .5f), rnd(.3f, .6f), t.z + rnd(-.5f, .5f), 1);
+        HUD.Toast("Lucky " + (t.rock ? "vein" : "tree") + "! 20 more, 5 gems and " + Rules.N(c) + " coins", 6); HUD.Coins(c); Sfx("power");
+    }
     void Reward(Node t)
     {
+        if (t.lucky) { t.lucky = false; LuckyPay(t); }
         DropGear(t.rock); streak++; streakT = 9; int n = Mathf.Min(streak, 10);
         if (n > 1) { int c = n * 2; S.coins += c; Sfx("bonus", n); HUD.Floater("COMBO ×" + streak + "  +" + c, Painter.Hex("#ffd23f"), HUD.vw / 2, HUD.vh * .36f, 20 + n * 1.5f, -50, 1100); }
         HUD.Flash(.35f + n * .03f);
@@ -235,7 +245,7 @@ public partial class Game : MonoBehaviour
         if (!t.carried && n > .45f) slowT = Mathf.Max(slowT, .14f);
         if (t.carried) { t.carried = false; return; }
         if (Random.value < .04f) Gem(t.x + t.dir.x * 2, t.z + t.dir.y * 2);
-        for (int i = DropCount(t); i > 0; i--) { float d = rnd(1, 6); Spill(KINDS[t.k].item, t.x + t.dir.x * d + rnd(-.6f, .6f), rnd(.6f, 1.6f), t.z + t.dir.y * d + rnd(-.6f, .6f), DIST[t.d].val); }
+        for (int i = DropCount(t); i > 0; i--) { Spill(KINDS[t.k].item, t.x + rnd(-.5f, .5f), rnd(.3f, .6f), t.z + rnd(-.5f, .5f), DIST[t.d].val); }
     }
     float Near(Node t) { return clamp(1 - Dist(t) / 30, 0, 1); }
     void Shatter(Node t, bool own = false, bool quiet = false)
@@ -247,7 +257,7 @@ public partial class Game : MonoBehaviour
         if (!quiet && Random.value < .06f) Gem(t.x, t.z);
         t.state = "stump"; t.age = 0; t.body.Vis(false); t.rubble.Vis(true); S.mined++; Advance(t);
         me.shake = Mathf.Max(me.shake, .3f - Dist(t) * .03f);
-        if (!quiet) for (int i = DropCount(t); i > 0; i--) Spill(ROCKS[t.k].item, t.x + rnd(-1, 1), rnd(.5f, 1.2f), t.z + rnd(-1, 1), DIST[t.d].val);
+        if (!quiet) for (int i = DropCount(t); i > 0; i--) Spill(ROCKS[t.k].item, t.x + rnd(-.4f, .4f), rnd(.3f, .6f), t.z + rnd(-.4f, .4f), DIST[t.d].val);
     }
     void Gem(float x, float z) { Spill("gem", x, 1.2f, z); HUD.Toast("Rare find! A gem, worth 40", 3); Sfx("power"); HUD.Flash(.8f); }
     void Spill(string item, float px, float py, float pz, float mult = 1)
@@ -467,7 +477,7 @@ public partial class Game : MonoBehaviour
                 t.leaves.Sc1(1 - gone * gone); t.trunk.Sc3(1 - gone, 1, 1 - gone);
                 if (gone >= 1) { t.top.Vis(false); t.state = "stump"; t.age = 0; }
             }
-            else if (t.state != "absorbed") { t.age += dt; if (t.age > 35 / ((1 + S.up["seeds"] * .3f) * (1 + S.pk["soil"] * .08f)) && Dist(t) > 8) wld.Grow(t); }
+            else if (t.state != "absorbed") { t.age += dt; if (t.age > 35 / ((1 + S.up["seeds"] * .3f) * (1 + S.pk["soil"] * .08f)) && Dist(t) > 8) { t.lucky = Random.value < .001f; wld.Grow(t); } }
         }
         foreach (var t in wld.rocks)
         {
@@ -489,7 +499,7 @@ public partial class Game : MonoBehaviour
         float was = me.swing; bool right = aimT != null && me.stun <= 0 && tool == (aimT.rock ? 1 : 0);
         if (right && !menu)
         {
-            if (me.stop > 0) me.stop -= dt; else me.swing += dt * (Rules.Buff("coffee") ? 2.1f : 1.4f) * (1 + S.up["swing"] * .1f) * (1 + Rules.ToolB(1)) * (1 + Rules.Ab("swing"));
+            if (me.stop > 0) me.stop -= dt; else me.swing += dt * (Rules.Buff("coffee") ? 2.1f : 1.4f) * (1 + S.up["swing"] * .1f) * (1 + Rules.ToolB(1)) * (1 + Rules.GloveB(0)) * (1 + Rules.Ab("swing"));
             if (Mathf.Floor(me.swing - .68f) > Mathf.Floor(was - .68f))
             {
                 var t = aimT; bool lucky = Random.value < Rules.Lk(t.rock) + Rules.BonusLuck() + S.up["luck"] * .08f + S.pk[t.rock ? "mcrit" : "wcrit"] * .03f;

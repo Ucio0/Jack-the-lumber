@@ -54,7 +54,6 @@ public partial class Game
 
     public void Hire(string c)
     {
-        if (realm != "base") { HUD.Toast("Visit your Base to hire.", 3); Sfx("deny"); return; }
         long k = Rules.HireCost(); if (S.wk.Count >= WMAX || S.coins < k) { Sfx("deny"); return; }
         S.coins -= k; var w = Rules.MkW(c, S.lv[c == "miner" ? "mine" : "wood"]); S.wk.Add(w); HUD.Toast(w.n + " joined as a " + c + "!", 3); Sfx("buy"); S.Save();
     }
