@@ -6,11 +6,13 @@ using static Data;
 // Throwing the tool (G) and the grappling hook (3) from index.html.
 public partial class Game
 {
-    public class Hook { public float x, y, z, stand, t, fly, rs, d0; public bool boss; }
+    // x, y, z: where the hook is; fly/flyT: the throw out; taut: rope sag (0 slack, 1 tight); pull: drag a pet or worker to you
+    public class Hook { public float x, y, z, stand, t, fly, flyT, taut, rs, d0, size; public bool boss, pull; public Helper hb; public PetBody pb; }
     class Thrown { public Transform g, inner; public Vector3 v; public float life, spin; public bool pick, back; }
     public static Hook hook; public static float hookCD, hookMax = 3, throwCD, throwMax = 1.1f; float hookBoss;
     readonly List<Thrown> thrown = new List<Thrown>();
-    Transform hookRope, hookHead; Material metalMat;
+    public static bool fling; // after a hook release you keep your momentum until you land
+    Transform hookHead; LineRenderer hookRope; Material metalMat; const int ROPE = 14;
     // the camera in web coordinates, kept from the last frame
     Vector3 camP; Quaternion camQ = Quaternion.identity;
     Vector3 CamDir() { return camQ * Vector3.back; }
@@ -22,10 +24,12 @@ public partial class Game
     {
         if (hookRope != null) return;
         metalMat = M.Std(0xc9d0d6, metal: .85f, rough: .3f);
-        hookRope = Sc.Mesh(Geo.Cylinder(.022f, .022f, 1, 6), M.Std(0xb08a52, rough: .8f), null, false);
+        hookRope = Sc.Group().gameObject.AddComponent<LineRenderer>(); hookRope.useWorldSpace = false; hookRope.positionCount = ROPE;
+        hookRope.widthMultiplier = .035f; hookRope.numCapVertices = 2; hookRope.material = M.Std(0xb08a52, rough: .8f, doubleSide: true); hookRope.generateLightingData = true;
+        hookRope.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         hookHead = Sc.Group(); Sc.Mesh(Geo.Cone(.07f, .22f, 6), metalMat, hookHead, false);
         var c = Sc.Mesh(Geo.Torus(.07f, .016f, 6, 12, Mathf.PI * 1.4f), metalMat, hookHead, false); c.At(0, -.1f, 0); c.RotY(Mathf.PI / 2);
-        hookRope.Vis(false); hookHead.Vis(false);
+        hookRope.enabled = false; hookHead.Vis(false);
     }
 
     public void Grapple()
@@ -33,45 +37,89 @@ public partial class Game
         if (menu || cine != null || me.stun > 0 || hook != null) return; ToolsInit();
         if (hookCD > 0) { Sfx("deny"); return; }
         Vector3 d = CamDir(), o = camP; float R_ = HookRange(), ba = .2f; Hook best = null;
-        System.Action<float, float, float, bool, float> cand = (x, y, z, boss, stand) =>
+        // size: how wide the target is, so big buildings are easy to hit
+        System.Func<float, float, float, float, Hook> cand = (x, y, z, size) =>
         {
-            var v = V(x - o.x, y - o.y, z - o.z); float l = v.magnitude; if (l > R_ || l < 2) return;
-            float a = Vector3.Angle(v / l, d) * Mathf.Deg2Rad; if (a < ba) { ba = a; best = new Hook { x = x, y = y, z = z, boss = boss, stand = stand }; }
+            var v = V(x - o.x, y - o.y, z - o.z); float l = v.magnitude; if (l > R_ || l < 2) return null;
+            float a = Mathf.Max(0, Vector3.Angle(v / l, d) * Mathf.Deg2Rad - Mathf.Atan(size / l)); if (a >= ba) return null;
+            ba = a; return best = new Hook { x = x, y = y, z = z, size = size, stand = 1.6f };
         };
-        if (bs != null && !bs.dead) cand(bs.x, bs.hy * .8f, bs.z, true, bs.r + 1.2f);
-        if (realm != "base") foreach (var t in realm == "wood" ? wld.trees : wld.rocks) if (t.state == "up" && t.g.gameObject.activeSelf && Open(t.d) && Allowed(t.x, t.z)) cand(t.x, t.rock ? 1.4f : 4, t.z, false, 1.6f);
+        Hook h;
+        if (bs != null && !bs.dead && (h = cand(bs.x, bs.hy * .8f, bs.z, 0)) != null) { h.boss = true; h.stand = bs.r + 1.2f; }
+        if (realm != "base") foreach (var t in realm == "wood" ? wld.trees : wld.rocks) if (t.state == "up" && t.g.gameObject.activeSelf && Open(t.d) && Allowed(t.x, t.z)) cand(t.x, t.rock ? 1.4f : 4, t.z, 0);
+        // buildings: the village in the base, the camp and depot elsewhere (same shapes the player bumps into)
+        System.Action<float, float, float> bld = (cx, cz, r) => { if ((h = cand(cx, 2.2f, cz, r * .8f)) != null) h.stand = r + .7f; };
+        if (realm == "base") vil.Collide(bld); else { foreach (var x in new[] { -1.8f, 0, 1.8f }) bld(x, -3.8f, 1.3f); }
+        // pets and workers get pulled to you instead
+        if (pet != null && (h = cand(pet.x, .5f, pet.z, .4f)) != null) { h.pull = true; h.pb = pet; }
+        foreach (var b in helpers) if (b.g.gameObject.activeInHierarchy && (h = cand(b.x, 1.1f, b.z, .4f)) != null) { h.pull = true; h.hb = b; }
         if (best == null && d.y < -.05f) { float l = o.y / -d.y; if (l <= R_ && l > 3) { float gx = o.x + d.x * l, gz = o.z + d.z * l; if (Allowed(gx, gz)) best = new Hook { x = gx, y = 0, z = gz, stand = .3f }; } }
         if (best == null) { hookCD = .5f; hookMax = .5f; HUD.Toast("Nothing to hook onto in range", 1.5f); Sfx("deny"); return; }
+        best.flyT = Mathf.Clamp(Vector3.Distance(o, V(best.x, best.y, best.z)) / 60, .1f, .35f);
         me.insp = 0; hook = best; Sfx("hookThrow"); hookCD = hookMax = HookCool(); Sfx("creak"); HUD.Flash(.15f);
     }
+    // Space while hooked: let go and keep your speed (mid-air too); during the throw it just reels back in
+    public void HookCancel()
+    {
+        if (hook == null) return; bool out_ = hook.fly < hook.flyT; hook = null; Sfx("step");
+        if (out_ || me.y <= 0) return;
+        me.vy = Mathf.Max(me.vy, 0) + 2.5f; fling = true;
+    }
+    // rope from the hand to the hook: sags and wiggles while slack, pulls straight once it bites
     void HookVis(Hook h, float p)
     {
         var hand = camP + camQ * V(.35f, -.3f, -.6f); var end = V(h.x, h.y, h.z); if (p < 1) end = Vector3.Lerp(hand, end, p);
         var dir = end - hand; float L = dir.magnitude; if (L < .01f) L = .01f; dir /= L;
-        var q = Quaternion.FromToRotation(Vector3.up, dir);
-        hookRope.localPosition = hand + dir * (L / 2); hookRope.localScale = V(1, L, 1); hookRope.localRotation = q;
-        hookHead.localPosition = end; hookHead.localRotation = q; hookRope.Vis(true); hookHead.Vis(true);
+        var side = Vector3.Cross(dir, Vector3.up); if (side.sqrMagnitude < 1e-4f) side = Vector3.right; side.Normalize();
+        float slack = 1 - h.taut, sag = slack * Mathf.Min(1.2f, L * .12f), wav = slack * Mathf.Min(.25f, L * .03f);
+        for (int i = 0; i < ROPE; i++)
+        {
+            float u = i / (float)(ROPE - 1), env = Mathf.Sin(Mathf.PI * u);
+            hookRope.SetPosition(i, hand + dir * (L * u) + Vector3.down * (sag * env) + side * (wav * env * Mathf.Sin(u * 9 - clock * 22)));
+        }
+        hookHead.localPosition = end; hookHead.localRotation = Quaternion.FromToRotation(Vector3.up, dir); hookRope.enabled = true; hookHead.Vis(true);
     }
     void HookStep(float dt)
     {
         var h = hook;
-        if (h.fly < .2f)
+        if (h.fly < h.flyT)
         {
-            h.fly += dt; me.vx *= .8f; me.vz *= .8f; HookVis(h, Mathf.Min(1, h.fly / .2f));
-            if (h.fly >= .2f) { Sfx("hookHit"); me.shake = Mathf.Max(me.shake, .15f); }
+            h.fly += dt; me.vx *= .85f; me.vz *= .85f; float p = Mathf.Min(1, h.fly / h.flyT); HookVis(h, 1 - (1 - p) * (1 - p) * (1 - p));
+            if (h.fly >= h.flyT) { Sfx("hookHit"); me.shake = Mathf.Max(me.shake, .15f); }
             return;
         }
-        HookVis(h, 1); if ((h.rs -= dt) <= 0) { h.rs = .11f; Sfx("reel"); }
-        h.t += dt; float tx = h.x, tz = h.z, ty = Mathf.Max(0, Mathf.Min(8, h.y - 1.5f)), dx = tx - me.x, dz = tz - me.z, dh = hypot(dx, dz);
+        h.taut = Mathf.Min(1, h.taut + dt * 7); if ((h.rs -= dt) <= 0) { h.rs = .11f; Sfx("reel"); }
+        h.t += dt;
+        if (h.pull) { PullStep(h, dt); if (hook != null) HookVis(h, 1); return; }
+        HookVis(h, 1);
+        float tx = h.x, tz = h.z, ty = Mathf.Max(0, Mathf.Min(8, h.y - 1.5f)), dx = tx - me.x, dz = tz - me.z, dh = hypot(dx, dz);
         if (h.d0 == 0) h.d0 = Mathf.Max(1, dh);
-        // glide: ease into speed, arc up over the middle of the trip, ease out at the end
+        // glide: speed ramps up, path arcs over the middle of the trip; velocity is eased so turns and stops are smooth
         float prog = 1 - Mathf.Clamp01(dh / h.d0), dy = ty + 1.6f * Mathf.Sin(Mathf.PI * prog) * Mathf.Clamp01(h.d0 / 12) - me.y, len = hypot(dh, dy);
-        if (len <= h.stand + .6f || h.t > 1.6f) { hook = null; float l = dh == 0 ? 1 : dh; me.vx = dx / l * 5; me.vz = dz / l * 5; me.vy = h.y > 1 ? 2 : 0; if (h.boss) hookBoss = 1.6f; return; }
-        float sp = Mathf.Min(36, 10 + 70 * h.t) * Mathf.Min(1, .35f + len / 6), dhn = dh == 0 ? 1 : dh, step = Mathf.Min(len, sp * dt);
-        var nx = me.x + dx / dhn * step * dh / len; var nz = me.z + dz / dhn * step * dh / len;
-        if (!Allowed(nx, nz)) { hook = null; me.vx = me.vz = me.vy = 0; return; }
-        me.vx = dx / dhn * sp * dh / len; me.vz = dz / dhn * sp * dh / len; if (dh < h.stand) me.vx = me.vz = 0;
-        me.y = Mathf.Max(0, me.y + dy / len * step); me.vy = 0; me.fovK = Mathf.Max(me.fovK, 2);
+        if (len <= h.stand + .6f || h.t > 1.8f)
+        {   // arrive: keep some of the swing so it flows into walking
+            hook = null; me.vx *= .45f; me.vz *= .45f; me.vy = h.y > 1 ? 3 : Mathf.Max(me.vy * .5f, 0); fling = me.y > 0; if (h.boss) hookBoss = 1.6f; return;
+        }
+        float sp = Mathf.Min(34, 10 + 60 * h.t) * Mathf.Min(1, .35f + len / 6), k = ease(14, dt);
+        var want = V(dx, dy, dz) / len * sp; if (dh < h.stand) want.x = want.z = 0;
+        me.vx += (want.x - me.vx) * k; me.vz += (want.z - me.vz) * k; me.vy += (want.y - me.vy) * k;
+        if (!Allowed(me.x + me.vx * dt, me.z + me.vz * dt)) { hook = null; me.vx = me.vz = 0; me.vy = Mathf.Min(me.vy, 0); return; }
+        me.y = Mathf.Max(0, me.y + me.vy * dt); me.fovK = Mathf.Max(me.fovK, 2);
+    }
+    // drag a pet or worker along the ground to your feet
+    void PullStep(Hook h, float dt)
+    {
+        if ((h.pb != null && h.pb != pet) || (h.hb != null && (!helpers.Contains(h.hb) || !h.hb.g.gameObject.activeInHierarchy))) { hook = null; return; }
+        float x = h.pb != null ? h.pb.x : h.hb.x, z = h.pb != null ? h.pb.z : h.hb.z, dx = me.x - x, dz = me.z - z, d = hypot(dx, dz);
+        me.vx *= .8f; me.vz *= .8f;
+        if (d < 1.6f || h.t > 2.5f)
+        {
+            hook = null; if (h.pb != null) { h.pb.vy = 3.5f; Sfx("collect"); } else { h.hb.face = Mathf.Atan2(dx, dz); Sfx("step"); }
+            return;
+        }
+        float st = Mathf.Min(d - 1.4f, Mathf.Min(22, 6 + 40 * h.t) * dt); x += dx / d * st; z += dz / d * st;
+        if (h.pb != null) { h.pb.x = x; h.pb.z = z; h.pb.yaw = Mathf.Atan2(-dx, -dz); } else { h.hb.x = x; h.hb.z = z; h.hb.face = Mathf.Atan2(-dx, -dz); }
+        h.x = x; h.z = z;
     }
 
     public void ThrowTool()
@@ -90,7 +138,7 @@ public partial class Game
     void ThrowTick(float dt)
     {
         throwCD = Mathf.Max(0, throwCD - dt); hookCD = Mathf.Max(0, hookCD - dt); hookBoss = Mathf.Max(0, hookBoss - dt);
-        if (hook == null && hookRope != null && hookRope.gameObject.activeSelf) { hookRope.Vis(false); hookHead.Vis(false); }
+        if (hook == null && hookRope != null && hookRope.enabled) { hookRope.enabled = false; hookHead.Vis(false); }
         for (int i = thrown.Count - 1; i >= 0; i--)
         {
             var o = thrown[i]; var pos = o.g.localPosition; var prev = pos; o.life -= dt; o.v.y -= 7 * dt; if (o.back) { var to = new Vector3(me.x, 1.2f, me.z) - pos; o.v = to.normalized * 30; } pos += o.v * dt; o.g.localPosition = pos;

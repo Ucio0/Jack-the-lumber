@@ -9,7 +9,8 @@ public static class WebBuild
 {
     public static void Build()
     {
-        var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+        FreeAssets.Fetch(true);
+        var scene =EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
         EditorSceneManager.SaveScene(scene, "Assets/Main.unity");
         PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Disabled; // GitHub Pages can't send the right headers
         PlayerSettings.WebGL.decompressionFallback = false;

@@ -82,9 +82,9 @@ public class World
 
         var l = new GameObject("Sun").AddComponent<Light>();
         l.type = LightType.Directional; l.color = C(0xffc98a); l.intensity = 3.4f;
-        l.shadows = LightShadows.Soft; l.shadowBias = .02f; l.shadowNormalBias = .3f; l.shadowResolution = UnityEngine.Rendering.LightShadowResolution.High;
+        l.shadows = LightShadows.Soft; l.shadowBias = .02f; l.shadowNormalBias = .3f; l.shadowResolution = UnityEngine.Rendering.LightShadowResolution.VeryHigh;
         sun = l;
-        QualitySettings.shadowDistance = 45; QualitySettings.shadowCascades = 2; QualitySettings.shadows = ShadowQuality.All;
+        QualitySettings.shadowDistance = 60; QualitySettings.shadowCascades = 4; QualitySettings.shadows = ShadowQuality.All;
         QualitySettings.antiAliasing = 4; QualitySettings.anisotropicFiltering = AnisotropicFiltering.Enable;
     }
 
