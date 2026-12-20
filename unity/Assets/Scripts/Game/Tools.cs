@@ -6,7 +6,7 @@ using static Data;
 // Throwing the tool (G) and the grappling hook (3) from index.html.
 public partial class Game
 {
-    public class Hook { public float x, y, z, stand, t, fly, rs; public bool boss; }
+    public class Hook { public float x, y, z, stand, t, fly, rs, d0; public bool boss; }
     class Thrown { public Transform g, inner; public Vector3 v; public float life, spin; public bool pick, back; }
     public static Hook hook; public static float hookCD, hookMax = 3, throwCD, throwMax = 1.1f; float hookBoss;
     readonly List<Thrown> thrown = new List<Thrown>();
@@ -39,8 +39,8 @@ public partial class Game
             float a = Vector3.Angle(v / l, d) * Mathf.Deg2Rad; if (a < ba) { ba = a; best = new Hook { x = x, y = y, z = z, boss = boss, stand = stand }; }
         };
         if (bs != null && !bs.dead) cand(bs.x, bs.hy * .8f, bs.z, true, bs.r + 1.2f);
-        if (realm != "base") foreach (var t in realm == "wood" ? wld.trees : wld.rocks) if (t.state == "up" && t.g.gameObject.activeSelf && Open(t.d)) cand(t.x, t.rock ? 1.4f : 4, t.z, false, 1.6f);
-        if (best == null && d.y < -.05f) { float l = o.y / -d.y; if (l <= R_ && l > 3) best = new Hook { x = o.x + d.x * l, y = 0, z = o.z + d.z * l, stand = .3f }; }
+        if (realm != "base") foreach (var t in realm == "wood" ? wld.trees : wld.rocks) if (t.state == "up" && t.g.gameObject.activeSelf && Open(t.d) && Allowed(t.x, t.z)) cand(t.x, t.rock ? 1.4f : 4, t.z, false, 1.6f);
+        if (best == null && d.y < -.05f) { float l = o.y / -d.y; if (l <= R_ && l > 3) { float gx = o.x + d.x * l, gz = o.z + d.z * l; if (Allowed(gx, gz)) best = new Hook { x = gx, y = 0, z = gz, stand = .3f }; } }
         if (best == null) { hookCD = .5f; hookMax = .5f; HUD.Toast("Nothing to hook onto in range", 1.5f); Sfx("deny"); return; }
         me.insp = 0; hook = best; Sfx("hookThrow"); hookCD = hookMax = HookCool(); Sfx("creak"); HUD.Flash(.15f);
     }
@@ -62,11 +62,16 @@ public partial class Game
             return;
         }
         HookVis(h, 1); if ((h.rs -= dt) <= 0) { h.rs = .11f; Sfx("reel"); }
-        h.t += dt; float tx = h.x, tz = h.z, ty = Mathf.Max(0, Mathf.Min(8, h.y - 1.5f)), dx = tx - me.x, dz = tz - me.z, dy = ty - me.y, dh = hypot(dx, dz), len = hypot(dh, dy);
-        if (len <= h.stand + .6f || h.t > 1.4f) { hook = null; float l = dh == 0 ? 1 : dh; me.vx = dx / l * 7; me.vz = dz / l * 7; me.vy = h.y > 1 ? 3 : 0; if (h.boss) hookBoss = 1.6f; return; }
-        float sp = 34, st = Mathf.Min(1, sp * dt / len), dhn = dh == 0 ? 1 : dh;
-        me.vx = dx / dhn * Mathf.Min(sp, dh / dt); me.vz = dz / dhn * Mathf.Min(sp, dh / dt); if (dh < h.stand) me.vx = me.vz = 0;
-        me.y = Mathf.Max(0, me.y + dy * st); me.vy = 0; me.fovK = Mathf.Max(me.fovK, 2);
+        h.t += dt; float tx = h.x, tz = h.z, ty = Mathf.Max(0, Mathf.Min(8, h.y - 1.5f)), dx = tx - me.x, dz = tz - me.z, dh = hypot(dx, dz);
+        if (h.d0 == 0) h.d0 = Mathf.Max(1, dh);
+        // glide: ease into speed, arc up over the middle of the trip, ease out at the end
+        float prog = 1 - Mathf.Clamp01(dh / h.d0), dy = ty + 1.6f * Mathf.Sin(Mathf.PI * prog) * Mathf.Clamp01(h.d0 / 12) - me.y, len = hypot(dh, dy);
+        if (len <= h.stand + .6f || h.t > 1.6f) { hook = null; float l = dh == 0 ? 1 : dh; me.vx = dx / l * 5; me.vz = dz / l * 5; me.vy = h.y > 1 ? 2 : 0; if (h.boss) hookBoss = 1.6f; return; }
+        float sp = Mathf.Min(36, 10 + 70 * h.t) * Mathf.Min(1, .35f + len / 6), dhn = dh == 0 ? 1 : dh, step = Mathf.Min(len, sp * dt);
+        var nx = me.x + dx / dhn * step * dh / len; var nz = me.z + dz / dhn * step * dh / len;
+        if (!Allowed(nx, nz)) { hook = null; me.vx = me.vz = me.vy = 0; return; }
+        me.vx = dx / dhn * sp * dh / len; me.vz = dz / dhn * sp * dh / len; if (dh < h.stand) me.vx = me.vz = 0;
+        me.y = Mathf.Max(0, me.y + dy / len * step); me.vy = 0; me.fovK = Mathf.Max(me.fovK, 2);
     }
 
     public void ThrowTool()

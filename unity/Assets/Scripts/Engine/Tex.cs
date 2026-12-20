@@ -23,7 +23,7 @@ public static class Tex
     static Color H(string s) { return Painter.Hex(s); }
 
     public static Painter groundP, barkP, birchP, wallP, stoneP, dirtP, plankP, beamP;
-    public static Texture2D ground, groundN, bark, birch, ring, oakLeaf, birchLeaf, needle, wall, stone, stoneN, dirt, dirtN, soft, plank, beam, plankN, beamN, barkN, birchN, dot;
+    public static Texture2D ground, groundN, bark, birch, ring, oakLeaf, birchLeaf, needle, wall, stone, stoneN, dirt, dirtN, soft, plank, brick, brickN, beam, plankN, beamN, barkN, birchN, dot;
     public static Texture2D[] seaGround;
 
     public static void Build()
@@ -150,6 +150,13 @@ public static class Tex
         }
 
         plankP = Grain("#b98d58", "#7a542e99", "#d9b47e99"); plank = Make(plankP); plankN = Normals(plankP, plank, 2);
+        { // red bricks in running bond with pale mortar
+            var bp = P(256, 256); bp.FillRect(0, 0, 256, 256, "#cdbfa8");
+            for (int r = 0; r < 8; r++) for (int c = -1; c < 4; c++)
+            { float bx = c * 64 + (r % 2) * 32 + 2, by = r * 32 + 2; bp.FillRect(bx, by, 60, 28, new[] { "#a8442c", "#9a3b26", "#b5523a", "#8c3422" }[(int)rnd(0, 4)]); }
+            bp.Speck(900, new[] { "#6a2a1c", "#c46a4e" }, 2, 2); bp.Mottle(new[] { 8, 32 }, .25f);
+            brick = Make(bp); brickN = Normals(bp, brick, 3);
+        }
         beamP = Grain("#5e4126", "#2e1e1099", "#86603a88"); beam = Make(beamP); beamN = Normals(beamP, beam, 2);
 
         {

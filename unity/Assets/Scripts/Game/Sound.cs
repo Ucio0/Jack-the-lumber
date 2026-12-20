@@ -26,6 +26,9 @@ public static class Snd
             case "buy": bus = Synth.UI; { float[] fs = { 523, 659, 784, 1047 }; for (int i = 0; i < 4; i++) T(fs[i], .22f, .2f, "triangle", fs[i], i * .07f); } break;
             case "power": bus = Synth.UI; T(300, .5f, .22f, "sawtooth", 1500); { float[] fs = { 784, 988, 1319 }; for (int i = 0; i < 3; i++) T(fs[i], .3f, .18f, "sine", fs[i], .12f + i * .09f); } break;
             case "bonus": bus = Synth.UI; { float[] fs = { 660, 880, 1175 }; for (int i = 0; i < 3; i++) { float q = fs[i] * Mathf.Pow(2, Mathf.Min(v, 8) / 12); T(q, .16f, .16f, "triangle", q, i * .05f); } } break;
+            case "slot": bus = Synth.UI; T(rnd(900, 1300), .04f, .16f, "square", 700); H(4000, .02f, .12f, "highpass"); break;
+            case "jackpot": bus = Synth.UI; { float[] fs = { 523, 659, 784, 1047, 1319, 1568, 2093 }; for (int i = 0; i < fs.Length; i++) { T(fs[i], .3f, .2f, "triangle", fs[i], i * .07f); T(fs[i] * 2, .2f, .08f, "sine", fs[i] * 2, i * .07f + .02f); } for (int i = 0; i < 26; i++) { T(rnd(2400, 4200), .09f, .1f, "sine", rnd(2000, 3000), .3f + i * .05f); H(6000, .03f, .07f, "highpass", .3f + i * .05f); } T(70, .5f, .5f, "sine", 40); } break;
+            case "lose": bus = Synth.UI; { float[] fs = { 392, 370, 349, 330 }; for (int i = 0; i < 4; i++) T(fs[i], i == 3 ? .9f : .32f, .22f, "sawtooth", fs[i] * (i == 3 ? .85f : 1), i * .34f); T(55, .8f, .5f, "sine", 30); H(300, .4f, .35f, "lowpass"); } break;
             case "deny": bus = Synth.UI; T(150, .12f, .2f, "square", 110); break;
             case "bird": { bus = Synth.AMB; float f = rnd(2400, 3800); for (int i = 0; i < 3; i++) T(f * rnd(.9f, 1.15f), .09f, .035f, "sine", f * rnd(.8f, 1.3f), i * .13f); break; }
             case "step": Step(); break;

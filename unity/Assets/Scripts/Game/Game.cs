@@ -96,6 +96,8 @@ public partial class Game : MonoBehaviour
     {
         float r = hypot(x, z); if (realm == "base") return r < 46; if (r <= 26.6f) return true;
         int i = World.SectorOf(x, z); if (r > ROUT || !Open(i + Off())) return false;
+        // keep a body-width away from a locked district so the fog wall can never be touched
+        float da = .7f / r, a0 = Mathf.Atan2(x, z); foreach (var sg in new[] { -da, da }) { if (!Open(World.SectorOf(r * Mathf.Sin(a0 + sg), r * Mathf.Cos(a0 + sg)) + Off())) return false; }
         return r > 27.4f || Mathf.Abs((((Mathf.Atan2(x, z) / World.DEG - 180 - SEC * i + 900) % 360 + 360) % 360) - 180) < GWD;
     }
 
@@ -347,7 +349,7 @@ public partial class Game : MonoBehaviour
         n.coins = 150 * n.pk["head"]; // gold resets to 0; only the Head start perk grants coins
         S = n;
         ResetWorld(); Menu.Toggle(false); Travel("base", true);
-        HUD.Toast("Reborn! +" + g + " golden acorns. You are stronger, and the valley is tougher", 7); HUD.Flash(1); Sfx("power"); Sfx("buy"); HUD.Coins(80);
+        HUD.Toast("Reborn! +" + g + " prestige points. You are stronger, and the valley is tougher", 7); HUD.Flash(1); Sfx("power"); Sfx("buy"); HUD.Coins(80);
         HUD.Floater("REBIRTH " + S.rebirths, Painter.Hex("#ffd23f"), HUD.vw / 2, HUD.vh * .4f, 50, -60, 2400); S.Save();
     }
     void ResetWorld()
@@ -436,7 +438,7 @@ public partial class Game : MonoBehaviour
         me.vx += ((-sin * f + cos * s) / l * sp - me.vx) * k; me.vz += ((-cos * f - sin * s) / l * sp - me.vz) * k;
         if (hook != null) HookStep(dt);
         float ox = me.x, oz = me.z; me.x += me.vx * dt; me.z += me.vz * dt;
-        if (me.y > 0 || me.vy > 0) { me.vy -= 24 * dt; me.y = Mathf.Max(0, me.y + me.vy * dt); if (me.y == 0) me.vy = 0; }
+        if (hook == null && (me.y > 0 || me.vy > 0)) { me.vy -= 24 * dt; me.y = Mathf.Max(0, me.y + me.vy * dt); if (me.y == 0) me.vy = 0; }
         System.Action<float, float, float> push = (cx, cz, r) => { float dx = me.x - cx, dz = me.z - cz, d = hypot(dx, dz); if (d < r && d > 0) { me.x = cx + dx / d * r; me.z = cz + dz / d * r; } };
         if (realm == "wood") foreach (var t in wld.trees) if (t.state == "up") push(t.x, t.z, .85f * t.s);
         if (realm == "mine") foreach (var t in wld.rocks) if (t.state == "up") push(t.x, t.z, 1.35f);
@@ -447,7 +449,7 @@ public partial class Game : MonoBehaviour
             float nx = me.x, nz = me.z; if (Allowed(nx, oz)) me.z = oz; else if (Allowed(ox, nz)) me.x = ox; else { me.x = ox; me.z = oz; }
             if (denyT <= 0 && hypot(me.x, me.z) < 28 && realm != "base" && !Open(World.SectorOf(nx, nz) + Off())) { denyT = 2.5f; HUD.Toast("Locked. Clear " + DIST[Off() + S.level].n + " first", 2); }
         }
-        float v = hypot(me.vx, me.vz); me.bob += v * dt * 1.9f; if (v > 1.5f && me.bob > stepAt) { stepAt = me.bob + Mathf.PI; Sfx("step"); }
+        float v = hypot(me.vx, me.vz); if (hook != null) v = 0; me.bob += v * dt * 1.9f; if (v > 1.5f && me.bob > stepAt) { stepAt = me.bob + Mathf.PI; Sfx("step"); }
 
         // aim, chop and mine
         float fwx = -Mathf.Sin(me.yaw), fwz = -Mathf.Cos(me.yaw); aimT = null; float best = 1e9f;
@@ -571,7 +573,7 @@ public partial class Game : MonoBehaviour
         Inputs();
         me.fovK *= Mathf.Exp(-9 * rdt);
         Tick(dt); Snd.Tick(rdt); Hero.Tick(Overlay.open == "creator" || Overlay.open == "mirror");
-        float v = hypot(me.vx, me.vz), amt = Mathf.Min(1, v / 5), q = me.shake * .12f;
+        float v = hypot(me.vx, me.vz), amt = hook != null ? 0 : Mathf.Min(1, v / 5), q = me.shake * .12f;
         me.kick *= Mathf.Exp(-9 * dt);
         var cp = V(me.x + Mathf.Sin(clock * 71) * q * .6f, 1.7f * HeroH() + me.y - (me.stun > 0 ? Mathf.Min(1, me.stun * 1.5f) * .9f : 0) + Mathf.Sin(me.bob * 2) * .045f * amt + Mathf.Sin(clock * 89) * q * .6f, me.z);
         var cr = EulerYXZ(me.pitch + me.kick * .022f * Mathf.Cos(me.kick * 5), me.yaw, Mathf.Sin(me.bob) * .006f * amt + Mathf.Sin(clock * 53) * q * .12f);

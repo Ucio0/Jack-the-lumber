@@ -122,17 +122,18 @@ public class Village
             }
         }
         var shutterM = M.Std(0x3f6b52, Tex.plank, rough: .7f); var flowerCols = new[] { 0xd8452f, 0xf2c230, 0xf4efe2, 0xff8aa8 };
+        var brickM = M.Std(map: Tex.brick, normal: Tex.brickN);
         for (int hi = 0; hi < 8; hi++)
         {
             int side = hi % 2 == 1 ? 1 : -1; float z = 3 + (hi / 2) * 9, px = StreetX(z) + side * 8.5f, pz = z, ry = -side * Mathf.PI / 2;
             var g = Sc.Group(px, 0, pz); g.RotY(ry); g.Sc1(1.55f);
             var h = new House { g = g, x = px, z = pz, ry = ry };
             Func<Transform[], Transform> add = (o) => { var q = Sc.Group(0, 0, 0, g); foreach (var x in o) x.SetParent(q, false); h.parts.Add(q); return q; };
-            add(new[] { Box(3.5f, .34f, 3.0f, stoneWall, 0, .17f, 0, g), Box(3.3f, .06f, 2.8f, stoneWall, 0, .36f, 0, g) });
-            add(new[] { Box(3.0f, 1.9f, .14f, W.plaster, 0, 1.3f, -1.25f, g) });
-            add(new[] { Box(.14f, 1.9f, 2.5f, W.plaster, -1.5f, 1.3f, 0, g) }); add(new[] { Box(.14f, 1.9f, 2.5f, W.plaster, 1.5f, 1.3f, 0, g) });
-            add(new[] { Box(1.0f, 1.9f, .14f, W.plaster, -1.0f, 1.3f, 1.25f, g) }); add(new[] { Box(1.05f, 1.9f, .14f, W.plaster, 1.0f, 1.3f, 1.25f, g) });
-            add(new[] { Box(1.0f, .6f, .14f, W.plaster, 0, 2.0f, 1.25f, g), Box(.62f, .09f, .2f, stoneWall, -.98f, .98f, 1.33f, g), Box(.62f, .09f, .2f, stoneWall, .98f, .98f, 1.33f, g) });
+            add(new[] { Box(3.5f, .34f, 3.0f, brickM, 0, .17f, 0, g), Box(3.3f, .06f, 2.8f, brickM, 0, .36f, 0, g) });
+            add(new[] { Box(3.0f, 1.9f, .14f, W.plank, 0, 1.3f, -1.25f, g) });
+            add(new[] { Box(.14f, 1.9f, 2.5f, W.plank, -1.5f, 1.3f, 0, g) }); add(new[] { Box(.14f, 1.9f, 2.5f, W.plank, 1.5f, 1.3f, 0, g) });
+            add(new[] { Box(1.0f, 1.9f, .14f, W.plank, -1.0f, 1.3f, 1.25f, g) }); add(new[] { Box(1.05f, 1.9f, .14f, W.plank, 1.0f, 1.3f, 1.25f, g) });
+            add(new[] { Box(1.0f, .6f, .14f, W.plank, 0, 2.0f, 1.25f, g), Box(.62f, .09f, .2f, brickM, -.98f, .98f, 1.33f, g), Box(.62f, .09f, .2f, brickM, .98f, .98f, 1.33f, g) });
             {
                 var l = new List<Transform>(); foreach (var c in new[] { new Vector2(-1, -1), new Vector2(1, -1), new Vector2(-1, 1), new Vector2(1, 1) }) l.Add(Box(.2f, 2.05f, .2f, beam, c.x * 1.5f, 1.32f, c.y * 1.27f, g));
                 l.Add(Box(3.25f, .16f, .2f, beam, 0, 2.28f, 1.27f, g)); l.Add(Box(3.25f, .16f, .2f, beam, 0, 2.28f, -1.27f, g)); add(l.ToArray());
@@ -142,7 +143,7 @@ public class Village
                 foreach (var x in new[] { -1, 1 }) l.Add(Box(.05f, 1.5f, .09f, beam, x * 1.57f, 1.3f, .2f, g));
                 l.Add(Box(2.9f, .09f, .05f, beam, 0, 1.6f, 1.33f, g)); add(l.ToArray());
             }
-            var gable = new Shape2().MoveTo(-1.58f, 0).LineTo(1.58f, 0).LineTo(0, 1.12f); var gm = M.Std(0xd8c8a8, Tex.plank, doubleSide: true);
+            var gable = new Shape2().MoveTo(-1.58f, 0).LineTo(1.58f, 0).LineTo(0, 1.12f); var gm = M.Std(map: Tex.plank, normal: Tex.plankN, doubleSide: true);
             foreach (var zz in new[] { 1.27f, -1.27f })
             {
                 var m = Sc.Mesh(Geo.ShapeGeo(gable), gm, g); m.At(0, 2.36f, zz); var q = add(new[] { m });
@@ -159,8 +160,8 @@ public class Village
                 Box(.56f, .14f, .16f, plank, 0, 1.0f, .1f, w); for (int k = 0; k < 5; k++) Sc.Ball(.05f, M.Std(flowerCols[(k + hi) % 4], rough: .6f), -.2f + k * .1f, 1.1f, .12f, w);
                 h.parts.Add(w);
             }
-            add(new[] { Box(.42f, 1.6f, .42f, stoneWall, .85f, 3.15f, -.55f, g), Box(.52f, .1f, .52f, stoneWall, .85f, 3.98f, -.55f, g) });
-            add(new[] { Box(1.1f, .12f, .5f, stoneWall, -.45f, .12f, 1.7f, g), Box(.9f, .12f, .3f, stoneWall, -.45f, .04f, 2.0f, g), Box(1.2f, .07f, .6f, W.thatch, -.45f, 2.35f, 1.62f, g) });
+            add(new[] { Box(.42f, 1.6f, .42f, brickM, .85f, 3.15f, -.55f, g), Box(.52f, .1f, .52f, brickM, .85f, 3.98f, -.55f, g) });
+            add(new[] { Box(1.1f, .12f, .5f, brickM, -.45f, .12f, 1.7f, g), Box(.9f, .12f, .3f, brickM, -.45f, .04f, 2.0f, g), Box(1.2f, .07f, .6f, W.thatch, -.45f, 2.35f, 1.62f, g) });
             { var l = Sc.Group(.25f, 1.8f, 1.4f, g); Cyl(.01f, .01f, .3f, iron, 0, .1f, 0, l, 5); Box(.12f, .18f, .12f, glow, 0, -.08f, 0, l); Box(.16f, .03f, .16f, black, 0, .03f, 0, l); h.parts.Add(l); }
             {
                 var l = new List<Transform>(); for (int i = 0; i < 3; i++) l.Add(Cyl(.1f, .1f, .7f, beam, 1.0f + i * .2f, .12f, 1.75f, g, 8).Rot(Mathf.PI / 2, 0, 0));
@@ -219,6 +220,15 @@ public class Village
         STATIONS.Add(new Station { id = "gem", x = GEM.x, z = GEM.y + 2, r = 3.2f, n = "Jeweller" });
         STATIONS.Add(new Station { id = "carve", x = CARVE.x, z = CARVE.y + 1.8f, r = 3, n = "Carve bench" });
         STATIONS.Add(new Station { id = "cut", x = CUT.x, z = CUT.y + 1.8f, r = 3, n = "Gem cutter" });
+        // gambling table: green felt, dice, chips and a lamp
+        { var G = new Vector2(12, -26);
+          Cyl(.9f, 1.0f, .08f, M.Std(0x1d6b3a, Tex.Cloth("#1d6b3a")), G.x, .92f, G.y); Cyl(.1f, .14f, .9f, beam, G.x, .45f, G.y);
+          Cyl(.95f, .95f, .1f, plank, G.x, .86f, G.y); Cyl(.4f, .5f, .08f, beam, G.x, .04f, G.y);
+          foreach (var (dx, dz, c) in new[] { (-.4f, .1f, 0xd8452f), (-.4f, .1f, 0xd8452f), (.35f, -.3f, 0xf2c230), (.45f, .2f, 0x2a6ad8) }) Cyl(.1f, .1f, .04f, M.Std(c, rough: .5f), G.x + dx, 1.0f + (dx < 0 ? .04f : 0), G.y + dz, null, 12);
+          Box(.16f, .16f, .16f, linen, G.x + .1f, 1.04f, G.y + .1f).RotY(.5f); Box(.16f, .16f, .16f, linen, G.x - .1f, 1.04f, G.y - .15f).RotY(1.1f);
+          Cyl(.02f, .02f, 2.2f, iron, G.x + 1.2f, 1.1f, G.y, null, 6); Box(.3f, .3f, .3f, glow, G.x + 1.2f, 2.3f, G.y);
+          W.Sign("GAMBLING", G.x, 3.3f, G.y, false);
+          STATIONS.Add(new Station { id = "gamble", x = G.x, z = G.y + 1.8f, r = 3.2f, n = "Gambling table" }); }
         // mirror: a standing glass in a wooden frame
         { var mp = new Vector2(-9, 12); var mg = Sc.Group(mp.x, 0, mp.y); mg.RotY(.5f);
           Box(1.5f, 2.4f, .12f, beam, 0, 1.3f, 0, mg); Box(1.26f, 2.16f, .06f, M.Std(0xcfe6f0, emissive: 0x6a8a9a, emissiveIntensity: .35f, metal: .9f, rough: .05f), 0, 1.3f, .05f, mg);
