@@ -229,12 +229,14 @@ const SHOP=[
  {g:"Character",k:"grapr",n:"Long cable",d:"Grapple range +5",c:250,m:2,max:6},
  {g:"Character",k:"luckorb",n:"Four-leaf clover",d:"Power-ups appear more often",c:150,m:2,max:6},
  {g:"Character",k:"long",n:"Lasting charm",d:"Power-ups last 15% longer",c:130,m:2,max:8},
- {g:"Trade and land",k:"saw",n:"Better saw blade",d:"Wood sells for 25% more",c:90,m:1.9},
+ {g:"Trade and land",k:"saw",n:"Better saw blade",d:"Wood sells for 25% more",c:900,m:1.9},
  {g:"Trade and land",k:"cart",n:"Delivery cart",d:"Sells a full backpack for you, keeping 50% (+12.5% per level)",c:220,m:2.4,max:4},
- {g:"Trade and land",k:"smelt",n:"Ore smelter",d:"Stone, coal and iron sell for 25% more",c:90,m:1.9},
+ {g:"Trade and land",k:"smelt",n:"Ore smelter",d:"Stone, coal and iron sell for 25% more",c:1200,m:1.9},
  {g:"Trade and land",k:"seeds",n:"Forester's seeds",d:"Trees grow back sooner",c:60,m:1.8,max:12},
  {g:"Trade and land",k:"geo",n:"Prospector's survey",d:"Rocks come back sooner",c:60,m:1.8,max:12},
- {g:"Helpers",k:"train",n:"Helper training",d:"Helpers move and work 20% faster",c:400,m:2.2,max:8}];
+ {g:"Helpers",k:"train",n:"Helper training",d:"Helpers move and work 20% faster",c:400,m:2.2,max:8},
+ {g:"Helpers",k:"crewpay",n:"Crew wages",d:"Helpers earn 8% more per level",c:250,m:2,max:10},
+ {g:"Helpers",k:"crewstr",n:"Crew strength",d:"Helpers get 5% stronger per level",c:300,m:2,max:10}];
 const BUFFS={coffee:{n:"Coffee rush",c:0xff7a3c,t:15,e:"☕",d:"Swing twice as fast"},axe:{n:"Golden tools",c:0xffd23f,t:12,e:"⚒️",d:"Damage x6"},magnet:{n:"Loot magnet",c:0x4aa8ff,t:20,e:"🧲",d:"Loot flies to you"},double:{n:"Double pay",c:0x66e055,t:25,e:"💰",d:"Sales pay x2"},storm:{n:"Thunder strike",c:0xc87bff,t:12,e:"⚡",d:"Hits chain to 3 more"}};
 const BR={wood:["Lumberjack","🪓","Forest realm"],mine:["Miner","⛏️","Mine realm"],village:["Base","🏡","Village and wealth"],time:["Time","⏳","Growth, travel and rest"]};
 const PERKS=[
@@ -254,10 +256,12 @@ const PERKS=[
  {k:"beds",b:"village",i:"🛏️",n:"Cozy beds",d:l=>"+"+l+" helper bed"+(l===1?"":"s")+" once a house stands",max:4,c:3,g:2,req:"meals"},
  {k:"soil",b:"time",i:"🌱",n:"Fertile soil",d:l=>"Trees and rocks regrow "+l*8+"% faster",max:8,c:1,g:1},
  {k:"feet",b:"time",i:"👟",n:"Fleet feet",d:l=>"Walk "+l*5+"% faster",max:6,c:2,g:1,req:"soil"},
- {k:"dream",b:"time",i:"🌙",n:"Sleepless village",d:l=>"+"+l*25+"% helper earnings while you are elsewhere",max:4,c:3,g:2,req:"feet"}];
+ {k:"dream",b:"time",i:"🌙",n:"Sleepless village",d:l=>"+"+l*25+"% helper earnings while you are elsewhere",max:4,c:3,g:2,req:"feet"},
+ {k:"wages",b:"village",i:"💼",n:"Crew contracts",d:l=>"Helpers earn "+l*6+"% more",max:8,c:2,g:3,req:"beds"},
+ {k:"night",b:"time",i:"🕯️",n:"Night watch",d:l=>"Helpers rest "+l*10+"% faster",max:6,c:2,g:2,req:"feet"}];
 const COS={tool:{n:"Tool finish",items:[["steel","Steel",0,0xaab2b8],["bronze","Bronze +5% dmg",2500,0xc58a4a],["gilded","Gilded +5% dmg +5% speed",9000,0xe2bd4a],["ruby","Ruby +10% dmg +5% speed",25000,0xd8343c],["frost","Frostsilver +10% dmg +10% speed",60000,0x8fd8ff]]},
- glove:{n:"Gloves",items:[["leather","Leather",0,0xffffff],["ember","Ember",120,0xff8a6a],["forest","Forest",300,0x86d686],["midnight","Midnight",800,0x8a96ff]]},
- roof:{n:"House roofs",items:[["terra","Terracotta",0,0xffffff],["slate","Slate grey",200,0x8a94a8],["moss","Mossy green",400,0x7aa860],["royal","Royal blue",900,0x5a78d8]]},
+ glove:{n:"Gloves",items:[["leather","Leather",0,0xffffff],["ember","Ember +5% attack speed",120,0xff8a6a],["forest","Forest +5% speed, +3% damage",300,0x86d686],["midnight","Midnight +10% speed, +5% damage",800,0x8a96ff]]},
+ roof:{n:"House roofs",items:[["terra","Terracotta",0,0xffffff],["slate","Slate grey: helpers +5% speed and efficiency",200,0x8a94a8],["moss","Mossy green: helpers +8% speed and efficiency, +5% strength",400,0x7aa860],["royal","Royal blue: helpers +12% speed and efficiency, +10% strength",900,0x5a78d8]]},
  lamp:{n:"Lantern glow",items:[["warm","Warm amber",0,0xff9a2a,0xc89050],["moon","Moonlight",250,0x70a8ff,0x90b0d8],["jade","Jade",500,0x40e080,0x70c890],["rose","Rose",1000,0xff70a8,0xd890a8]]}};
 const ART=[{k:"totem",n:"Lucky totem",pl:6,g:200,d:"+5% lucky hits",b:{luck:.05}},{k:"fox",n:"Fox statue",pl:8,g:300,d:"+4% walk speed",b:{walk:.04}},{k:"bear",n:"Bear idol",pl:12,g:600,d:"+6% damage",b:{dmg:.06}},{k:"owl",n:"Owl carving",pl:15,g:900,d:"+6% helper speed",b:{help:.06}}],
  artB=k=>ART.reduce((a,x)=>a+(S.art[x.k]&&x.b[k]||0),0),accV=p=>p.t==="necklace"?.12:.06,
@@ -267,10 +271,12 @@ const ART=[{k:"totem",n:"Lucky totem",pl:6,g:200,d:"+5% lucky hits",b:{luck:.05}
  bonusHelp=w=>artB("help")+S.hc*.04+S.acc.reduce((a,p)=>a+(p.on===w.id?accV(p):0),0);
 let cosApply=null,cosKey="";const TOOLB={bronze:[.05,0],gilded:[.05,.05],ruby:[.1,.05],frost:[.1,.1]},toolB=i=>(TOOLB[S.cos.eq.tool]||[0,0])[i];
 const cosEq=c=>S.cos.eq[c]||COS[c].items[0][0];
+const GLOVB={leather:[0,0],ember:[.05,0],forest:[.05,.03],midnight:[.1,.05]},ROOFB={terra:[0,0,0,0],slate:[.05,.05,0,.1],moss:[.08,.08,.05,.15],royal:[.12,.12,.1,.2]},LAMPB={warm:[0,0,0,0],moon:[.05,.05,0,.1],jade:[.08,.08,.05,.15],rose:[.12,.12,.1,.2]};
+const gloveB=i=>(GLOVB[cosEq("glove")]||[0,0])[i],roofB=i=>((ROOFB[cosEq("roof")]||[0,0,0,0])[i]+(LAMPB[cosEq("lamp")]||[0,0,0,0])[i]);
 const OLDP={gold:[1,1],head:[1,1],bounty:[2,2],blood:[1,1],crit:[2,1],harvest:[2,2],meals:[1,1],beds:[3,2],owls:[3,2],soil:[1,1],feet:[2,1],dream:[3,2]};
 const PSEQ=[1,3,8,15,28,40],pseq=n=>n<PSEQ.length?PSEQ[n]:Math.round(PSEQ[5]*Math.pow(1.5,n-5)),pcost=q=>pseq(S.pk[q.k])*q.c;
 const PETS={dog:{n:"Dog",e:"🐕",c:800,d:"Fetches sticks and carries them to the depot for coins (Forest and Mine)."},cat:{n:"Cat",e:"🐈",c:3000,d:"Purrs while your crew works: all workers are 5% faster."},boar:{n:"Boar",e:"🐗",c:12000,d:"Rams rocks in the Mine and collects the drops for you."}};
-const KEY="timber-trail-v1",UIC={"axe": "🪓", "pick": "⛏️", "swing": "⚡", "luck": "🎯", "bonus": "💎", "bag": "🎒", "boots": "🥾", "reach": "🧲", "luckorb": "🍀","grapcd": "🪝","grapr": "🔗", "long": "⏳", "saw": "🪚", "cart": "🛒", "smelt": "🔥", "seeds": "🌱", "geo": "🧭", "beaver": "🧔", "mole": "👷", "train": "📜"},GN={"Tools": "Tools", "Character": "Adventurer", "Trade and land": "Trade & land", "Helpers": "Village"};
+const KEY="timber-trail-v1",UIC={"crewpay":"💰","crewstr":"💪","axe": "🪓", "pick": "⛏️", "swing": "⚡", "luck": "🎯", "bonus": "💎", "bag": "🎒", "boots": "🥾", "reach": "🧲", "luckorb": "🍀","grapcd": "🪝","grapr": "🔗", "long": "⏳", "saw": "🪚", "cart": "🛒", "smelt": "🔥", "seeds": "🌱", "geo": "🧭", "beaver": "🧔", "mole": "👷", "train": "📜"},GN={"Tools": "Tools", "Character": "Adventurer", "Trade and land": "Trade & land", "Helpers": "Village"};
 let realm="base";const off=()=>realm==="mine"?NR:0;
 const fresh0=()=>({acorns:0,pk:Object.fromEntries(PERKS.map(q=>[q.k,0])),ach:{},rebirths:0,run:0,life:0,t:0,level:0,prog:0,extra:0,houses:0,hc:0,pl:0,br:0,cut:{emerald:0,diamond:0},art:{},acc:[],coins:0,total:0,mined:0,inv:{pine:0,oak:0,birch:0,stone:0,coal:0,iron:0,gem:0},made:{wood:0,stone:0,gem:0,iron:0},up:Object.fromEntries(SHOP.map(s=>[s.k,0]))});
 const FIB=[0,1,1,2,3,5,8,13,21,34,55,89,144,233,377,610,987,1597,2584,4181,6765],WMAX=16,SMAX=12,
@@ -280,7 +286,7 @@ const hireCost=()=>100*FIB[S.wk.length+4],statCost=l=>30*FIB[l+4];
 function mkW(c,ri=0){const sm=()=>1+Math.floor(Math.random()*3),taken=S.wk.map(w=>w.n),pool=NAMES_.filter(n=>!taken.includes(n));return{id:Date.now()+Math.floor(Math.random()*1e6),n:pool.length?pool[Math.floor(Math.random()*pool.length)]:"Worker "+(S.wk.length+1),c,d:ri,str:sm(),spd:sm(),end:sm(),px:{},en:100,tr:Math.floor(Math.random()*4),tot:0,bed:false,st:""}}
 const wrl=w=>w.c==="miner"?"mine":"wood",profLv=(w,ri)=>Math.min(10,Math.floor(Math.sqrt((w.px[ri]||0)/3)));
 const dutyOf=(w,bf)=>{const mw=(50+w.end*8)*(w.tr===1?1.3:1),rt=(bf*14+(1-bf)*45)/(w.tr===0?1.5:1);return mw/(mw+rt)};
-const wkRate=(w,ri,bf)=>.16*(1+ri*.5)*(1+.14*(w.str-1))*(1+.07*profLv(w,ri))*dutyOf(w,bf)*boost()*(1+S.up.train*.2+S.pk.meals*.08)*(1+S.pk.dream*.25)*(1+ab("crew"))*(S.pet==="cat"?1.05:1);
+const wkRate=(w,ri,bf)=>.16*(1+ri*.5)*(1+.14*(w.str-1)+roofB(2)+S.up.crewstr*.05)*(1+.07*profLv(w,ri))*dutyOf(w,bf)*boost()*(1+S.up.train*.2+S.pk.meals*.08+roofB(0))*(1+S.pk.dream*.25)*(1+S.up.crewpay*.08)*(1+S.pk.wages*.06)*(1+roofB(1))*(1+ab("crew"))*(S.pet==="cat"?1.05:1);
 const FG=[{n:"Stone",col:0xaab2b8,em:0x111111,gem:0,dmg:0,luck:0,x:0},
  {n:"Iron",col:0xc4c9cf,em:0x111111,gem:0,dmg:.08,luck:.02,x:.03,c:{wood:40,stone:40,gold:400,acorns:0}},
  {n:"Steel",col:0x9fb8d0,em:0x1a2a3a,gem:0,dmg:.16,luck:.04,x:.06,c:{wood:120,coal:60,iron:40,gold:3000,acorns:0}},
@@ -1057,7 +1063,7 @@ function update(dt){if(me.ko){me.ko=false;doKO()}if(!Number.isFinite(me.x+me.z+m
   else if(t.state!=="absorbed"){t.age+=dt;if(t.age>40/((1+S.up.geo*.3)*(1+S.pk.soil*.08))&&dist(me,t)>8){t.lucky=Math.random()<.001;revive(t)}}}
  if(bs&&bs.state==="up"&&!bs.dead&&!bs.cine)aim(bs,bs.r+2.6,bs.r*.85);for(const m of minions)aim(m,2.9,.75);
  const was=me.swing,right=aimT&&me.stun<=0&&tool===(aimT.rock?1:0);
- if(right){if(me.stop>0)me.stop-=dt;else me.swing+=dt*(buffs.coffee?2.1:1.4)*(1+S.up.swing*.1)*(1+toolB(1))*(1+ab("swing"));if(Math.floor(me.swing-.68)>Math.floor(was-.68)){const t=aimT,d=best,lucky=Math.random()<lk(t.rock)+bonusLuck()+S.up.luck*.08+S.pk[t.rock?"mcrit":"wcrit"]*.03,dmg=(1+S.up[t.rock?"pick":"axe"]*.8)*(1+ab("dmg"))*(1+gearDmg(t.rock))*(1+fgDmg(t.rock))*(1+S.pk[t.rock?"mblood":"wblood"]*.08)*(S.cls===(t.rock?"miner":"lumberjack")?1.15:1)*(buffs.axe?6:1)*(1+toolB(0)+bonusDmg())*(lucky?2:1);t.hp-=dmg;me.shake=lucky?.24:.13;
+ if(right){if(me.stop>0)me.stop-=dt;else me.swing+=dt*(buffs.coffee?2.1:1.4)*(1+S.up.swing*.1)*(1+toolB(1))*(1+gloveB(0))*(1+ab("swing"));if(Math.floor(me.swing-.68)>Math.floor(was-.68)){const t=aimT,d=best,lucky=Math.random()<lk(t.rock)+bonusLuck()+S.up.luck*.08+S.pk[t.rock?"mcrit":"wcrit"]*.03,dmg=(1+S.up[t.rock?"pick":"axe"]*.8)*(1+ab("dmg"))*(1+gearDmg(t.rock))*(1+fgDmg(t.rock))*(1+S.pk[t.rock?"mblood":"wblood"]*.08)*(S.cls===(t.rock?"miner":"lumberjack")?1.15:1)*(buffs.axe?6:1)*(1+toolB(0)+bonusDmg()+gloveB(1))*(lucky?2:1);t.hp-=dmg;me.shake=lucky?.24:.13;
    t.rock?sfx.pick():sfx.chop();floater((lucky?"LUCKY! ":"")+"-"+Math.round(dmg*10)/10,lucky?"#ffd23f":"#fff",vw()/2+rnd(-50,50),vh()*.47,lucky?28:19,-70,700,rnd(-40,40));
    const off=t.rock?.8:.3,hx=t.x-(t.x-me.x)/d*off,hz=t.z-(t.z-me.z)/d*off,hy=t.rock?.9:1.25;if(t.boss){bossHit(t,lucky);if(t.hp<=0)bossDie()}else if(t.minion){minionDie(t)}else{strike(t,lucky,hx,hy,hz);
    if(t.hp<=0){t.rock?shatter(t,false,true):fell(t,true);if(buffs.storm)chain(t,t.rock?rocks:trees)}}}}else{me.swing=0;if(aimT&&denyT<=0){denyT=2.5;sfx.deny()}}
@@ -1084,7 +1090,7 @@ function update(dt){if(me.ko){me.ko=false;doKO()}if(!Number.isFinite(me.x+me.z+m
   b.move=0;b.cargo.visible=!!b.load;
   if(b.rest){const r=b.rest;
    if(r.phase==="walk"){w.st="Heading to rest";go(1.5,2.5);if(Math.hypot(b.x-1.5,b.z-2.5)<1.4){r.phase=r.bed?"sleep":"sit";r.hid=!!r.bed}}
-   else{w.en=Math.min(100,w.en+dt*(r.bed?100/14*(1+S.hc*.3):100/45)*(w.tr===0?1.5:1));w.st=r.bed?"Sleeping at home":"Catching its breath (no free bed)";if(w.en>=100){w.bed=false;b.rest=null;b.g.position.set(1.5,0,2.5)}}
+   else{w.en=Math.min(100,w.en+dt*(r.bed?100/14*(1+S.hc*.3+roofB(3)+S.pk.night*.1):100/45)*(w.tr===0?1.5:1));w.st=r.bed?"Sleeping at home":"Catching its breath (no free bed)";if(w.en>=100){w.bed=false;b.rest=null;b.g.position.set(1.5,0,2.5)}}
    continue}
   if(b.load){w.st="Hauling to the depot";go(0,0);if(Math.hypot(b.x,b.z)<4){earn(pay(b.load,b.extra));stock(b.load);deliver(b.load,b);b.load=null}}
   else{if(ri===S.level&&S.level<NR&&(bs||S.prog>=DIST[off()+ri].goal-1)){w.st="Afraid of the guardian, waiting it out";b.goal=null;if(Math.hypot(b.x-2,b.z-3)>1.5)go(2,3);continue}
@@ -1384,7 +1390,7 @@ function throwTool(){if(menu||cine||realm==="base")return;if(throwCD>0||me.equip
 let throwMax=1.1;
 function throwTick(dt){throwCD=Math.max(0,throwCD-dt);hookCD=Math.max(0,hookCD-dt);if(!hook&&hookRope.visible)hookRope.visible=hookHead.visible=false;hookBoss=Math.max(0,hookBoss-dt);{const hb=$("hookBtn");hb.hidden=menu;hb.querySelector("i").style.height=hookCD/hookMax*100+"%"}const bt=$("throwBtn");bt.hidden=realm==="base"||menu;bt.querySelector("i").style.height=throwCD/throwMax*100+"%";
  for(let i=thrown.length-1;i>=0;i--){const o=thrown[i],pos=o.g.position,prev=pos.clone();o.life-=dt;o.v.y-=7*dt;pos.addScaledVector(o.v,dt);o.g.lookAt(pos.clone().add(o.v));o.inner.rotation.x+=dt*22;
-  const rock=o.pick,dmg=(1+S.up[rock?"pick":"axe"]*.8)*(1+ab("dmg"))*(1+gearDmg(rock))*(1+fgDmg(rock))*(1+S.pk[rock?"mblood":"wblood"]*.08)*(S.cls===(rock?"miner":"lumberjack")?1.15:1)*(buffs.axe?6:1)*(1+toolB(0)+bonusDmg())*2.2;let hit=false;const n=Math.max(1,Math.ceil(prev.distanceTo(pos)/.6));
+  const rock=o.pick,dmg=(1+S.up[rock?"pick":"axe"]*.8)*(1+ab("dmg"))*(1+gearDmg(rock))*(1+fgDmg(rock))*(1+S.pk[rock?"mblood":"wblood"]*.08)*(S.cls===(rock?"miner":"lumberjack")?1.15:1)*(buffs.axe?6:1)*(1+toolB(0)+bonusDmg()+gloveB(1))*2.2;let hit=false;const n=Math.max(1,Math.ceil(prev.distanceTo(pos)/.6));
   for(let k=1;k<=n&&!hit;k++){const q=prev.clone().lerp(pos,k/n);
    if(bs&&!bs.dead&&!!bs.rock===!!o.pick&&Math.hypot(q.x-bs.x,q.z-bs.z)<bs.r+.4&&q.y<bs.hy*1.5&&q.y>0){hit=true;bs.hp-=dmg;bossHit(bs,false);floater(Math.round(dmg),"#ffe08a",vw()/2,vh()*.4,30,-50,700);if(bs.hp<=0)bossDie();break}
    for(const m of minions)if(Math.hypot(q.x-m.x,q.z-m.z)<1&&q.y<1.4){hit=true;minionDie(m);break}
