@@ -22,7 +22,7 @@ public static class Menu
         work = open; if (open) { Cursor.lockState = CursorLockMode.None; scroll = 0; }
     }
     public static void OpenStation(string id) { if (id == "mirror") { Overlay.OpenMirror(); return; } station = id; stScroll = 0; Cursor.lockState = CursorLockMode.None; }
-    public static void CloseStation() { station = null; }
+    public static void CloseStation() { station = null; Mini.Reset(); }
     static void Done() { S.Save(); Village.I.Refresh(); }
 
     public static void Draw()
@@ -532,6 +532,7 @@ public static class Menu
     static void Station(Event e)
     {
         if (station == "gamble") { Gamble(e); return; }
+        if (Mini.On) { Mini.Draw(e); return; }
         Box(new Rect(0, 0, W, H), Hex("#0a0705e8"));
         float w = Mathf.Min(520, W * .94f), x = (W - w) / 2, inner = w - 36;
         var rows = new List<(string t, string d, (string k, int n)[] cost, Action fn, string label, string plain)>();
@@ -540,7 +541,7 @@ public static class Menu
         {
             case "saw":
                 title = "Sawmill";
-                foreach (int n in new[] { 1, 10, Mathf.Max(1, Rules.WoodN() / 2) }) { int nn = n; rows.Add(("Refine planks x" + nn, "Wood is sawn into planks (2 wood each). You have " + S.pl + " planks and " + Rules.WoodN() + " wood.", new[] { ("wood", 2 * nn) }, () => S.pl += nn, "Refine", null)); }
+                foreach (int n in new[] { 1, 10, Mathf.Max(1, Rules.WoodN() / 2) }) { int nn = n; rows.Add(("Refine planks x" + nn, "Wood is sawn into planks (2 wood each). You have " + S.pl + " planks and " + Rules.WoodN() + " wood.", new[] { ("wood", 2 * nn) }, () => { S.pl += nn; Village.I.Work("saw"); }, "Refine", null)); }
                 break;
             case "house":
                 title = "House builder"; intro = "Houses need planks (sawmill) and bricks (brickworks). You have " + S.pl + " planks and " + S.br + " bricks.";
@@ -550,12 +551,12 @@ public static class Menu
                 break;
             case "kiln":
                 title = "Brickworks";
-                foreach (int n in new[] { 1, 10, Mathf.Max(1, State.Get(S.mat, "stone") / 2) }) { int nn = n; rows.Add(("Refine bricks x" + nn, "Stone is fired into bricks (2 stone each). You have " + S.br + " bricks and " + State.Get(S.mat, "stone") + " stone.", new[] { ("stone", 2 * nn) }, () => S.br += nn, "Refine", null)); }
+                foreach (int n in new[] { 1, 10, Mathf.Max(1, State.Get(S.mat, "stone") / 2) }) { int nn = n; rows.Add(("Refine bricks x" + nn, "Stone is fired into bricks (2 stone each). You have " + S.br + " bricks and " + State.Get(S.mat, "stone") + " stone.", new[] { ("stone", 2 * nn) }, () => { S.br += nn; Village.I.Work("kiln"); }, "Refine", null)); }
                 break;
             case "cut":
                 title = "Gem cutter"; intro = "Cut raw gems into stones. You have " + State.Get(S.mat, "gem") + " raw gems, " + S.cut["emerald"] + " emeralds, " + S.cut["diamond"] + " diamonds.";
-                rows.Add(("Cut an emerald", "Boosts luck when worn.", new[] { ("gem", 1), ("gold", 60) }, () => S.cut["emerald"]++, "Cut", null));
-                rows.Add(("Cut a diamond", "Boosts damage when worn.", new[] { ("gem", 2), ("gold", 150) }, () => S.cut["diamond"]++, "Cut", null));
+                rows.Add(("Cut an emerald", "Boosts luck when worn. Cut it by hand: better cuts mean better jewellery.", new[] { ("gem", 1), ("gold", 60) }, () => Mini.Cut("emerald"), "Cut", null));
+                rows.Add(("Cut a diamond", "Boosts damage when worn.", new[] { ("gem", 2), ("gold", 150) }, () => Mini.Cut("diamond"), "Cut", null));
                 break;
             case "carve":
                 title = "Carve bench";
@@ -566,8 +567,8 @@ public static class Menu
                 foreach (var st in new[] { "emerald", "diamond" })
                 {
                     var s2 = st;
-                    rows.Add(("Necklace with " + st, "", new[] { (st, 1), ("iron", 3), ("gold", 300) }, () => S.acc.Add(new Acc { id = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() + UnityEngine.Random.value, t = "necklace", s = s2 }), "Craft", null));
-                    rows.Add(("Ring with " + st, "", new[] { (st, 1), ("iron", 1), ("gold", 150) }, () => S.acc.Add(new Acc { id = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() + UnityEngine.Random.value, t = "ring", s = s2 }), "Craft", null));
+                    rows.Add(("Necklace with " + st, "", new[] { (st, 1), ("iron", 3), ("gold", 300) }, () => Mini.Build("necklace", s2), "Craft", null));
+                    rows.Add(("Ring with " + st, "", new[] { (st, 1), ("iron", 1), ("gold", 150) }, () => Mini.Build("ring", s2), "Craft", null));
                 }
                 break;
         }
@@ -611,7 +612,7 @@ public static class Menu
                 string who = p.on == "me" ? "worn by you" : p.on != null ? "worn by " + (holder != null ? holder.n : "a helper") : "unworn";
                 Icon(new Rect(x + 18, yy + 15, 18, 18), p.s == "emerald" ? "emerald" : "diamond");
                 string bt = p.on == "me" ? "Take off" : "Wear"; float bw = TextW(bt, 15) + 22, gw = S.wk.Count > 0 ? TextW("Give to…", 15) + 22 : 0;
-                Text(new Rect(x + 42, yy + 8, inner - 34 - bw - gw - 12, 32), p.s + " " + p.t + " · " + who, 15, cream, true, TextAnchor.MiddleLeft);
+                Text(new Rect(x + 42, yy + 8, inner - 34 - bw - gw - 12, 32), p.s + " " + p.t + " · " + Mini.QName(p.q) + " · " + who, 15, cream, true, TextAnchor.MiddleLeft);
                 // the web game's "Give to…" list: each press hands it to the next helper
                 if (gw > 0 && Btn(new Rect(x + 18 + inner - bw - gw - 6, yy + 9, gw, 32), "Give to…", Hex("#2a2016"), cream, 15, true, 8, Hex("#ffffff30")))
                 {

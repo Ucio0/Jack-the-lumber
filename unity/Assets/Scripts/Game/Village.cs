@@ -17,7 +17,8 @@ public class Village
     public readonly List<House> houses = new List<House>();
     public class Villager { public Transform g, arm0, arm1; public float speed; }
     public readonly List<Villager> villagers = new List<Villager>();
-    Transform blade, rideLog, ridePlank, fire; readonly List<Spr> puffs = new List<Spr>();
+    Transform blade, rideLog, ridePlank, fire, workLog; readonly List<Transform> workPlanks = new List<Transform>(), workBricks = new List<Transform>();
+    string workId; float workT, workChip; const float WORKDUR = 1.8f; readonly List<Spr> puffs = new List<Spr>();
     readonly List<Transform> bricks = new List<Transform>(), necklaces = new List<Transform>(), rings = new List<Transform>();
     public Material brickMat, flowerFallback;
     TextMesh sawSign, kilnSign, gemSign, houseSign;
@@ -75,6 +76,7 @@ public class Village
         blade = Sc.Group(SAW.x + .2f, 1, SAW.y);
         Sc.Mesh(Geo.Cylinder(.55f, .55f, .03f, 32).RotateX(Mathf.PI / 2), iron, blade);
         for (int i = 0; i < 22; i++) { float a = i / 22f * TAU; var t = Sc.Mesh(Geo.Cone(.06f, .14f, 3), iron, blade); t.At(Mathf.Cos(a) * .59f, Mathf.Sin(a) * .59f, 0); t.Rot(0, 0, a - Mathf.PI / 2); }
+        workLog = Sc.Mesh(W.logGeo, W.logMat); workLog.Vis(false); for (int i = 0; i < 3; i++) { var wp = Box(.9f, .07f, .3f, plank, 0, 0, 0); wp.Vis(false); workPlanks.Add(wp); }
         rideLog = Sc.Mesh(W.logGeo, W.logMat); ridePlank = Box(.9f, .07f, .3f, plank, 0, 0, 0);
         for (int r = 0; r < 3; r++) for (int i = 0; i < 4 - r; i++) { var m = Sc.Mesh(W.logGeo, W.logMat); m.Sc3(1.5f, 1.2f, 1.2f); m.At(SAW.x - 2.6f, .2f + r * .34f, SAW.y - .7f + i * .42f + r * .21f); }
         AddVillager(SAW.x - .8f, SAW.y - .85f, 0, W.plaidRed, "beanie", "hammer", 5);
@@ -180,6 +182,7 @@ public class Village
         var brickTex = Tex.Make(bp, new Vector2(2, 2)); brickMat = M.Std(map: brickTex, normal: Tex.Normals(bp, brickTex, 2));
         var brickGeo = Geo.Box(.34f, .15f, .17f);
         for (int i = 0; i < 120; i++) { int row = i / 10; var b = Sc.Mesh(brickGeo, brickMat); b.At(KILN.x - 1.6f + (i % 10) * .36f + (row % 2) * .18f, .08f + row * .16f, KILN.y + 1.5f); bricks.Add(b); }
+        for (int i = 0; i < 4; i++) { var wb = Sc.Mesh(brickGeo, brickMat).At(KILN.x - 1.6f + (i - 1.5f) * .3f, .92f, KILN.y); wb.Vis(false); workBricks.Add(wb); }
         Box(1.3f, .1f, .8f, plank, KILN.x - 1.6f, .8f, KILN.y); foreach (var s in new[] { -1, 1 }) Box(.1f, .8f, .7f, beam, KILN.x - 1.6f + s * .55f, .4f, KILN.y);
         AddVillager(KILN.x - 1.6f, KILN.y - .75f, 0, linen, "cap", "hammer", 6);
         kilnSign = W.Sign("BRICKWORKS", KILN.x + 1.3f, 1.9f, KILN.y + 2).sub;
@@ -406,6 +409,7 @@ public class Village
         float c = (clock * .35f) % 1; rideLog.Vis(c < .5f); ridePlank.Vis(c >= .5f);
         rideLog.At(SAW.x - 1.5f + c * 3.4f, 1.12f, SAW.y); ridePlank.At(SAW.x + .2f + (c - .5f) * 2.8f, .96f, SAW.y);
         fire.Sc3(1, 1 + Mathf.Sin(clock * 13) * .08f + Mathf.Sin(clock * 7) * .06f, 1);
+        if (workId != null) Working(dt);
         foreach (var p in puffs)
         {
             p.u = (p.u + dt * .16f) % 1;
@@ -432,6 +436,33 @@ public class Village
             var q = pops[i]; q.t += dt * 2.6f; pops[i] = q; float p = Mathf.Min(1, q.t), k = 1 + Mathf.Sin(p * Mathf.PI) * .35f;
             q.o.localScale = q.s * (p < 1 ? Mathf.Min(1, p * 2) * k : 1); if (p >= 1) pops.RemoveAt(i);
         }
+    }
+
+    // the bench the player just used shows the work: the sawmill feeds a log through the blade and stacks planks, the brickworks flares the kiln and presses bricks
+    public void Work(string id) { workId = id; workT = workChip = 0; Menu.CloseStation(); }
+    void Working(float dt)
+    {
+        workT += dt; float p = workT / WORKDUR;
+        if (workId == "saw")
+        {
+            blade.localRotation *= Quaternion.AngleAxis(-dt * 30 * Mathf.Rad2Deg, Vector3.forward);
+            workLog.Vis(p < .5f); workLog.At(SAW.x - 1.5f + Mathf.Clamp01(p / .5f) * 1.7f, 1.12f, SAW.y);
+            if (p > .08f && p < .5f && (workChip -= dt) < 0) { workChip = .06f; FX.I.Burst(SAW.x + .2f, 1.1f, SAW.y, W.logMat, 3, 1.4f); }
+            for (int i = 0; i < workPlanks.Count; i++) { float q = Mathf.Clamp01((p - .5f - i * .1f) / .2f); workPlanks[i].Vis(q > 0); workPlanks[i].At(SAW.x + .3f + q * 1.1f, .96f + i * .08f, SAW.y); }
+        }
+        else
+        {
+            fire.Sc3(1.6f + Mathf.Sin(workT * 30) * .2f, 1.8f + Mathf.Sin(workT * 25) * .25f, 1);
+            if (p < .5f && (workChip -= dt) < 0) { workChip = .08f; FX.I.Burst(KILN.x + .4f, .6f, KILN.y + .5f, FX.I.sparkMat, 3, 1.2f); }
+            for (int i = 0; i < workBricks.Count; i++)
+            {
+                bool on = p > .5f + i * .1f; if (on && !workBricks[i].gameObject.activeSelf) { PopIn(workBricks[i]); FX.I.Burst(KILN.x - 1.6f + (i - 1.5f) * .3f, 1, KILN.y, brickMat, 4, 1.3f); }
+                if (!on) workBricks[i].Vis(false);
+            }
+        }
+        if (p < 1) return;
+        foreach (var o in workPlanks) o.Vis(false); foreach (var o in workBricks) o.Vis(false); workLog.Vis(false);
+        var id = workId; workId = null; Menu.OpenStation(id);
     }
 
     public void Collide(Action<float, float, float> push)
