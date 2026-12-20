@@ -338,7 +338,7 @@ public static class Menu
                 Box(pr, Hex("#00000066"), 10); Border(pr, eq ? green : Hex("#ffffff14"), 1, 10); float a = own ? 1 : .55f;
                 if (own) Icon(new Rect(pr.x + 10, pr.y + 11, 24, 24), x.i); else Text(new Rect(pr.x + 10, pr.y, 24, 46), "?", 22, A(Color.white, .5f), true, TextAnchor.MiddleCenter);
                 Text(new Rect(pr.x + 44, pr.y + 6, pr.width - 50, 18), own ? x.n : "Not found yet", 13, A(cream, a), true);
-                Text(new Rect(pr.x + 44, pr.y + 24, pr.width - 50, 16), own ? x.d + (eq ? " · worn" : " · tap to wear") : "Drops from " + G.t + " (about 2%)", 11, A(mute2, a));
+                Text(new Rect(pr.x + 44, pr.y + 24, pr.width - 50, 16), own ? x.d + (eq ? " · worn" : " · tap to wear") : "Drops from " + G.t + " (about 0.1%)", 11, A(mute2, a));
                 if (Hit(pr, own)) { S.geq[id] = eq ? 0 : 1; Game.I.Sfx("step"); S.Save(); }
                 y += 52;
             }
@@ -428,7 +428,7 @@ public static class Menu
         {
             int pend = Rules.Pending(); bool ok = Rules.Cl() >= 3 && pend >= 1; bool armed = Time.unscaledTime - rbArm < 5;
             string bt = armed ? "Tap again to confirm" : Rules.Cl() < 3 ? "Clear 3 districts first" : ok ? "Rebirth · +" + pend + " acorns" : "Earn more coins this run";
-            string d = "Start over with a tougher valley that pays more, and bank golden acorns to spend on the tree below. You keep every perk. Rebirths so far: " + S.rebirths + ".";
+            string d = "Start over with a tougher valley that pays more, and bank golden acorns to spend on the tree below. You keep only your acorns and achievements; everything else starts over. Rebirths so far: " + S.rebirths + ".";
             float bw = TextW(bt, 15, true) + 30, tw = cw - 32 - 30 - 16 - bw - 16, h = Mathf.Max(60, 22 + TextH(d, 13, tw)) + 28; var r = new Rect(x0, sy, cw, h);
             if (Vis(r))
             {
