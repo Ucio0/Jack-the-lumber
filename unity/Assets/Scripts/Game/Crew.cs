@@ -11,7 +11,7 @@ public partial class Game
     public class Helper
     {
         public Transform g, cargo; public Transform[] legs = new Transform[2], arms = new Transform[2]; public Worker w; public Label tag; public string tagN;
-        public float x, z, ry, face, gait, move, work, tap; public int via = -1;
+        public float x, z, ry, face, gait, move, work, tap, say = rnd(10, 20); public int via = -1; public AudioSource voice;
         public Node goal; public Dictionary<string, int> load; public float extra;
         public class Rest { public string phase; public bool bed, hid; }
         public Rest rest;
@@ -19,6 +19,21 @@ public partial class Game
     public static readonly List<Helper> helpers = new List<Helper>();
     readonly Dictionary<Worker, Helper> liveOf = new Dictionary<Worker, Helper>();
     float passAcc;
+
+    // every helper in the current realm says a random line every 10-20 s; "chop chop" is for lumberjacks only
+    static readonly string[] LINES = { "revelion", "munca", "ora_noua", "pog_day" };
+    static readonly Dictionary<string, AudioClip> clips = new Dictionary<string, AudioClip>();
+    void Speak(Helper b, float dt)
+    {
+        if ((b.say -= dt) > 0) return;
+        b.say = rnd(10, 20);
+        if (!b.g.activeInHierarchy || Synth.muted) return;
+        int n = LINES.Length + (b.w.c == "lumberjack" ? 1 : 0), i = Random.Range(0, n); string k = i < LINES.Length ? LINES[i] : "chop_chop";
+        if (!clips.TryGetValue(k, out var clip)) clips[k] = clip = Resources.Load<AudioClip>("Voice/" + k);
+        if (clip == null) return;
+        if (b.voice == null) { b.voice = b.g.gameObject.AddComponent<AudioSource>(); b.voice.spatialBlend = 1; b.voice.minDistance = 4; b.voice.maxDistance = 40; }
+        b.voice.PlayOneShot(clip, Mathf.Clamp01(Settings.fx * Settings.master * 5));
+    }
 
     Helper MakeHelper(Worker w)
     {
@@ -73,6 +88,7 @@ public partial class Game
         foreach (var w in S.wk) if (!liveOf.ContainsKey(w)) MakeHelper(w);
         foreach (var b in helpers.ToArray()) if (!S.wk.Contains(b.w)) KillHelper(b);
         foreach (var b in helpers) b.g.Vis(realm == Rules.Wrl(b.w) && !(b.rest != null && b.rest.hid));
+        foreach (var b in helpers) Speak(b, dt);
         float quick = (1 + S.up["train"] * .2f + S.pk["meals"] * .08f) * (1 + Rules.Ab("crew")) * (S.pet == "cat" ? 1.05f : 1);
         if (realm != "base")
         {
