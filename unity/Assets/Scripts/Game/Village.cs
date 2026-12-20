@@ -388,6 +388,8 @@ public class Village
                 flights.Add((m, f.kind, V(from.x, 1, from.y), V(f.to.x, 1.2f, f.to.y), -(d++) * .11f));
             }
     }
+    // leaving the base mid-delivery: finish the flights now so no logs or ore hang in the air in the other realms
+    public void EndFlights() { foreach (var f in flights) { UnityEngine.Object.Destroy(f.m.gameObject); if (f.kind != null) Reveal(f.kind); } flights.Clear(); }
     public void FlyIn(Vector2 me) { var q = queue; queue = new Dictionary<string, int>(); Deliver(q, me); }
     public void Rebuild()
     {
