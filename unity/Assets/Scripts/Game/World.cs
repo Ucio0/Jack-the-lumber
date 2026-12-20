@@ -294,7 +294,7 @@ public class World
         // random shape and size per rock: scale the shape group so the veins follow
         float sz = rnd(.7f, 1.5f), sy = sz * rnd(.65f, 1.3f);
         var sh = Sc.Group(0, 0, 0, t.body); sh.Sc3(sz * rnd(.85f, 1.2f), sy, sz * rnd(.85f, 1.2f));
-        var b = Sc.Mesh(rockVar[Random.Range(0, rockVar.Length)], distRock[d], sh); b.At(0, .5f, 0).Sc3(1.1f, .85f, 1);
+        var b = Sc.Mesh(rockVar[UnityEngine.Random.Range(0, rockVar.Length)], distRock[d], sh); b.At(0, .5f, 0).Sc3(1.1f, .85f, 1);
         if (k > 0) Sc.Mesh(veinGeo, D.vein >= 0 ? HotVein(D.vein) : veinMats[k], sh);
         t.rubble = Sc.Group(0, 0, 0, t.g);
         for (int i = 0; i < 4; i++) { var m = Sc.Mesh(boulder, distRock[d], t.rubble, false); m.Sc1(rnd(.1f, .2f)); m.At(rnd(-.6f, .6f), .08f, rnd(-.6f, .6f)); }
