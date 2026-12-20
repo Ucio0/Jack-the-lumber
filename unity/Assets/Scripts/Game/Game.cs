@@ -425,6 +425,7 @@ public partial class Game : MonoBehaviour
         if ((streakT -= dt) <= 0) streak = 0; if ((comboT -= dt) <= 0) combo = 0;
         foreach (var bk in new List<string>(Rules.buffs.Keys)) { Rules.buffs[bk] -= dt; if (Rules.buffs[bk] <= 0) Rules.buffs.Remove(bk); }
         if ((saveT += dt) > 5) { saveT = 0; S.Save(); }
+        if (Settings.infGold) S.coins = 1000000000000000L;
         if ((achT += dt) > .5f) { achT = 0; CheckAch(); }
         HUD.BarTick(dt);
         me.yaw += ((Key(KeyCode.LeftArrow) ? 1 : 0) - (Key(KeyCode.RightArrow) ? 1 : 0)) * 2.2f * dt;

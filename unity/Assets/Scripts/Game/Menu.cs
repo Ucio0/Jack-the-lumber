@@ -198,7 +198,7 @@ public static class Menu
     // ---------- cosmetics
     static void Cosmetics()
     {
-        if (!Base) Note("Cosmetics are bought and equipped at your Base.");
+        
         foreach (var c in COSK)
         {
             Sec(COS[c].n); var items = COS[c].items;
@@ -210,7 +210,6 @@ public static class Menu
             Grid(items.Length, 270, (i, w) => CardH(Mk(i), w), (i, r) =>
             {
                 if (!DrawCard(Mk(i), r)) return; var it = items[i]; string id = c + ":" + it.id;
-                if (!Base) { HUD.Toast("Visit your base to change cosmetics.", 3); Game.I.Sfx("deny"); return; }
                 if (Rules.CosEq(c) == it.id) return;
                 if (it.cost > 0 && !S.cosOwn.ContainsKey(id)) { if (S.coins < it.cost) return; S.coins -= it.cost; S.cosOwn[id] = 1; }
                 S.cosEq[c] = it.id; if (c == "tool") Game.me.insp = 2.4f; Game.I.CosApply(); Game.I.Sfx("buy"); S.Save();

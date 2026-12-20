@@ -117,7 +117,11 @@ public static class Overlay
         y += Seg(ix, y + 8, inner, kb) + 16;
         if (Button(new Rect(ix, y + 10, inner, 40), "Reset keys", Hex("#221d17"), Hex("#3d3528"), cream)) { Settings.ResetKeys(); kbWait = null; }
         y += 50;
-        if (Button(new Rect(ix, y + 10, inner, 40), "Test: give me 10000 gold", Hex("#221d17"), Hex("#3d3528"), Hex("#ffd66b"))) { Game.Earn(10000); Game.I.Sfx("sell"); HUD.Coins(10000); Game.S.Save(); }
+        {
+            float bw2 = (inner - 8) / 2;
+            if (Button(new Rect(ix, y + 10, bw2, 40), Settings.infGold ? "Infinite gold: ON" : "Test: infinite gold", Hex("#221d17"), Hex("#3d3528"), Hex("#ffd66b"))) { Settings.infGold = !Settings.infGold; Game.I.Sfx("sell"); if (Settings.infGold) HUD.Coins(1000); }
+            if (Button(new Rect(ix + bw2 + 8, y + 10, bw2, 40), "Reset gold to 0", Hex("#221d17"), Hex("#3d3528"), cream)) { Settings.infGold = false; Game.S.coins = 0; Game.I.Sfx("deny"); Game.S.Save(); }
+        }
         y += 50;
         if (Button(new Rect(ix, y + 10, inner, 40), "Edit character" + (Game.S.LooksWait() > 0 ? " (wait " + State.Mmss(Game.S.LooksWait()) + ")" : ""), Hex("#221d17"), Hex("#3d3528"), cream)) OpenCreator(false);
         y += 50;

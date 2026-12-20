@@ -13,6 +13,7 @@ public static class Settings
     public static readonly Dictionary<string, KeyCode> KB0 = new Dictionary<string, KeyCode> { { "fwd", KeyCode.W }, { "back", KeyCode.S }, { "left", KeyCode.A }, { "right", KeyCode.D }, { "axe", KeyCode.Alpha1 }, { "pick", KeyCode.Alpha2 }, { "throw", KeyCode.F }, { "hook", KeyCode.Alpha3 }, { "inspect", KeyCode.G } };
     public static readonly Dictionary<string, KeyCode> KB = new Dictionary<string, KeyCode>(KB0);
     static bool loaded;
+    public static bool infGold; // test switch, not saved
 
     public static void Load()
     {
