@@ -74,46 +74,7 @@ public partial class Game
         BossMats();
         var c = World.Polar(World.GateAngle(D.ri), 46); var g = Sc.Group(); int k = D.k; float sz = D.size; bool rock = D.rock;
         var mat = rock ? wld.distRock[di] : wld.barkMats[k]; var B = new Boss { D = D, di = di, k = k, rock = rock, mat = mat, g = g, boss = true, d = di, x = c.x, z = c.y, sx = c.x, sz = c.y, s = sz, rm = 1 + D.ri * .1f, state = "up", name = BNAME[rock ? 1 : 0][k] };
-        if (!rock)
-        {
-            float s = 1.9f * sz; var bark = wld.barkMats[k]; var main = Sc.Group(0, 0, 0, g);
-            Sc.Mesh(wld.trunkGeo[k], bark, main); Sc.Mesh(wld.foliageGeo[k][0], wld.LeafFor(D), main, false); main.Sc1(s);
-            for (int i = 0; i < 3; i++)
-            {
-                float aa = i / 3f * TAU + .6f; var sm = Sc.Group(0, 0, 0, g);
-                Sc.Mesh(wld.trunkGeo[k], bark, sm); Sc.Mesh(wld.foliageGeo[k][1], wld.LeafFor(D), sm, false);
-                sm.Sc1(s * .62f); sm.At(Mathf.Cos(aa) * s, 0, Mathf.Sin(aa) * s); sm.Rot(Mathf.Sin(aa) * .28f, 0, -Mathf.Cos(aa) * .28f);
-            }
-            var hd = Sc.Group(0, 3.05f * s, .2f * s, g); Sc.Ball(.64f * s, bark, 0, 0, 0, hd, 1, 1.15f, .92f);
-            foreach (var x in new[] { -1f, 1f })
-            {
-                Sc.Ball(.18f * s, mawMat, x * .26f * s, .2f * s, .5f * s, hd, 1.1f, 1, .5f); B.eyes.Add(Sc.Ball(.09f * s, eyeMat, x * .26f * s, .2f * s, .56f * s, hd));
-                Sc.Box(.42f * s, .1f * s, .12f * s, bark, x * .27f * s, .42f * s, .52f * s, hd).Rot(0, 0, -x * .35f);
-            }
-            var nose = Sc.Mesh(Geo.Cone(.1f * s, .34f * s, 6), bark, hd); nose.At(0, .02f * s, .68f * s); nose.Rot(Mathf.PI / 2, 0, 0);
-            Sc.Box(.5f * s, .1f * s, .08f * s, mawMat, 0, -.3f * s, .56f * s, hd); for (int i = -2; i <= 2; i++) Sc.Box(.05f * s, .09f * s, .05f * s, wld.plaster, i * .095f * s, -.25f * s, .6f * s, hd);
-            foreach (var x in new[] { -1f, 1f })
-            {
-                var pv = Sc.Group(x * .95f * s, 3.25f * s, .1f * s, g); pv.Sc1(s);
-                Sc.Mesh(Geo.Cylinder(.16f, .28f, 2.4f, 10).Translate(0, -1.2f, 0), bark, pv); Sc.Ball(.4f, bark, 0, -2.5f, .2f, pv); B.arms.Add(pv);
-            }
-            B.r = 1.7f * s; B.hy = 3.6f * s;
-        }
-        else
-        {
-            var tor = Sc.Mesh(wld.boulder, mat, g); tor.Sc3(3.6f * sz, 3 * sz, 3.2f * sz); tor.At(0, 2.4f * sz, 0);
-            if (k > 0) Sc.Mesh(wld.veinGeo, D.vein >= 0 ? wld.hotVein : k < wld.veinMats.Length && wld.veinMats[k] != null ? wld.veinMats[k] : wld.gemMat, tor, false);
-            var hd = Sc.Mesh(wld.boulder, mat, g); hd.Sc1(1.5f * sz); hd.At(0, 5.2f * sz, .4f * sz);
-            foreach (var q in new[] { new Vector4(-2.6f, 3.2f, -.9f, 1.7f), new Vector4(2.5f, 3.5f, -1, 1.6f), new Vector4(0, 1.3f, -2.5f, 1.8f) }) { var m = Sc.Mesh(wld.boulder, mat, g); m.Sc1(q.w * sz); m.At(q.x * sz, q.y * sz, q.z * sz); }
-            foreach (var x in new[] { -1f, 1f })
-            {
-                B.eyes.Add(Sc.Ball(.16f * sz, eyeMat, x * .5f * sz, 5.3f * sz, 1.5f * sz, g));
-                var pv = Sc.Group(x * 3.3f * sz, 4 * sz, .2f * sz, g); pv.Sc1(sz);
-                var a = Sc.Mesh(wld.boulder, mat, pv); a.Sc3(1, 1.7f, 1); a.At(0, -1.5f, .2f);
-                var fist = Sc.Mesh(wld.boulder, mat, pv); fist.Sc1(1.3f); fist.At(0, -3.2f, .5f); B.arms.Add(pv);
-            }
-            B.r = 3.4f * sz; B.hy = 4.6f * sz;
-        }
+        if (!rock) BuildTreeBoss(B, D, g); else BuildRockBoss(B, D, g, mat);
         B.max = B.hp = Mathf.Round(70 * (1 + .8f * Mathf.Min(D.ri + 1, 12)) * Rules.Hs());
         g.At(c.x, 0, c.y); bs = B;
         var A = (rock ? ABIL_MINE : ABIL_WOOD)[D.ri]; B.ab = A; StartCoroutine(HUD.Later(.6f, () => HUD.Toast("Guardian ability: " + A.n + " - " + A.d, 5)));
