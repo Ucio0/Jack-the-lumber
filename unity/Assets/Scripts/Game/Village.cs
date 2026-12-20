@@ -211,7 +211,7 @@ public class Village
         // mirror: a standing glass in a wooden frame
         { var mp = new Vector2(-9, 12); var mg = Sc.Group(mp.x, 0, mp.y); mg.RotY(.5f);
           Box(1.5f, 2.4f, .12f, beam, 0, 1.3f, 0, mg); Box(1.26f, 2.16f, .06f, M.Std(0xcfe6f0, emissive: 0x6a8a9a, emissiveIntensity: .35f, metal: .9f, rough: .05f), 0, 1.3f, .05f, mg);
-          foreach (var s in new[] { -1, 1 }) Box(.1f, .5f, .1f, beam, s * .6f, .25f, -.2f, mg).Rot(.3f, 0, 0);
+          foreach (var sd in new[] { -1, 1 }) Box(.1f, .5f, .1f, beam, sd * .6f, .25f, -.2f, mg).Rot(.3f, 0, 0);
           STATIONS.Add(new Station { id = "mirror", x = mp.x + .3f, z = mp.y + 1.8f, r = 2.6f, n = "Mirror" }); }
         var ringM = M.Basic(new Color(1, .82f, .25f, .55f), transparent: true);
         foreach (var q in STATIONS)

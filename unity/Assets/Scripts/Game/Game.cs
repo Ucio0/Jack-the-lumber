@@ -1,4 +1,3 @@
-using System;
 using System.Collections.Generic;
 using UnityEngine;
 using static R;
@@ -312,7 +311,7 @@ public partial class Game : MonoBehaviour
     public void ApplyHero() { var sk = S.ch != null ? Overlay.CS(S.ch, "skin") : null; if (sk != null) hands.heroSkin.SetColor("_Color", Painter.Hex(sk)); }
     public void PickClass(string c)
     {
-        bool first = string.IsNullOrEmpty(S.cls); if (!first && S.cls != c) S.clsT = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(); S.cls = c; if (first) S.coins += 50;
+        bool first = string.IsNullOrEmpty(S.cls); if (!first && S.cls != c) S.clsT = System.DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(); S.cls = c; if (first) S.coins += 50;
         Travel(c == "miner" ? "mine" : "wood");
         HUD.Toast(c == "miner" ? "Miner chosen. Break rocks, sell ore at the depot" : "Lumberjack chosen. Fell trees, sell logs at the depot", 5); S.Save();
     }
