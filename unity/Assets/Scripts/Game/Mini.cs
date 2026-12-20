@@ -44,7 +44,7 @@ public static class Mini
         Text(new Rect(x + 18, y + 14, inner, 30), mode == 1 ? "Cutting the " + gem : mode == 3 ? "Carving: " + art.n : "Building a " + piece, 22, cream, true, TextAnchor.UpperLeft, false, true);
         var gc = mode == 3 ? ShapeCol(art.k) : GemCol(gem); float cx = x + w / 2;
         string status;
-        if (mode != 2) status = ChipDraw(x, y, w, h, cx, gc, inner); else status = BuildDraw(e, x, y, w, h, cx, gc, inner);
+        if (mode != 2) status = ChipDraw(x, y, w, h, cx, gc); else status = BuildDraw(e, x, y, w, h, cx, gc, inner);
         Text(new Rect(x + 18, y + 46, inner, 20), mode == 2 ? "Stop the needle in the green zone, or press Space." : mode == 3 ? "Chip away the extra wood, keep the carving inside." : "Chip away the extra rock, keep the gem inside.", 13, mute2);
         foreach (var p in pops.ToArray()) // floating words
         {
