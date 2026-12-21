@@ -8,7 +8,7 @@ using static Kit;
 public partial class Village
 {
     Transform carriage, flywheel, craneArm, rope, boulder, ram; readonly List<Transform> cogs = new List<Transform>(); Transform grind;
-    class Keeper { public Transform g, arm0, arm1; public float speed; }
+    class Keeper { public Transform g, arm0, arm1; public float speed, hit; }
     readonly List<Keeper> keepers = new List<Keeper>();
 
     Transform At(float x, float z) { return Sc.Group(x, 0, z); }
@@ -338,12 +338,12 @@ public partial class Village
             Sc.Ball(.1f, mine ? W.linen : W.hair, 0, 1.62f, .08f, p, 1.1f, 1.2f, .7f);
             var tool = Sc.Group(0, -.66f, 0, arms[1]);
             Cyl(tool, .022f, .026f, .7f, W.beam, 0, 0, .26f, 8).Rot(Mathf.PI / 2, 0, 0);
-            if (mine) { var a = Sc.Mesh(Geo.Torus(.22f, .03f, 8, 20, 2.2f), W.iron, tool); a.At(0, -.2f, .58f); a.Rot(0, Mathf.PI / 2, .47f); }
+            if (mine) { var a = Sc.Mesh(Geo.Torus(.22f, .03f, 8, 20, 2.2f), W.iron, tool); a.At(0, 0, .36f); a.Rot(0, -Mathf.PI / 2, -1.1f); }
             else Box(tool, .045f, .24f, .15f, W.iron, 0, -.08f, .58f);
             // what they work on, on the counter in front of them
             if (mine) Sc.Mesh(Geo.Dodecahedron(.22f), W.stoneWall, root).At(.3f, 1.14f, -3.55f);
             else Sc.Mesh(Geo.Cylinder(.17f, .17f, .34f, 12), new[] { W.barkMats[0], W.stumpTop, W.stumpTop }, root).At(.3f, 1.17f, -3.55f);
-            keepers.Add(new Keeper { g = p, arm0 = arms[0], arm1 = arms[1], speed = mine ? 3.6f : 3f });
+            keepers.Add(new Keeper { g = p, arm0 = arms[0], arm1 = arms[1], speed = mine ? 3.6f : 3f, hit = mine ? .96f : .94f });
         }
     }
 
@@ -353,7 +353,8 @@ public partial class Village
         {
             // slow lift, quick strike
             float u = (Game.clock * v.speed / TAU) % 1, s = u < .75f ? Mathf.SmoothStep(0, 1, u / .75f) : 1 - (u - .75f) / .25f;
-            v.arm1.localRotation = R.EulerXYZ(-.65f - s * 1.7f, 0, .08f);
+            // the swing stops where the blade meets the top of the log or rock
+            v.arm1.localRotation = R.EulerXYZ(-v.hit - s * (2.35f - v.hit), 0, .08f);
             v.arm0.localRotation = R.EulerXYZ(-.45f - s * .5f, 0, -.08f);
         }
     }
