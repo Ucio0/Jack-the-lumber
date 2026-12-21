@@ -34,6 +34,38 @@ public class HUD : MonoBehaviour
         Text(new Rect(x + 80, y + 8, w - 92, 16), "ACHIEVEMENT UNLOCKED  ·  +" + Rules.N(p.coins) + " coins", 12, A(gold, a), true);
         Text(new Rect(x + 80, y + 28, w - 92, 28), p.name, 20, A(cream, a), true, TextAnchor.UpperLeft, false, true, true);
     }
+    // a little show when a potion is brewed (bottle pops up and bubbles) or drunk (bottle tips back, glow and sparkles); kept low on the screen
+    static string potKey; static bool potDrink; static float potT = 9;
+    public static void Potion(string key, bool drink) { potKey = key; potDrink = drink; potT = 0; }
+    static void PotionAnim()
+    {
+        float dur = potDrink ? 1.6f : 1.3f; if (potT >= dur || potKey == null || !BUFFS.ContainsKey(potKey)) return;
+        float u = potT / dur, fade = Mathf.Clamp01((1 - u) / .25f); var c = Painter.Hex(BUFFS[potKey].c); float cx = W / 2, by = H - 150;
+        if (potDrink)
+        {
+            // bottle rises to the mouth, tips back, then empties as the glow washes over the screen edges
+            float rise = Mathf.SmoothStep(0, 1, Mathf.Clamp01(u / .3f)), tip = Mathf.SmoothStep(0, 1, Mathf.Clamp01((u - .25f) / .3f)), y = by - rise * 40 + tip * 6;
+            var m = GUI.matrix; GUIUtility.RotateAroundPivot(-tip * 70, new Vector2(cx, y)); Icon(new Rect(cx - 24, y - 24, 48, 48), potKey, fade); GUI.matrix = m;
+            float glow = Mathf.Sin(Mathf.Clamp01((u - .35f) / .65f) * Mathf.PI) * .3f;
+            if (glow > 0) { var gc = A(c, glow); Box(new Rect(0, 0, W, 26), gc, 0); Box(new Rect(0, H - 26, W, 26), gc, 0); Box(new Rect(0, 0, 26, H), gc, 0); Box(new Rect(W - 26, 0, 26, H), gc, 0); }
+            for (int i = 0; i < 10; i++)
+            {
+                float t = Mathf.Clamp01((u - .4f) / .6f); if (t <= 0) break; float ang = i * 0.628f + 1.1f, r = 20 + t * 55 + i % 3 * 8, sz = 6 - t * 3;
+                Box(new Rect(cx + Mathf.Cos(ang) * r - sz / 2, y - 10 - t * 50 + Mathf.Sin(ang) * r * .5f - sz / 2, sz, sz), A(Color.Lerp(c, Color.white, .5f), (1 - t) * .9f), 2);
+            }
+        }
+        else
+        {
+            // brewed: the bottle pops up with a little bounce, bubbles float up from it
+            float pop = Mathf.Clamp01(u / .25f), sc = pop < 1 ? Mathf.Sin(pop * Mathf.PI * .5f) * 1.25f : 1 + Mathf.Sin(Mathf.Clamp01((u - .25f) / .2f) * Mathf.PI) * .08f, y = by - Mathf.Clamp01(u / .6f) * 14, sz0 = 52 * sc;
+            Icon(new Rect(cx - sz0 / 2, y - sz0 / 2, sz0, sz0), potKey, fade);
+            for (int i = 0; i < 8; i++)
+            {
+                float t = Mathf.Repeat(u * 1.6f + i * .13f, 1), bx = cx + Mathf.Sin(i * 2.1f + u * 5) * (14 + i % 3 * 6), bs = 4 + i % 3 * 2;
+                Box(new Rect(bx - bs / 2, y - 18 - t * 55, bs, bs), A(c, (1 - t) * .85f * fade), bs / 2);
+            }
+        }
+    }
     static float hurtT = 9, bossGhost = 1; static Texture2D hurtTex;
     public static void Hurt() { hurtT = 0; }
     // floater(text,color,x,y,size,dy,dur,dx) from the web game; dur in milliseconds
@@ -50,7 +82,7 @@ public class HUD : MonoBehaviour
     {
         float dt = Time.unscaledDeltaTime;
         if ((toastT -= dt) <= 0) toastA = Mathf.Max(0, toastA - dt / .4f);
-        flashT += dt; popT += dt; hurtT += dt;
+        flashT += dt; popT += dt; hurtT += dt; potT += dt;
         if (pops.Count > 0) { if (achT >= ACHDUR) { achT = 0; Snd.Play("achieve"); } else if ((achT += Mathf.Min(dt, .1f)) >= ACHDUR) pops.Dequeue(); }
         foreach (var f in floaters) f.t += dt; floaters.RemoveAll(f => f.t >= f.dur);
         if (Game.S.coins != lastCoins) { if (lastCoins >= 0) popT = 0; lastCoins = Game.S.coins; }
@@ -62,11 +94,11 @@ public class HUD : MonoBehaviour
     {
         GUI.depth = 10; Begin(); if (Event.current.type == EventType.Repaint) overUI = false; var S = Game.S; var g = Game.I; if (g == null || World.I == null) return;
         if (Overlay.Any) { Overlay.Draw(); return; }
-        if (Menu.Open) { Menu.Draw(); AchBanner(); return; }
+        if (Menu.Open) { Menu.Draw(); AchBanner(); PotionAnim(); return; }
         if (Event.current.type == EventType.Repaint && flashT < .35f) { if (flashTex == null) flashTex = MakeFlash(); GUI.DrawTexture(new Rect(0, 0, W, H), flashTex, ScaleMode.StretchToFill, true, 0, new Color(1, 1, 1, flashA * (1 - flashT / .35f)), 0, 0); }
         if (Event.current.type == EventType.Repaint && hurtT < .56f) { if (hurtTex == null) hurtTex = MakeHurt(); GUI.DrawTexture(new Rect(0, 0, W, H), hurtTex, ScaleMode.StretchToFill, true, 0, new Color(1, 1, 1, .95f * (1 - hurtT / .56f)), 0, 0); }
         if (Game.cine != null) { CineBars(); Floaters(); return; }
-        Names(); Bars(); Floaters(); BossBar(); PlayerHp();
+        Names(); Bars(); Floaters(); BossBar(); PlayerHp(); PotionAnim();
         Wallet(S); Goal(S); Realms(S); Buffs(S); Map(S);
         Box(new Rect(W / 2 - 3, H / 2 - 3, 6, 6), Hex("#ffffffcc"), 3);
         if (!string.IsNullOrEmpty(prompt) && !Menu.Open)

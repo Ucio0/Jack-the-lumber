@@ -26,7 +26,7 @@ public static partial class Rules
     public static bool Drink(string k)
     {
         int n = State.Get(S.pot, k); if (n <= 0) return false;
-        S.pot[k] = n - 1; buffs[k] = BUFFS[k].t; S.Save(); return true;
+        S.pot[k] = n - 1; buffs[k] = BUFFS[k].t; HUD.Potion(k, true); S.Save(); return true;
     }
 }
 

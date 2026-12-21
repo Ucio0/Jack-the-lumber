@@ -684,7 +684,7 @@ public static class Menu
                 foreach (var p in POTIONS)
                 {
                     var key = p.k; var b = BUFFS[key]; int have = State.Get(S.pot, key);
-                    rows.Add(("Brew " + b.n, b.d + " for " + (int)(b.t / 60) + " min. Bottles: " + have, p.cost, () => S.pot[key] = State.Get(S.pot, key) + 1, "Brew", null));
+                    rows.Add(("Brew " + b.n, b.d + " for " + (int)(b.t / 60) + " min. Bottles: " + have, p.cost, () => { S.pot[key] = State.Get(S.pot, key) + 1; HUD.Potion(key, false); }, "Brew", null));
                     if (have > 0) rows.Add(("Drink " + b.n, "You have " + have + (Rules.Buff(key) ? ". Already working." : "."), null, () => { Rules.Drink(key); HUD.Toast(b.n + " · " + b.d, 3); Game.I.Sfx("power"); }, "Drink", null));
                 }
                 break;
