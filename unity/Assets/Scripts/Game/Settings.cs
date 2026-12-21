@@ -30,8 +30,8 @@ public static class Settings
                     foreach (var kv in kd) if (KB.ContainsKey(kv.Key) && kv.Value is string name && System.Enum.TryParse(name, out KeyCode kc)) KB[kv.Key] = kc;
                 // old saves had throw on G and inspect on F: move them to the new keys
                 if (KB["throw"] == KeyCode.G && KB["inspect"] == KeyCode.F) { KB["throw"] = KeyCode.F; KB["inspect"] = KeyCode.G; }
-                // old saves had hook on 3 and sickle on 4: move them too, unless Q is already taken
-                if (KB["hook"] == KeyCode.Alpha3 && KB["sickle"] == KeyCode.Alpha4 && !new List<KeyCode>(KB.Values).Contains(KeyCode.Q)) { KB["hook"] = KeyCode.Q; KB["sickle"] = KeyCode.Alpha3; }
+                // old saves had hook on 3 (and no sickle key, or sickle on 4): move them too, unless Q is already taken
+                if (KB["hook"] == KeyCode.Alpha3 && !new List<KeyCode>(KB.Values).Contains(KeyCode.Q)) { KB["hook"] = KeyCode.Q; if (KB["sickle"] == KeyCode.Alpha4) KB["sickle"] = KeyCode.Alpha3; }
             }
         }
         catch { }
