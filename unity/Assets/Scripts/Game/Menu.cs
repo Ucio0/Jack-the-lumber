@@ -4,7 +4,7 @@ using UnityEngine;
 using static Data;
 using static UI;
 
-// The Workshop dialog (tabs Upgrades, Cosmetics, Crew, Gear & Forge, Relics, Prestige) and the
+// The Workshop dialog (tabs Upgrades, Cosmetics, Crew, Relics, Prestige) and the
 // village station dialogs, drawn like the web game's #menu and #station panels.
 public static class Menu
 {
@@ -22,7 +22,7 @@ public static class Menu
         work = open; if (open) { Cursor.lockState = CursorLockMode.None; scroll = 0; }
     }
     public static void OpenStation(string id) { if (id == "mirror") { Overlay.OpenMirror(); return; } station = id; stScroll = 0; Cursor.lockState = CursorLockMode.None; }
-    public static void CloseStation() { station = null; Mini.Reset(); }
+    public static void CloseStation() { station = null; Mini.Reset(); forgeHits = 0; forgeDone = null; }
     static void Done() { S.Save(); Village.I.Refresh(); }
 
     public static void Draw()
@@ -46,8 +46,7 @@ public static class Menu
         {
             case "up": Upgrades(); break;
             case "co": Cosmetics(); break;
-            case "cr": Crew(); break;
-            case "gr": Gear(); break;
+            case "cr": Crew(); Companions(); break;
             case "rl": Relics(); break;
             case "pr": Prestige(); break;
         }
@@ -60,7 +59,7 @@ public static class Menu
     static void Header()
     {
         float inner = Mathf.Min(948, W - 32), hx = (W - inner) / 2;
-        string[][] tabs = { new[] { "up", "up", "Upgrades", "" }, new[] { "co", "palette", "Cosmetics", "" }, new[] { "cr", "people", "Crew", "" }, new[] { "gr", "anvil", "Gear & Forge", "" }, new[] { "rl", "urn", "Relics", RelicN() > 0 ? "· " + RelicN() : "" }, new[] { "pr", "acorn", "Prestige", S.acorns > 0 ? "· " + S.acorns : "" } };
+        string[][] tabs = { new[] { "up", "up", "Upgrades", "" }, new[] { "co", "palette", "Cosmetics", "" }, new[] { "cr", "people", "Crew", "" }, new[] { "rl", "urn", "Relics", RelicN() > 0 ? "· " + RelicN() : "" }, new[] { "pr", "acorn", "Prestige", S.acorns > 0 ? "· " + S.acorns : "" } };
         float tabsW = 6; foreach (var t in tabs) tabsW += TabW(t) + 4;
         string coins = N(S.coins); float chipW = 12 + 16 + 6 + TextW(coins, 15, true) + 12;
         string bulkT = "Buy " + (Rules.bulk == 0 ? "max" : "×" + Rules.bulk); float bulkW = tab == "up" ? TextW(bulkT, 15, true) + 28 : 0, closeW = TextW("Close · Tab", 15, true) + 28;
@@ -208,11 +207,11 @@ public static class Menu
         Sec("Achievements", Rules.AchN() + "/" + ACH.Length + " · +" + Rules.AchN() * 2 + "% coins");
         Grid(ACH.Length, 270, (i, w) => 54, (i, r) =>
         {
-            bool done = S.ach.ContainsKey(i.ToString()); float a = done ? 1 : .5f; var a2 = ACH[i];
+            bool done = S.ach.ContainsKey(i.ToString()); float a = done ? 1 : .5f; var a2 = ACH[i]; bool hid = !done && Data.HiddenAch(a2.n);
             Box(r, done ? Hex("#8ee86a12") : Hex("#ffffff07"), 12); Border(r, done ? Hex("#8ee86a66") : A(Hex("#ffffff14"), a), 1, 12);
-            var ib = new Rect(r.x + 11, r.y + r.height / 2 - 17, 34, 34); Box(ib, A(Hex("#ffffff10"), a), 10); Icon(new Rect(ib.x + 7, ib.y + 7, 20, 20), Data.AchIcon(a2.n), a, !done);
-            Text(new Rect(r.x + 55, r.y + 9, r.width - 64, 18), a2.n, 13, A(cream, a), true);
-            Text(new Rect(r.x + 55, r.y + 27, r.width - 64, 18), a2.d + " · +" + N(a2.c) + " coins", 12, A(mute, a), false, TextAnchor.UpperLeft, true);
+            var ib = new Rect(r.x + 11, r.y + r.height / 2 - 17, 34, 34); Box(ib, A(Hex("#ffffff10"), a), 10); Icon(new Rect(ib.x + 7, ib.y + 7, 20, 20), hid ? "lock" : Data.AchIcon(a2.n), a, !done);
+            Text(new Rect(r.x + 55, r.y + 9, r.width - 64, 18), hid ? "Hidden achievement" : a2.n, 13, A(cream, a), true);
+            Text(new Rect(r.x + 55, r.y + 27, r.width - 64, 18), hid ? "???" : a2.d + " · +" + N(a2.c) + " coins", 12, A(mute, a), false, TextAnchor.UpperLeft, true);
         });
     }
 
@@ -340,70 +339,8 @@ public static class Menu
 
     // ---------- gear and forge
     static readonly Dictionary<string, string> RN = new Dictionary<string, string> { { "wood", "Wood" }, { "stone", "Stone" }, { "coal", "Coal" }, { "iron", "Iron" }, { "gem", "Gems" }, { "gold", "Coins" }, { "acorns", "Prestige points" } };
-    static void Gear()
+    static void Companions()
     {
-        Note(Base ? "Forge better tools with materials from both realms, coins and prestige points." : "Visit your Base to forge. Gear drops while you chop and mine.");
-        Sec("Gear sets");
-        var sets = new List<string>(GEAR.Keys);
-        Grid(sets.Count, 250, (i, w) => 12 + 22 + 4 + TextH("Wear all 3 for +10% damage to trees and tree bosses · ACTIVE", 12, w - 24) + 6 + 3 * (46 + 6) + 6, (i, r) =>
-        {
-            var k = sets[i]; var G = GEAR[k]; bool on = Rules.SetOn(k);
-            Grad(r, Hex("#ffffff0c"), Hex("#ffffff05"), 14); Border(r, on ? accent : Hex("#ffffff14"), 1, 14);
-            float y = r.y + 12; Icon(new Rect(r.x + 12, y + 1, 18, 18), G.i); Text(new Rect(r.x + 36, y, r.width - 48, 22), G.n, 16, Hex("#ffe19a"), true, TextAnchor.MiddleLeft, false, true); y += 26;
-            string sm = "Wear all 3 for +10% damage to " + G.t + " and " + G.t.Substring(0, G.t.Length - 1) + " bosses " + (on ? "· ACTIVE" : ""); float hs = TextH(sm, 12, r.width - 24);
-            Text(new Rect(r.x + 12, y, r.width - 24, hs), sm, 12, mute2, false, TextAnchor.UpperLeft, true); y += hs + 6;
-            foreach (var x in G.p)
-            {
-                string id = k + "_" + x.sl; bool own = State.Get(S.gear, id) != 0, eq = own && State.Get(S.geq, id) != 0; var pr = new Rect(r.x + 12, y, r.width - 24, 46);
-                Box(pr, Hex("#00000066"), 10); Border(pr, eq ? green : Hex("#ffffff14"), 1, 10); float a = own ? 1 : .55f;
-                if (own) Icon(new Rect(pr.x + 10, pr.y + 11, 24, 24), x.i); else Text(new Rect(pr.x + 10, pr.y, 24, 46), "?", 22, A(Color.white, .5f), true, TextAnchor.MiddleCenter);
-                Text(new Rect(pr.x + 44, pr.y + 6, pr.width - 50, 18), own ? x.n : "Not found yet", 13, A(cream, a), true);
-                Text(new Rect(pr.x + 44, pr.y + 24, pr.width - 50, 16), own ? x.d + (eq ? " · worn" : " · tap to wear") : "Drops from " + G.t + " (about 0.1%)", 11, A(mute2, a));
-                if (Hit(pr, own)) { S.geq[id] = eq ? 0 : 1; Game.I.Sfx("step"); S.Save(); }
-                y += 52;
-            }
-        });
-        Sec("Stockpile");
-        {
-            float x = x0;
-            var stock = new List<(string, string, string)> { ("wood", "wood", "Wood"), ("stone", "stone", "Stone"), ("coal", "coal", "Coal"), ("iron", "iron", "Iron"), ("gem", "gem", "Gems") };
-            foreach (var kv in ITEMS) if (kv.Value.ore && !stock.Exists(z => z.Item1 == kv.Key) && State.Get(S.mat, kv.Key) > 0) stock.Add((kv.Key, "stone", kv.Value.n)); // newer ores show once found
-            foreach (var (k, ic, nm) in stock)
-            {
-                string v = N(Rules.Hv(k)); float w = 12 + 16 + 6 + TextW(nm + " ", 13) + TextW(v, 13, true) + 12; if (x + w > x0 + cw) { x = x0; sy += 34; }
-                var r = new Rect(x, sy, w, 28); Box(r, Hex("#ffffff10"), 14); Border(r, Hex("#ffffff1c"), 1, 14);
-                Icon(new Rect(x + 12, sy + 6, 16, 16), ic); Text(new Rect(x + 34, sy, w, 28), nm + " <b>" + v + "</b>", 13, Hex("#efe8da"), false, TextAnchor.MiddleLeft);
-                x += w + 6;
-            }
-            sy += 28;
-        }
-        Sec("Forge");
-        foreach (var (k, nm, ic) in new[] { ("a", "Axe", "axe"), ("p", "Pickaxe", "pick") })
-        {
-            int t = S.fg[k]; var F = FG[t]; var Nx = t + 1 < FG.Length ? FG[t + 1] : null;
-            string Mods(Tier x) { return "+" + Mathf.RoundToInt(x.dmg * 100) + "% damage · +" + Mathf.RoundToInt(x.luck * 100) + "% lucky hits · +" + Mathf.RoundToInt(x.x * 100) + "% extra drops"; }
-            sy += 8; float y = sy, inner = cw - 24;
-            string nextT = Nx != null ? "Next: " + Nx.n + " " + nm + " · " + Mods(Nx) + (t + 1 == 6 ? " · opens the corrupted last district" : "") : "Highest tier forged";
-            float hNext = TextH(nextT, 13, inner, true);
-            var recs = new List<(string s, bool ok)>(); if (Nx != null) foreach (var (r, n) in Nx.c) if (n > 0) recs.Add((RN[r] + " " + N(Math.Min(Rules.Hv(r), n)) + " / " + N(n), Rules.Hv(r) >= n));
-            float recH = 0; { float rx = 0; recH = recs.Count > 0 ? 22 : 0; foreach (var rc in recs) { float w = TextW(rc.s, 12) + 18; if (rx + w > inner) { rx = 0; recH += 28; } rx += w + 6; } }
-            float h = 12 + 20 + 8 + 16 + 8 + hNext + (Nx != null ? 8 + recH + 8 + 36 : 0) + 12; var R2 = new Rect(x0, y, cw, h);
-            if (Vis(R2))
-            {
-                Panel(R2, Hex("#ffffff08"), Hex("#ffffff14"), 14); float yy = y + 12;
-                Icon(new Rect(x0 + 12, yy + 1, 18, 18), ic); Text(new Rect(x0 + 36, yy, inner, 20), F.n + " " + nm, 15, cream, true, TextAnchor.MiddleLeft); yy += 28;
-                Text(new Rect(x0 + 12, yy, inner, 16), t > 0 ? Mods(F) : "Starter tool", 12, mute2); yy += 24;
-                Text(new Rect(x0 + 12, yy, inner, hNext), nextT, 13, Nx != null ? Hex("#ffe19a") : green, true, TextAnchor.UpperLeft, true); yy += hNext + 8;
-                if (Nx != null)
-                {
-                    float rx = x0 + 12, ry = yy;
-                    foreach (var rc in recs) { float w = TextW(rc.s, 12) + 18; if (rx + w > x0 + 12 + inner) { rx = x0 + 12; ry += 28; } var cr = new Rect(rx, ry, w, 22); Box(cr, Hex("#ffffff10"), 11); Text(cr, rc.s, 12, rc.ok ? green : Hex("#ff9a80"), false, TextAnchor.MiddleCenter); rx += w + 6; }
-                    yy += recH + 8; bool ok = Rules.Can(Nx.c) && Base; var br = new Rect(x0 + 12, yy, inner, 36);
-                    if (Btn(br, Base ? "Craft " + Nx.n + " " + nm : "Craft at your Base", ok ? accent : Hex("#ffffff14"), ok ? Hex("#1a1008") : Hex("#aaaaaa"), 14, true, 6, null, true)) Game.I.Craft(k);
-                }
-            }
-            sy += h;
-        }
         Sec("Companions");
         foreach (var kv in PETS)
         {
@@ -440,6 +377,128 @@ public static class Menu
             Card Mk(int i) { int gi = off + i; bool own = State.Get(S.bk, gi.ToString()) != 0; var t = RELIC_T[gi % 6]; return new Card { icon = own ? t.i : "lock", nm = own ? DIST[gi].n + " " + RELIC_N[gi % 6] : "Locked relic", ds = own ? t.d : "Defeat the " + DIST[gi].n + " guardian", grey = !own, lockDim = !own }; }
             Grid(NR, 270, (i, w) => CardH(Mk(i), w), (i, r) => DrawCard(Mk(i), r));
         }
+    }
+
+    // ================= gear building: one set at a time
+    static bool CloseBtn(Rect r) { return Btn(r, "Close · E", accent, Hex("#25170a"), 15, true, 10, null, true); }
+    static void GearStation()
+    {
+        Box(new Rect(0, 0, W, H), Hex("#0a0705e8"));
+        float w = Mathf.Min(660, W * .96f), h = 420, x = (W - w) / 2, y = Mathf.Max(8, (H - h) / 2), cardW = (w - 36 - 12) / 2;
+        Panel(new Rect(x, y, w, h), Hex("#1a140d"), Hex("#ffffff20"), 14);
+        Text(new Rect(x + 18, y + 14, w - 36, 28), "Gear", 22, cream, true, TextAnchor.UpperLeft, false, true);
+        Text(new Rect(x + 18, y + 44, w - 36, 18), "You can wear one set at a time. Pieces drop while you chop and mine.", 12, mute2);
+        int i = 0;
+        foreach (var kv in GEAR)
+        {
+            var k = kv.Key; var G = kv.Value; float cx = x + 18 + i++ * (cardW + 12), cy = y + 70; int own = 0, worn = 0;
+            foreach (var p in G.p) { if (State.Get(S.gear, k + "_" + p.sl) != 0) own++; if (Rules.GOn(k, p.sl)) worn++; }
+            var card = new Rect(cx, cy, cardW, 284); Grad(card, Hex("#ffffff0c"), Hex("#ffffff05"), 14); Border(card, worn > 0 ? accent : Hex("#ffffff14"), worn > 0 ? 2 : 1, 14);
+            Icon(new Rect(cx + 12, cy + 13, 18, 18), G.i); Text(new Rect(cx + 36, cy + 12, cardW - 48, 22), G.n, 16, Hex("#ffe19a"), true, TextAnchor.MiddleLeft, false, true);
+            Text(new Rect(cx + 12, cy + 40, cardW - 24, 34), "All 3: +10% damage to " + G.t + " and their bosses" + (Rules.SetOn(k) ? " · ACTIVE" : ""), 12, Rules.SetOn(k) ? green : mute2, false, TextAnchor.UpperLeft, true);
+            float py = cy + 78;
+            foreach (var p in G.p)
+            {
+                string id = k + "_" + p.sl; bool has = State.Get(S.gear, id) != 0, eq = Rules.GOn(k, p.sl); var pr = new Rect(cx + 10, py, cardW - 20, 46);
+                Box(pr, Hex("#00000066"), 10); Border(pr, eq ? green : Hex("#ffffff14"), 1, 10); float a = has ? 1 : .55f;
+                if (has) Icon(new Rect(pr.x + 10, pr.y + 11, 24, 24), p.i); else Text(new Rect(pr.x + 10, pr.y, 24, 46), "?", 22, A(Color.white, .5f), true, TextAnchor.MiddleCenter);
+                Text(new Rect(pr.x + 44, pr.y + 6, pr.width - 50, 18), has ? p.n : "Not found yet", 13, A(cream, a), true);
+                Text(new Rect(pr.x + 44, pr.y + 24, pr.width - 50, 16), has ? p.d + (eq ? " · worn" : "") : "Drops from " + G.t, 11, A(mute2, a));
+                if (Hit(pr, has)) { if (eq) S.geq[id] = 0; else { Rules.TakeOffOther(k); S.geq[id] = 1; } Game.I.Sfx("step"); S.Save(); }
+                py += 52;
+            }
+            bool all = own > 0 && worn == own;
+            var br = new Rect(cx + 10, cy + 240, cardW - 20, 34);
+            if (Btn(br, own == 0 ? "No pieces yet" : all ? "Wearing this set" : "Wear this set", all ? Hex("#2c4a22") : accent, all ? green : Hex("#25170a"), 14, own > 0 && !all, 10, null, true))
+            { Rules.TakeOffOther(k); foreach (var p in G.p) if (State.Get(S.gear, k + "_" + p.sl) != 0) S.geq[k + "_" + p.sl] = 1; Game.I.Sfx("power"); S.Save(); }
+        }
+        if (CloseBtn(new Rect(x + 18, y + h - 54, w - 36, 40))) CloseStation();
+    }
+
+    // ================= forge: hammer the tool into its next material
+    const int STRIKES = 5; static string forgeK = "a", forgeDone; static int forgeHits; static float forgeT = -9, forgeDoneT;
+    static void Turned(Vector2 pivot, float angle, Action draw)
+    {
+        var m = GUI.matrix; GUI.matrix = m * Matrix4x4.TRS(pivot, Quaternion.Euler(0, 0, angle), Vector3.one) * Matrix4x4.Translate(-(Vector3)pivot); draw(); GUI.matrix = m;
+    }
+    static void Tinted(Rect r, string key, Color c)
+    {
+        if (Event.current.type == EventType.Repaint) GUI.DrawTexture(r, Icons.Get(key), ScaleMode.ScaleToFit, true, 0, c, 0, 0);
+    }
+    static void ForgeStation()
+    {
+        Box(new Rect(0, 0, W, H), Hex("#0a0705e8"));
+        float w = Mathf.Min(520, W * .94f), h = 500, x = (W - w) / 2, y = Mathf.Max(4, (H - h) / 2), inner = w - 36;
+        Panel(new Rect(x, y, w, h), Hex("#1a120c"), Hex("#ff8a3040"), 14);
+        Text(new Rect(x + 18, y + 14, inner, 28), "Forge", 22, cream, true, TextAnchor.UpperLeft, false, true);
+        int tab = 0;
+        foreach (var (k, nm) in new[] { ("a", "Axe"), ("p", "Pickaxe") })
+        {
+            var tr = new Rect(x + w - 18 - 200 + tab++ * 102, y + 12, 98, 30); bool on = forgeK == k;
+            if (Btn(tr, nm, on ? accent : Hex("#ffffff12"), on ? Hex("#25170a") : mute, 14, true, 10, null, true)) { forgeK = k; forgeHits = 0; forgeDone = null; }
+        }
+        int t = S.fg[forgeK]; var F = FG[t]; var Nx = t + 1 < FG.Length ? FG[t + 1] : null; string tool = forgeK == "a" ? "Axe" : "Pickaxe";
+        Text(new Rect(x + 18, y + 50, inner, 20), Nx != null ? F.n + " (level " + (t + 1) + ")  →  " + Nx.n + " (level " + (t + 2) + ")" : F.n + " · highest level", 15, Hex("#ffe19a"), true, TextAnchor.MiddleCenter);
+        if (Nx != null) Text(new Rect(x + 18, y + 70, inner, 16), "+" + Mathf.RoundToInt(Nx.dmg * 100) + "% damage · +" + Mathf.RoundToInt(Nx.luck * 100) + "% lucky hits · +" + Mathf.RoundToInt(Nx.x * 100) + "% extra drops" + (t + 1 == 6 ? " · opens the corrupted district" : ""), 12, mute2, false, TextAnchor.MiddleCenter);
+
+        // the anvil, the tool on it and the hammer
+        var stage = new Rect(x + 18, y + 92, inner, 220); Grad(stage, Hex("#0d0805"), Hex("#3a1806"), 12);
+        float age = Time.unscaledTime - forgeT, jolt = age < .2f ? Mathf.Sin(age * 90) * 5 * (1 - age * 5) : 0, mid = stage.center.x + jolt, base_ = stage.yMax - 8;
+        Box(new Rect(mid - 100, base_ - 70, 200, 26), Hex("#565c66"), 4); Box(new Rect(mid - 100, base_ - 70, 200, 5), Hex("#8b929c"), 3);
+        Box(new Rect(mid + 100, base_ - 66, 34, 14), Hex("#565c66"), 7); Box(new Rect(mid - 36, base_ - 44, 72, 30), Hex("#3c4148")); Box(new Rect(mid - 66, base_ - 14, 132, 14), Hex("#4a5058"), 4);
+        // the tool lies on the anvil; it glows hotter with each strike and turns into the new metal
+        var metal = Painter.Hex(F.col);
+        if (Nx != null && forgeHits > 0) metal = Color.Lerp(Color.Lerp(metal, Hex("#ff7a20"), .75f), Painter.Hex(Nx.col), Mathf.Max(0, forgeHits - 2) / (float)STRIKES);
+        float shine = .5f + .5f * Mathf.Sin(Time.unscaledTime * 3);
+        var toolR = new Rect(mid - 55, base_ - 70 - 100, 110, 110); // lying flat, blade edge on the anvil
+        Turned(toolR.center, 90, () =>
+        {
+            var hr = new Rect(toolR.x, toolR.y, toolR.width, toolR.height);
+            Tinted(hr, "haft", Color.white); Tinted(hr, forgeK == "a" ? "axehead" : "pickhead", metal);
+            if (t > 0 || forgeDone != null) Tinted(hr, forgeK == "a" ? "axeedge" : "pickedge", new Color(1, 1, 1, .35f + .45f * shine));
+        });
+        // hammer: rests raised, slams down on a strike
+        if (Nx != null)
+        {
+            float angle = age < .09f ? Mathf.Lerp(5, -22, age / .09f) : Mathf.Lerp(-22, 5, (age - .09f) / .3f);
+            var pivot = new Vector2(mid + 96, base_ - 184);
+            Turned(pivot, angle, () => { Box(new Rect(pivot.x - 72, pivot.y - 4, 78, 8), Hex("#9a6a38"), 4); Box(new Rect(pivot.x - 91, pivot.y - 19, 22, 38), Hex("#6a707a"), 4); Box(new Rect(pivot.x - 91, pivot.y - 19, 22, 6), Hex("#aab2bc"), 3); });
+        }
+        if (age < .45f) // sparks
+            for (int i = 0; i < 18; i++)
+            {
+                float a = -Mathf.PI * (i + .5f) / 18, sp = 120 + (i * 53 % 90), k = age / .45f;
+                Box(new Rect(mid + Mathf.Cos(a) * sp * k - 2, base_ - 134 + Mathf.Sin(a) * sp * k + 90 * k * k, 4, 4), new Color(1, .75f + .25f * (i % 2), .2f, 1 - k), 2);
+            }
+        if (forgeDone != null && Time.unscaledTime - forgeDoneT < 3)
+        {
+            for (int i = 0; i < 8; i++) { float a = i * Mathf.PI / 4 + Time.unscaledTime; Icon(new Rect(toolR.center.x + Mathf.Cos(a) * 95 - 8, toolR.center.y + Mathf.Sin(a) * 50 - 8, 16, 16), "burst", .6f + .4f * shine); }
+            Text(new Rect(stage.x, stage.y + 8, stage.width, 26), forgeDone + "!", 20, goldT, true, TextAnchor.MiddleCenter, false, true, true);
+        }
+        for (int i = 0; i < STRIKES && Nx != null; i++) Box(new Rect(stage.x + 12 + i * 18, stage.y + 12, 12, 12), i < forgeHits ? goldT : Hex("#ffffff20"), 6);
+
+        float yy = stage.yMax + 10;
+        if (Nx != null)
+        {
+            float rx = x + 18;
+            foreach (var (r, n) in Nx.c)
+            {
+                if (n <= 0) continue;
+                string s = RN[r] + " " + N(Math.Min(Rules.Hv(r), n)) + " / " + N(n); float cw2 = TextW(s, 12) + 18;
+                if (rx + cw2 > x + 18 + inner) { rx = x + 18; yy += 26; }
+                var cr = new Rect(rx, yy, cw2, 22); Box(cr, Hex("#ffffff10"), 11); Text(cr, s, 12, Rules.Hv(r) >= n ? green : Hex("#ff9a80"), false, TextAnchor.MiddleCenter); rx += cw2 + 6;
+            }
+            bool ok = Rules.Can(Nx.c) && Base;
+            var br = new Rect(x + 18, y + h - 102, inner, 40);
+            string label = !ok ? "Gather the materials first" : forgeHits == 0 ? "Strike! Forge the " + Nx.n + " " + tool : "Strike! " + (STRIKES - forgeHits) + " to go";
+            bool hit = Btn(br, label, ok ? accent : Hex("#ffffff14"), ok ? Hex("#1a1008") : Hex("#aaaaaa"), 15, ok, 10, null, true) || (ok && Click(stage));
+            if (hit && age > .16f)
+            {
+                forgeT = Time.unscaledTime; forgeHits++; forgeDone = null; Game.I.Sfx("anvil");
+                if (forgeHits >= STRIKES) { forgeHits = 0; forgeDone = Nx.n + " " + tool; forgeDoneT = Time.unscaledTime; Game.I.Craft(forgeK); Snd.Play("perfect", 6); }
+            }
+        }
+        if (CloseBtn(new Rect(x + 18, y + h - 52, inner, 38))) CloseStation();
     }
 
     // ---------- prestige
@@ -588,6 +647,8 @@ public static class Menu
     static void Station(Event e)
     {
         if (station == "gamble") { Gamble(e); return; }
+        if (station == "gear") { GearStation(); return; }
+        if (station == "forge") { ForgeStation(); return; }
         if (Mini.On) { Mini.Draw(e); return; }
         Box(new Rect(0, 0, W, H), Hex("#0a0705e8"));
         float w = Mathf.Min(520, W * .94f), x = (W - w) / 2, inner = w - 36;

@@ -40,6 +40,17 @@ public class Hands
             var pk = new Shape2().MoveTo(-.24f, -.085f).QuadTo(-.12f, .05f, 0, .055f).QuadTo(.12f, .05f, .24f, -.085f).QuadTo(.11f, 0, 0, -.005f).QuadTo(-.11f, 0, -.24f, -.085f);
             var q = Sc.Mesh(Geo.Extrude(pk, .035f, .008f, .008f, 2).Translate(0, 0, -.018f), head, pickHead, false); q.At(0, .46f, 0); q.Rot(0, Mathf.PI / 2, 0);
             pickHead.Vis(false);
+            // from level 2 up: a polished edge, two bands of the metal on the handle and a glint
+            trim = M.Std(0xffffff, metal: .7f, rough: .08f, emissive: 0x222222);
+            var es = new Shape2().MoveTo(.135f, -.11f).QuadTo(.19f, 0, .135f, .11f).QuadTo(.16f, 0, .135f, -.11f);
+            var e1 = Sc.Mesh(Geo.Extrude(es, .048f, .004f, .004f, 2).Translate(0, 0, -.024f), trim, axeHead, false); e1.At(0, .45f, 0); e1.Rot(0, Mathf.PI / 2, 0);
+            var ps = new Shape2().MoveTo(-.245f, -.09f).QuadTo(-.12f, .06f, 0, .065f).QuadTo(.12f, .06f, .245f, -.09f).QuadTo(.12f, .035f, 0, .042f).QuadTo(-.12f, .035f, -.245f, -.09f);
+            var e2 = Sc.Mesh(Geo.Extrude(ps, .048f, .004f, .004f, 2).Translate(0, 0, -.024f), trim, pickHead, false); e2.At(0, .46f, 0); e2.Rot(0, Mathf.PI / 2, 0);
+            edges = new[] { e1, e2 };
+            bands = new[] { Sc.Mesh(Geo.Cylinder(.028f, .028f, .03f, 14), head, axe, false), Sc.Mesh(Geo.Cylinder(.032f, .032f, .03f, 14), head, axe, false) };
+            bands[0].At(0, .36f, 0); bands[1].At(0, -.19f, 0);
+            glint = Sc.Group(0, 0, 0, axe); var gl = M.Basic(new Color(1, 1, 1, .9f), transparent: true);
+            Sc.Mesh(Geo.Box(.004f, .075f, .004f), gl, glint, false); Sc.Mesh(Geo.Box(.004f, .004f, .075f), gl, glint, false);
         }
         // one gloved hand with jointed fingers wrapped round the handle
         {
@@ -67,15 +78,21 @@ public class Hands
         SetLayer(root);
     }
     // forge tier look: head colour, emissive and the gem set into tiers 3 and up
-    Material gemM; Transform[] gems;
-    public void Look(Color col, int em, int gem, bool showGem)
+    Material gemM; Transform[] gems, edges, bands; Material trim; Transform glint;
+    public void Look(int tier, Color col, int em, int gem, bool showGem)
     {
         if (gemM == null)
         {
             gemM = M.Std(0xffffff, emissive: 0xffffff, emissiveIntensity: 1.6f); gems = new Transform[2]; int i = 0;
             foreach (var (h, y) in new[] { (axeHead, .52f), (pickHead, .53f) }) { var o = Sc.Mesh(Geo.Octahedron(.03f), gemM, h, false); o.localPosition = new Vector3(0, y, 0); o.gameObject.layer = LAYER; gems[i++] = o; }
         }
-        head.SetColor("_Color", col); head.SetColor("_EmissionColor", C(em));
+        // higher levels are smoother and glow a little in their own colour
+        head.SetColor("_Color", col); head.SetColor("_EmissionColor", C(em) + col * (tier > 0 ? .06f + .025f * tier : 0));
+        head.SetFloat("_Glossiness", Mathf.Min(.95f, .7f + .05f * tier));
+        trim.SetColor("_Color", Color.Lerp(col, Color.white, .6f)); trim.SetColor("_EmissionColor", col * .35f);
+        foreach (var e in edges) e.Vis(tier > 0); foreach (var b in bands) b.Vis(tier > 0 && handle.gameObject.activeSelf);
+        float cycle = Game.clock % 2.2f, k = tier > 0 && handle.gameObject.activeSelf && cycle < .35f ? Mathf.Sin(cycle / .35f * Mathf.PI) : 0;
+        glint.Vis(k > 0); glint.Sc1(Mathf.Max(.001f, k)); glint.localPosition = axeHead.gameObject.activeSelf ? new Vector3(0, .5f, -.16f) : new Vector3(0, .42f, -.2f);
         gemM.SetColor("_Color", C(gem)); gemM.SetColor("_EmissionColor", C(gem) * 1.6f);
         foreach (var g in gems) g.Vis(showGem);
     }

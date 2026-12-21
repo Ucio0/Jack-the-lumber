@@ -102,6 +102,9 @@ public class State
             S.cls = Str("cls", ""); S.rl = Str("rl", "base"); if (S.rl != "wood" && S.rl != "mine") S.rl = "base";
             S.pet = Str("pet", null); if (S.pet != null && !Data.PETS.ContainsKey(S.pet)) S.pet = null;
             foreach (var (k, into) in new (string, Dictionary<string, int>)[] { ("pk", S.pk), ("ach", S.ach), ("up", S.up), ("inv", S.inv), ("made", S.made), ("cut", S.cut), ("cq", S.cq), ("art", S.art), ("gear", S.gear), ("geq", S.geq), ("mat", S.mat), ("fg", S.fg), ("bk", S.bk), ("pets", S.pets), ("lv", S.lv), ("pg", S.pg) }) Into(k, into);
+            // saves from before the one-set rule: keep the set with more pieces on
+            int Worn(string set) { int n = 0; foreach (var p in Data.GEAR[set].p) if (Get(S.geq, set + "_" + p.sl) != 0 && Get(S.gear, set + "_" + p.sl) != 0) n++; return n; }
+            if (Worn("lj") > 0 && Worn("mn") > 0) { string off = Worn("mn") > Worn("lj") ? "lj" : "mn"; foreach (var p in Data.GEAR[off].p) S.geq[off + "_" + p.sl] = 0; }
             if (d.TryGetValue("cos", out var co) && co is Dictionary<string, object> cos)
             {
                 if (cos.TryGetValue("own", out var ow) && ow is Dictionary<string, object> own) foreach (var kv in own) if (kv.Value is double) S.cosOwn[kv.Key] = 1;

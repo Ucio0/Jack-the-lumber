@@ -91,6 +91,7 @@ public static partial class Data
         {"Homeowner","home"},{"Village","people"},{"Fifth house","home"},{"Full village","trophy"},{"Jeweller's friend","ring"},{"Forged","anvil"},{"Gear up","cap"},{"Full kit","shirt"},{"Pet owner","dog"},
         {"When the pigs fly","flyboar"},{"Well there goes one life","flycat"},{"What the dog doin","flydog"},
         {"Pathfinder","compass"},{"Trailblazer","boots"},{"Halfway there","map"},{"Deep delver","compass"},{"Valley master","trophy"},{"Reborn","acorn"},{"Relic hunter","urn"},{"Rebirth three times","acorn"},{"Acorn hoarder","acorn"}};
+    public static bool HiddenAch(string n) { return n == "When the pigs fly" || n == "Well there goes one life" || n == "What the dog doin"; }
     public static string AchIcon(string n) { string k; return ACH_ICON.TryGetValue(n, out k) ? k : "trophy"; }
     public static readonly (string n, string d, Func<State, bool> ok, int c)[] ACH = {
         ("First cut","Fell 1 tree",S=>S.total>=1,25),("Lumberjack","Fell 50 trees",S=>S.total>=50,100),("Forester","Fell 300 trees",S=>S.total>=300,600),
@@ -136,6 +137,8 @@ public static class Rules
     public static float ToolB(int i) { return S.cosEq.TryGetValue("tool", out var id) && Data.TOOLB.TryGetValue(id, out var b) ? (i == 0 ? b.dmg : b.spd) : 0; }
     public static bool GOn(string set, string sl) { return State.Get(S.gear, set + "_" + sl) != 0 && State.Get(S.geq, set + "_" + sl) != 0; }
     public static bool SetOn(string set) { return GOn(set, "hat") && GOn(set, "shirt") && GOn(set, "shoes"); }
+    // only one gear set can be worn
+    public static void TakeOffOther(string set) { foreach (var kv in Data.GEAR) if (kv.Key != set) foreach (var p in kv.Value.p) S.geq[kv.Key + "_" + p.sl] = 0; }
     public static float GearDmg(bool rock) { return SetOn(rock ? "mn" : "lj") ? .10f : 0; }
     static Tier F(bool rock) { return Data.FG[Mathf.Clamp(rock ? S.fg["p"] : S.fg["a"], 0, Data.FG.Length - 1)]; }
     public static float FgDmg(bool rock) { return F(rock).dmg; }
