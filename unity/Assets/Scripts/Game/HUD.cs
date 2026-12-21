@@ -86,8 +86,6 @@ public class HUD : MonoBehaviour
             Text(new Rect(r.x + 5, r.y + 2, 20, 14), "E", 11, Hex("#ffb3c8"), true); Text(new Rect(r.x, r.y + 14, 58, 30), "Pet", 11, Color.white, true, TextAnchor.MiddleCenter);
             if (Click(r)) g.PetIt();
         }
-        if (Cursor.lockState != CursorLockMode.Locked && !Menu.Open && !Application.isMobilePlatform)
-            Text(new Rect(0, H / 2 + 26, W, 22), "Click to look around · WASD move · E use · Tab upgrades", 13, A(Color.white, .75f), true, TextAnchor.MiddleCenter, false, false, true);
     }
 
     static Texture2D MakeFlash()
