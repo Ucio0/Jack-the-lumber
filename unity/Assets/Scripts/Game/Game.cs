@@ -67,7 +67,7 @@ public partial class Game : MonoBehaviour
     public void Travel(string r, bool quiet = false)
     {
         var prev = realm; if (r == prev && !quiet) return; BossClear(); hook = null;
-        realm = r; S.rl = r;
+        realm = r; S.rl = r; wld.cullKey = null;
         foreach (var t in wld.trees) t.g.Vis(r == "wood");
         foreach (var t in wld.rocks) t.g.Vis(r == "mine");
         wld.baseObjs.Vis(r == "base"); wld.dWood.Vis(r == "wood"); wld.dMine.Vis(r == "mine");

@@ -398,6 +398,7 @@ public static class M
         m.SetFloat("_OffF", offset); m.SetFloat("_OffU", offset);
         if (alphaMap != null) m.SetTexture("_AlphaMap", alphaMap);
         if (transparent && depthWrite) m.SetFloat("_ZWrite", 1);
+        m.enableInstancing = !transparent; // repeated plants, posts and rocks are drawn together
         return m;
     }
     public static Material Basic(Color c, bool transparent = false, bool additive = false, bool doubleSide = false, Texture map = null, bool fog = true, bool depthWrite = true)

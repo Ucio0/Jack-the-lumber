@@ -7,7 +7,7 @@ using static R;
 public class Grass
 {
     readonly Mesh mesh; readonly Material mat;
-    readonly List<Matrix4x4[]> batches = new List<Matrix4x4[]>();
+    readonly List<(int part, Matrix4x4[] m)> batches = new List<(int, Matrix4x4[])>();
     public bool visible = true; bool winter;
 
     public Grass()
@@ -27,13 +27,14 @@ public class Grass
         mat = new Material(M.Sh("TT/Grass")) { enableInstancing = true };
         const int N = 10000; var all = new List<Matrix4x4>();
         int i = 0; var root = Sc.Root.localToWorldMatrix;
+        var parts = new List<Matrix4x4>[2 + Data.NR]; for (int p = 0; p < parts.Length; p++) parts[p] = new List<Matrix4x4>(); // village, beyond the districts, one per district
         while (i < N)
         {
             float px = rnd(-68, 68), pz = rnd(-68, 68);
             if (Mathf.Abs(px) < 1.8f && pz > 0 || Mathf.Abs(pz) < 1.8f || hypot(px, pz) < 12 || Mathf.Abs(px) < 10 && pz > -1 && pz < 24) continue;
-            all.Add(root * Matrix4x4.TRS(V(px, 0, pz), R.EulerXYZ(0, rnd(0, TAU), 0), Vector3.one * rnd(.6f, 1.4f))); i++;
+            float far = hypot(px, pz); parts[far < 27 ? 0 : far > Data.ROUT + 2 ? 1 : 2 + World.SectorOf(px, pz)].Add(root * Matrix4x4.TRS(V(px, 0, pz), R.EulerXYZ(0, rnd(0, TAU), 0), Vector3.one * rnd(.6f, 1.4f))); i++;
         }
-        for (int s = 0; s < all.Count; s += 1023) batches.Add(all.GetRange(s, Mathf.Min(1023, all.Count - s)).ToArray());
+        for (int p = 0; p < parts.Length; p++) for (int s = 0; s < parts[p].Count; s += 1023) batches.Add((p, parts[p].GetRange(s, Mathf.Min(1023, parts[p].Count - s)).ToArray()));
     }
     public void SetSeason(int idx, Vector3 c)
     {
@@ -43,7 +44,10 @@ public class Grass
     public void Draw()
     {
         if (!visible || winter) return;
-        foreach (var b in batches) Graphics.DrawMeshInstanced(mesh, 0, mat, b, b.Length, null, ShadowCastingMode.Off, true);
+        bool inBase = Game.realm == "base";
+        foreach (var (part, b) in batches)
+            if (part == 0 || inBase || part > 1 && Game.Open(Game.Off() + part - 2)) // nothing behind a rock wall
+                Graphics.DrawMeshInstanced(mesh, 0, mat, b, b.Length, null, ShadowCastingMode.Off, true);
     }
 }
 

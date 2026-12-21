@@ -582,14 +582,6 @@ public class World
     void Portals()
     {
         MakePortal(-17, -10, "#58e07a", "FOREST", "wood"); MakePortal(17, -10, "#ff9a4a", "MINE", "mine"); MakePortal(0, 10, "#8fd0ff", "BASE", "base");
-        Slice(dMine, () =>
-        {
-            for (int i = 0; i < 90; i++)
-            {
-                float a = i / 90f * TAU + rnd(-.03f, .03f), r = rnd(70, 92); var m = Sc.Mesh(boulder, rockMats[i % 3], root);
-                m.At(Mathf.Cos(a) * r, 1, Mathf.Sin(a) * r); m.Sc1(rnd(3, 8)); m.RotY(rnd(0, TAU));
-            }
-        });
     }
 
     // ---------- districts: fences, gates, signs, gravel and fog walls
@@ -646,16 +638,59 @@ public class World
             gate.sub = Text(board, "", 0, (80 - 126 + 15) * k, .061f, 42 * k, Color.white);
             gates.Add(gate);
         }
-        fogWM = M.Basic(new Color(.67f, .67f, .67f, .97f), transparent: true, doubleSide: true, depthWrite: false);
-        fogWM.renderQueue = 3005;
+        Cliffs();
+    }
+
+    // ---------- rock walls: one ring where the districts end, and one round every locked district
+    Transform outerWall; Material cliffMat;
+    void Cliffs()
+    {
+        cliffMat = M.Std(0x8a8074, Tex.stone, Tex.stoneN, rough: .95f, vcol: true);
+        var ring = new List<Vector2>(); for (int i = 0; i <= 260; i++) ring.Add(Polar(i / 260f * TAU, ROUT + 2.2f));
+        outerWall = Wall(new List<Geo> { Cliff(ring, .9f, 17, 3, _ => Vector2.zero) });
         foreach (var gt in gates)
         {
-            float a = GateAngle(gt.D.ri), FR = 27.4f, FO = ROUT + 1.5f, FH = 60;
-            var parts = new List<Geo> { Geo.Cylinder(FR, FR, FH, 16, 1, true, a - HALF * DEG, SEC * DEG).Translate(0, FH / 2, 0), Geo.Cylinder(FO, FO, FH, 16, 1, true, a - HALF * DEG, SEC * DEG).Translate(0, FH / 2, 0) };
-            foreach (var e in new[] { -HALF, HALF }) parts.Add(Geo.Plane(FO - FR, FH).RotateY(Mathf.PI / 2).Translate(0, FH / 2, (FO + FR) / 2).RotateY(a + e * DEG));
-            var m = Sc.Mesh(Geo.Merge(parts), fogWM, root, false); m.GetComponent<MeshRenderer>().receiveShadows = false;
-            fogW.Add(m);
+            float a = GateAngle(gt.D.ri), FR = 27.7f;
+            var arc = new List<Vector2>(); for (int i = 0; i <= 24; i++) arc.Add(Polar(a + (i / 24f - .5f) * SEC * DEG, FR));
+            var parts = new List<Geo> { Cliff(arc, .25f, 13, gt.i, _ => Vector2.zero) }; // seen from the village
+            foreach (var e in new[] { -HALF, HALF })
+            {
+                float ea = a + e * DEG; var into = new Vector2(Mathf.Cos(ea), -Mathf.Sin(ea)) * -Mathf.Sign(e); // towards the locked side
+                var side = new List<Vector2>(); for (int i = 0; i <= 30; i++) side.Add(Polar(ea, Mathf.Lerp(FR, ROUT + 2.2f, i / 30f)) + into * .35f);
+                parts.Add(Cliff(side, .25f, 13, gt.i * 7 + e, p => p - into * 5)); // seen from the district next door
+            }
+            fogW.Add(Wall(parts));
         }
+    }
+    Transform Wall(List<Geo> parts)
+    {
+        var m = Sc.Mesh(Geo.Merge(parts.ToArray()), cliffMat, root, false); m.GetComponent<MeshRenderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; // a shadow this big would darken the district
+        return m;
+    }
+    // a craggy wall standing on a line; viewer says which side of each point its face looks at
+    static Geo Cliff(List<Vector2> line, float depth, float height, float seed, System.Func<Vector2, Vector2> viewer)
+    {
+        const int ROWS = 9; var g = new Geo { idx = new List<int>(), col = new List<Color>() }; float along = 0;
+        var mid = line[line.Count / 2]; var dm = line[line.Count / 2 + 1] - mid; bool flip = Vector2.Dot(new Vector2(-dm.y, dm.x), viewer(mid) - mid) < 0;
+        for (int i = 0; i < line.Count; i++)
+        {
+            var p = line[i]; if (i > 0) along += (p - line[i - 1]).magnitude;
+            var d = line[Mathf.Min(i + 1, line.Count - 1)] - line[Mathf.Max(i - 1, 0)]; var n = new Vector2(-d.y, d.x).normalized;
+            float top = height * (.82f + .36f * Mathf.PerlinNoise(p.x * .13f + seed, p.y * .13f));
+            for (int r = 0; r <= ROWS; r++)
+            {
+                float v = r / (float)ROWS, k = Mathf.PerlinNoise(p.x * .37f + seed + r * 2.3f, p.y * .37f + r * 1.7f) - .5f;
+                var q = p + n * (k * 2.4f * depth); float y = v * top - (r == 0 ? .3f : 0);
+                g.pos.Add(V(q.x, y, q.y)); g.nrm.Add(Vector3.up); g.uv.Add(new Vector2(along / 7, y / 7));
+                float ao = Mathf.Lerp(.45f, 1, Mathf.Clamp01(v * 2.2f)) * (.8f + .5f * (k + .5f)); g.col.Add(new Color(ao, ao, ao));
+            }
+        }
+        for (int i = 0; i < line.Count - 1; i++) for (int r = 0; r < ROWS; r++)
+        {
+            int a = i * (ROWS + 1) + r, b = a + ROWS + 1;
+            g.idx.AddRange(flip ? new[] { a, a + 1, b, b, a + 1, b + 1 } : new[] { a, b, a + 1, b, b + 1, a + 1 });
+        }
+        return g.ComputeNormals();
     }
 
     public void PaintGates()
@@ -672,11 +707,25 @@ public class World
             g.side.Vis(locked || !Game.Open(Game.Off() + (ri + NR - 1) % NR));
         }
     }
+    // only what can be seen is drawn: nothing behind a rock wall
+    public string cullKey; List<(Transform t, int sec)> scenery;
     public void FogTick()
     {
-        string rl = Game.realm == "mine" ? "mine" : "wood";
-        for (int i = 0; i < gates.Count; i++) fogW[i].Vis(Game.realm != "base" && gates[i].D.rl == rl && !Game.Open(gates[i].i));
-        var c = RenderSettings.fogColor; c.a = .97f; fogWM.SetColor("_Color", c);
+        string rl = Game.realm == "mine" ? "mine" : "wood"; bool inBase = Game.realm == "base";
+        string key = Game.realm; for (int i = 0; i < NR; i++) key += Game.Open(Game.Off() + i) ? '1' : '0';
+        if (key == cullKey) return;
+        cullKey = key;
+        for (int i = 0; i < gates.Count; i++) fogW[i].Vis(!inBase && gates[i].D.rl == rl && !Game.Open(gates[i].i));
+        outerWall.Vis(!inBase);
+        foreach (var t in trees) t.g.Vis(Game.realm == "wood" && Game.Open(t.d));
+        foreach (var t in rocks) t.g.Vis(Game.realm == "mine" && Game.Open(t.d));
+        if (scenery == null)
+        {
+            scenery = new List<(Transform, int)>();
+            void Add(Transform t) { var p = t.localPosition; float r = hypot(p.x, p.z); if (r > 27) scenery.Add((t, r > ROUT + 1 ? -1 : SectorOf(p.x, p.z))); }
+            foreach (var d in decor) if (d.localPosition == Vector3.zero) foreach (Transform c in d) Add(c); else Add(d);
+        }
+        foreach (var (t, sec) in scenery) t.Vis(inBase || sec >= 0 && Game.Open(Game.Off() + sec));
     }
 
     // ---------- seasons
