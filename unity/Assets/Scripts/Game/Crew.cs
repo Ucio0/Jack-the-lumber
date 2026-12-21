@@ -226,10 +226,13 @@ public partial class Game
         else Sp(.05f, m[0], 0, .04f, -.04f, 1, 1, 1, p.tl);
         p.g.Sc1(sc); p.x = me.x + 1.8f; p.z = me.z + 1.8f; return p;
     }
+    int petRow; public static string petFlew; // pets in a row while still in the air; 30 earns that animal its wings
     public void PetIt()
     {
         if (pet == null || menu || hypot(pet.x - me.x, pet.z - me.z) > 3.4f) return;
+        petRow = pet.y > 0 || pet.vy > 0 ? petRow + 1 : 1;
         petHappy = 45; S.pt++; pet.vy = 3; petLunge = 0;
+        if (petRow == 30) { petFlew = petKind; CheckAch(); petFlew = null; }
         for (int i = 0; i < 3; i++) HUD.Floater("♥", Painter.Hex("#ff7a9a"), HUD.vw / 2 + rnd(-60, 60), HUD.vh * .5f + rnd(-20, 20), rnd(22, 34), -90, 1200, rnd(-20, 20));
         Sfx("collect"); if (S.pt % 10 == 1) HUD.Toast("Happy " + PETS[petKind].n.ToLower() + "! It works faster for a while.", 3); S.Save();
     }

@@ -60,7 +60,7 @@ public static class Mini
             Text(new Rect(px - 40, r.yMax + 2, 80, 16), name, 11, q >= at ? goldT : mute2, q >= at, TextAnchor.MiddleCenter);
         }
     }
-    static string RewardLine(int q) { return fin ? (bonus > 0 ? "Craft bonus: +" + N(bonus) + " gold" : "No bonus this time. Reach good for one.") : q >= 45 ? "Finish now for +" + N(Reward(q)) + " gold" : "Reach good to earn a gold bonus"; }
+    static string RewardLine(int q) { return fin ? (bonus > 0 ? "Craft bonus: +" + N(bonus) + " gold" : "No bonus this time. Reach good for one.") : q >= 45 ? (mode == 2 ? "Worth +" + N(Reward(q)) + " gold so far" : "Finish now for +" + N(Reward(q)) + " gold") : "Reach good to earn a gold bonus"; }
     static void Banner(float cx, float y)
     {
         float age = Time.unscaledTime - t0; int stars = quality >= 90 ? 3 : quality >= 70 ? 2 : quality >= 45 ? 1 : 0;
@@ -166,8 +166,9 @@ public static class Mini
         if (strikes <= 0 || removedExcess >= excessCells) FinishChip();
     }
     static float Clean { get { return excessCells > 0 ? removedExcess / (float)excessCells : 1; } }
-    static int LiveQ { get { if (mode == 2) return fin ? quality : bScore.Count == 0 ? 0 : Mathf.RoundToInt((gemQ + BuildAvg * 100) / 2); return Mathf.Clamp(Mathf.RoundToInt(100 * Clean * (1 - 1.5f * crackedN / (float)shapeCells)), 0, 100); } }
-    static float BuildAvg { get { float sum = 0; foreach (var v in bScore) sum += v; return bScore.Count > 0 ? sum / bScore.Count : 0; } }
+    static int LiveQ { get { if (mode == 2) return fin ? quality : BuildQ(bScore.Count); return Mathf.Clamp(Mathf.RoundToInt(100 * Clean * (1 - 1.5f * crackedN / (float)shapeCells)), 0, 100); } }
+    // half comes from the stone, half from the hits: each part is worth 50 / Steps, and three perfect hits in a row add 5
+    static int BuildQ(int parts) { float sum = 0; for (int i = 0; i < parts; i++) sum += bScore[i]; return Mathf.Min(100, Mathf.RoundToInt(gemQ / 2f + sum * 50 / Steps) + (bestStreak >= 3 ? 5 : 0)); }
     static void FinishChip()
     {
         fin = true; quality = Mathf.Max(3, LiveQ); t0 = Time.unscaledTime;
@@ -273,15 +274,14 @@ public static class Mini
                 for (int k = 0; k < (perfect ? 22 : 8); k++) deb.Add((new Vector2(bar.x + m * inner, by), new Vector2(Random.Range(-110f, 110f), Random.Range(-150f, -30f)), Time.unscaledTime, perfect ? goldT : Hex("#c9bfa8")));
                 if (step >= Steps)
                 {
-                    // three perfect hits in a row add a little on top
-                    quality = Mathf.Min(100, Mathf.RoundToInt((gemQ + BuildAvg * 100) / 2) + (bestStreak >= 3 ? 5 : 0));
+                    quality = BuildQ(Steps);
                     S.acc.Add(new Acc { id = System.DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() + Random.value, t = piece, s = gem, q = quality });
                     fin = true; t0 = Time.unscaledTime; Pay(); S.Save(); Village.I.PaintSigns(); FinishFx();
                 }
                 else NewStep();
             }
             Flying(); QBar(new Rect(x + 40, y + 304, inner - 44, 14), LiveQ);
-            return label + " · stone is " + QName(gemQ);
+            return label + " · " + QName(gemQ) + " stone, best " + Mathf.Min(100, Mathf.RoundToInt(gemQ / 2f + 55)) + "%";
         }
         Flying(); QBar(new Rect(x + 40, y + 304, inner - 44, 14), quality); Banner(cx, y + 270);
         return "A " + QName(quality) + " " + gem + " " + piece + " (quality " + quality + "%)";

@@ -89,7 +89,7 @@ public static class Menu
             bx += w + 4;
         }
     }
-    static float TabW(string[] t) { return 32 + TextW(t[2] + (t[3] != "" ? " " + t[3] : ""), 14, true) + 14; }
+    static float TabW(string[] t) { return 32 + TextW(t[0] == "pr" ? t[2] + " · 000" : t[2] + (t[3] != "" ? " " + t[3] : ""), 14, true) + 14; }
     static int RelicN() { int n = 0; foreach (var v in S.bk.Values) if (v != 0) n++; return n; }
 
     // ---------- layout pieces
@@ -443,6 +443,24 @@ public static class Menu
     }
 
     // ---------- prestige
+    static string PerkText(Perk q, int lv) { return q.d(Mathf.Max(1, lv)) + (lv > 0 ? "" : " per level"); }
+    // top: icon, name, level; middle: what it does; bottom: a full-width price button
+    static bool PerkCard(Perk q, Rect r, float nameH, int lv, bool done, bool lck, string cost, bool can)
+    {
+        bool hover = can && Hover(r); float a = lck ? .5f : 1;
+        if (hover) Grad(r, Hex("#eca35222"), Hex("#eca3520a"), 14); else Grad(r, Hex("#ffffff0c"), Hex("#ffffff05"), 14);
+        Border(r, hover ? Hex("#eca352aa") : done ? Hex("#8ee86a55") : Hex("#ffffff14"), 1, 14);
+        var ib = new Rect(r.x + 12, r.y + 12, 34, 34); Box(ib, A(Hex("#ffffff16"), a), 10); Icon(new Rect(ib.x + 7, ib.y + 7, 20, 20), q.i, a, lck);
+        Text(new Rect(r.x + 56, r.y + 12, r.width - 68, nameH), q.n, 14, A(cream, a), true, TextAnchor.UpperLeft, true);
+        float pw = Mathf.Min(10, (r.width - 68) / q.max);
+        for (int i = 0; i < q.max; i++) { var p = new Rect(r.x + 56 + i * pw, r.y + 12 + nameH + 5, pw - 3, 5); if (i < lv) GradH(p, goldT, accent, 3); else Box(p, Hex("#ffffff1c"), 3); }
+        float ty = r.y + 12 + Mathf.Max(34, nameH + 14) + 6;
+        Text(new Rect(r.x + 12, ty, r.width - 24, r.yMax - 44 - ty), PerkText(q, lv), 12, A(mute, a), false, TextAnchor.UpperLeft, true);
+        var cr = new Rect(r.x + 12, r.yMax - 36, r.width - 24, 26); var col = done ? green : can ? goldT : mute;
+        Box(cr, can ? A(goldT, hover ? .28f : .16f) : new Color(0, 0, 0, .25f), 13); Border(cr, A(col, .3f), 1, 13);
+        Text(cr, cost, 12, col, true, TextAnchor.MiddleCenter);
+        return Hit(r, can);
+    }
     static void Prestige()
     {
         if (!Base) Note("Prestige points can be spent anywhere.");
@@ -451,7 +469,7 @@ public static class Menu
             int pend = Rules.Pending(); bool ok = Rules.Cl() >= 3 && pend >= 1; bool armed = Time.unscaledTime - rbArm < 5;
             string bt = armed ? "Tap again to confirm" : Rules.Cl() < 3 ? "Clear 3 districts first" : ok ? "Rebirth · +" + pend + " prestige points" : "Earn more coins this run";
             string d = "Start over with a tougher valley that pays more, and bank prestige points to spend on the tree below. You keep only your prestige points and achievements; everything else starts over. Rebirths so far: " + S.rebirths + ".";
-            float bw = TextW(bt, 15, true) + 30, tw = cw - 32 - 30 - 16 - bw - 16, h = Mathf.Max(60, 22 + TextH(d, 13, tw)) + 28; var r = new Rect(x0, sy, cw, h);
+            float bw = TextW("Rebirth · +9999 prestige points", 15, true) + 30, tw = cw - 32 - 30 - 16 - bw - 16, h = Mathf.Max(60, 22 + TextH(d, 13, tw)) + 28; var r = new Rect(x0, sy, cw, h);
             if (Vis(r))
             {
                 Grad(r, Hex("#3a2a0cdd"), Hex("#1d1508dd"), 14); Border(r, Hex("#ffd66b55"), 1, 14);
@@ -467,7 +485,15 @@ public static class Menu
         }
         Sec("Prestige tree", S.acorns + " to spend");
         var branches = new List<string>(); foreach (var q in PERKS) if (!branches.Contains(q.b)) branches.Add(q.b);
-        int cols = Mathf.Max(1, Mathf.FloorToInt((cw + 14) / (230 + 14))); float colW = (cw - 14 * (cols - 1)) / cols; float rowTop = sy, rowMax = sy;
+        int cols = Mathf.Max(1, Mathf.FloorToInt((cw + 14) / (210 + 14))); float colW = (cw - 14 * (cols - 1)) / cols; float rowTop = sy, rowMax = sy;
+        // room for the longest name and text any level can show, so nothing moves when you buy
+        float nameH = 0, textH = 0;
+        foreach (var q in PERKS)
+        {
+            nameH = Mathf.Max(nameH, TextH(q.n, 14, colW - 68, true));
+            textH = Mathf.Max(textH, Mathf.Max(TextH(PerkText(q, 0), 12, colW - 24), TextH(PerkText(q, q.max), 12, colW - 24)));
+        }
+        float cardH = 12 + Mathf.Max(34, nameH + 14) + 6 + textH + 8 + 26 + 10;
         for (int bi = 0; bi < branches.Count; bi++)
         {
             int c = bi % cols; if (c == 0 && bi > 0) { rowTop = rowMax + 14; }
@@ -481,14 +507,13 @@ public static class Menu
                 if (q.b != branches[bi]) continue;
                 int lv = S.pk[q.k]; bool done = lv >= q.max, lck = q.req != null && S.pk[q.req] == 0; int cost = Rules.Pcost(q);
                 string reqN = lck ? Array.Find(PERKS, x => x.k == q.req).n : null;
-                var card = new Card { icon = q.i, nm = q.n, ds = q.d(Mathf.Max(1, lv)) + (lv > 0 ? "" : " (per level)"), pips = q.max, lv = lv, maxed = done, no = lck && !done, cost = done ? "Maxed" : lck ? "Needs " + reqN : cost + " prestige points", disabled = done || lck || S.acorns < cost, lockDim = lck };
-                if (!first) { var ln = new Rect(bx + 34 - 1.5f, y, 3, 16); if (!lck) Grad(ln, goldT, accent, 2); else Box(ln, Hex("#ffffff1c"), 2); y += 16; }
-                first = false; float h = CardH(card, colW); var r = new Rect(bx, y, colW, h);
-                if (Vis(r) && DrawCard(card, r))
+                                if (!first) { var ln = new Rect(bx + 34 - 1.5f, y, 3, 16); if (!lck) Grad(ln, goldT, accent, 2); else Box(ln, Hex("#ffffff1c"), 2); y += 16; }
+                first = false; var r = new Rect(bx, y, colW, cardH);
+                if (Vis(r) && PerkCard(q, r, nameH, lv, done, lck, done ? "Maxed" : lck ? "Needs " + reqN : "Buy · " + cost + (cost == 1 ? " point" : " points"), !done && !lck && S.acorns >= cost))
                 {
                     if (!(lv >= q.max || S.acorns < cost || lck)) { S.acorns -= cost; S.pk[q.k]++; Game.I.Sfx("buy"); S.Save(); }
                 }
-                y += h;
+                y += cardH;
             }
             rowMax = Mathf.Max(rowMax, y);
         }

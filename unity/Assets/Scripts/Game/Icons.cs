@@ -88,6 +88,12 @@ public static class Icons
             case "compass": E(16, 16, 13, 13, "#c8a060"); E(16, 16, 10.5f, 10.5f, "#f4ecd8"); F("M16 5 L19 16 L13 16 Z", "#e0443a"); F("M16 27 L19 16 L13 16 Z", "#4a5a6a"); E(16, 16, 1.6f, 1.6f, "#3a2a1a"); break;
             case "scroll": Rr(7, 6, 18, 20, 1, "#f0dca8"); E(7, 7, 3, 3, "#c8a868"); E(25, 25, 3, 3, "#c8a868"); S("M11 11 L21 11 M11 15 L21 15 M11 19 L18 19", 1.2f, "#8a6a3a"); break;
             case "log": case "wood": Rr(3, 10, 22, 13, 4, "#7a5232"); S("M6 13 L20 13 M7 19 L22 19", 1, "#4a2e18"); E(25, 16.5f, 5, 6.5f, "#d8a868"); O(25, 16.5f, 3, .8f, "#8a5a32"); O(25, 16.5f, 1.3f, .8f, "#8a5a32"); break;
+            case "flyboar": case "flycat": case "flydog":
+            {   // the animal with wings
+                F("M14 15 Q8 1 0 3 Q3 7 1 9 Q5 11 3 14 Q7 16 6 19 Q11 19 15 20 Z", "#ffffff"); F("M18 15 Q24 1 32 3 Q29 7 31 9 Q27 11 29 14 Q25 16 26 19 Q21 19 17 20 Z", "#ffffff");
+                S("M3 6 L12 14 M5 12 L12 16 M29 6 L20 14 M27 12 L20 16", .8f, "#a8bcd0");
+                var wings = g; g = new Painter(64, 64); Paint(k.Substring(3)); var face = g; g = wings; g.Draw(face, 12, 16, 40, 40); break;
+            }
             case "trophy": F("M8 4 L24 4 L23 13 Q22 19 16 20 Q10 19 9 13 Z", "#ffc928"); O(7, 9, 3.5f, 1.8f, "#e0a810"); O(25, 9, 3.5f, 1.8f, "#e0a810"); Rr(14, 19, 4, 6, 1, "#e0a810"); Rr(9, 25, 14, 4, 1, "#8a5a32"); E(13, 8, 2, 3, "#fff3a8"); break;
             case "burst": Star(16, 16, 6, 14, 8, "#ff8a1a", .2f); Star(16, 16, 4, 9, 8, "#ffd23f", .6f); break;
             case "scales": S("M16 4 L16 27 M5 9 L27 9", 2, "#c8a040"); S("M5 9 L2 18 M5 9 L8 18 M27 9 L24 18 M27 9 L30 18", 1, "#8a7030"); F("M1 18 L9 18 Q5 23 1 18 Z", "#e0b850"); F("M23 18 L31 18 Q27 23 23 18 Z", "#e0b850"); Rr(10, 26, 12, 3, 1, "#8a7030"); break;
