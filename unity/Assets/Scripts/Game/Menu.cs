@@ -595,18 +595,18 @@ public static class Menu
             int cellNow = Mathf.FloorToInt(gPos / CELL); if (cellNow != gLast) { gLast = cellNow; Snd.Play("slot"); }
             if (age >= SPIN)
             {
-                gSt = 2; gT = Time.unscaledTime; age = 0;
-                if (gWon) { gStreak++; S.coins += gBet; Snd.Play("jackpot"); Game.I.Sfx("sell"); HUD.Flash(1); HUD.Coins(gBet); gMsg = (gPick == 0 ? "RED" : "BLACK") + "! YOU WIN +" + N(gBet) + " gold!" + (gStreak > 1 ? "  Streak x" + gStreak : ""); Game.me.shake = 1f; }
-                else { gStreak = 0; S.coins -= gBet; Snd.Play("lose"); Game.me.shake = .8f; gMsg = (gPick == 0 ? "BLACK" : "RED") + "... you lost " + N(gBet) + " gold"; }
-                S.Save();
+                gSt = 2; gT = Time.unscaledTime; age = 0; // the gold already changed hands when the bet was placed
+                if (gWon) { gStreak++; Snd.Play("jackpot"); Game.I.Sfx("sell"); HUD.Flash(1); HUD.Coins(gBet); gMsg = (gPick == 0 ? "RED" : "BLACK") + "! YOU WIN +" + N(gBet) + " gold!" + (gStreak > 1 ? "  Streak x" + gStreak : ""); Game.me.shake = 1f; }
+                else { gStreak = 0; Snd.Play("lose"); Game.me.shake = .8f; gMsg = (gPick == 0 ? "BLACK" : "RED") + "... you lost " + N(gBet) + " gold"; }
             }
         }
+        long shown = gSt == 1 ? S.coins - (gWon ? gBet : -gBet) : S.coins; // no spoilers while it spins
         float w = Mathf.Min(520, W * .94f), x = (W - w) / 2, h = 380, y = (H - h) / 2, inner = w - 36;
         if (gSt == 2 && !gWon) x += Mathf.Sin(age * 60) * Mathf.Max(0, 10 * (1 - age * 1.6f)); // lose: the panel shudders
         float pulse = gSt == 2 && gWon ? .5f + .5f * Mathf.Sin(age * 14) : 0;
         Panel(new Rect(x, y, w, h), gSt == 2 ? (gWon ? Color.Lerp(Hex("#3a2c08"), Hex("#6a5010"), pulse) : Hex("#2a0f0c")) : Hex("#1a140d"), gSt == 2 ? (gWon ? goldT : Hex("#ff4a3a")) : Hex("#ffffff20"), 14, gSt == 2 ? 3 : 1);
         Text(new Rect(x + 18, y + 12, inner, 30), "Roulette", 22, cream, true, TextAnchor.UpperLeft, false, true);
-        Text(new Rect(x + 18, y + 42, inner, 20), "You have " + N(S.coins) + " gold · 50% win x2, 50% lose the bet", 13, mute2);
+        Text(new Rect(x + 18, y + 42, inner, 20), "You have " + N(shown) + " gold · 50% win x2, 50% lose the bet", 13, mute2);
         // the strip: red and black cells slide past the gold pointer
         float sx = x + 18, sw = inner, sy = y + 72, sh = 76, cx = sx + sw / 2;
         Box(new Rect(sx - 4, sy - 4, sw + 8, sh + 8), Hex("#ffffff18"), 8);
@@ -629,13 +629,14 @@ public static class Menu
             if (Btn(new Rect(x + 18 + c * (pw + 8), py, pw, 40), c == 0 ? "RED" : "BLACK", c == 0 ? rouRed : rouBlk, cream, 16, gSt != 1, 8, gPick == c ? goldT : Hex("#ffffff30"), true)) { gPick = c; Game.I.Sfx("step"); }
         // bet = spin
         float by = y + 252, bw = (inner - 16) / 3;
-        var opts = new[] { ("Bet 10%", S.coins / 10), ("Bet half", S.coins / 2), ("Bet ALL", S.coins) };
+        var opts = new[] { ("Bet 10%", shown / 10), ("Bet half", shown / 2), ("Bet ALL", shown) };
         for (int i = 0; i < 3; i++)
         {
             long bet = opts[i].Item2; bool ok = gSt != 1 && bet >= 1;
             if (Btn(new Rect(x + 18 + i * (bw + 8), by, bw, 44), opts[i].Item1 + (bet >= 1 ? "\n" + N(bet) : ""), Hex("#2a2016"), ok ? cream : mute, 14, ok, 8, Hex("#ffffff30"), true))
             {
                 gBet = bet; gWon = UnityEngine.Random.value < .5f; gSt = 1; gT = Time.unscaledTime; gLast = -1; Game.I.Sfx("buy");
+                S.coins += gWon ? bet : -bet; S.Save(); // settled now, so closing the table or the game cannot dodge a loss
                 int landRed = (gPick == 0) == gWon ? 0 : 1; // landing cell parity: even = red, odd = black
                 gTgt = 36 + UnityEngine.Random.Range(0, 6) * 2 + landRed; gEnd = gTgt * CELL + UnityEngine.Random.Range(-.3f, .3f) * CELL; gPos = 0;
             }
