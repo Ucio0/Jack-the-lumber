@@ -141,8 +141,9 @@ public class HUD : MonoBehaviour
     // throw (G) and grappling hook (3) beside the hotbar, with a cooldown shade
     static void ToolButtons()
     {
-        if (Game.realm != "base") ToolButton(new Rect(W / 2 + 72, H - 8 - 60, 58, 60), "Throw", Game.tool == 1 ? "pick" : "axe", Settings.KeyName("throw"), Game.throwMax > 0 ? Game.throwCD / Game.throwMax : 0, () => Game.I.ThrowTool());
-        ToolButton(new Rect(W / 2 - 72 - 58, H - 8 - 60, 58, 60), "Hook", "hook", Settings.KeyName("hook"), Game.hookMax > 0 ? Game.hookCD / Game.hookMax : 0, () => Game.I.Grapple());
+        float off = Game.S.herbOpen != 0 ? 102 : 72;
+        if (Game.realm != "base") ToolButton(new Rect(W / 2 + off, H - 8 - 60, 58, 60), "Throw", Game.tool == 1 ? "pick" : Game.tool == Game.SICKLE ? "sickle" : "axe", Settings.KeyName("throw"), Game.throwMax > 0 ? Game.throwCD / Game.throwMax : 0, () => Game.I.ThrowTool());
+        ToolButton(new Rect(W / 2 - off - 58, H - 8 - 60, 58, 60), "Hook", "hook", Settings.KeyName("hook"), Game.hookMax > 0 ? Game.hookCD / Game.hookMax : 0, () => Game.I.Grapple());
     }
     static void ToolButton(Rect r, string name, string ic, string key, float cd, System.Action act)
     {
@@ -219,14 +220,14 @@ public class HUD : MonoBehaviour
     static void Goal(State S)
     {
         float w = Mathf.Min(230, W * .55f), x = 8, y = 50; string b, sm; float prog = -1; string ic = null;
-        string nm = Game.realm == "mine" ? "Mine" : "Forest";
+        string nm = Game.realm == "mine" ? "Mine" : Game.realm == "herb" ? "Herb Wilds" : "Forest"; int NR = Game.Cnt();
         if (Game.realm == "base") { ic = "home"; b = "Your base"; sm = "Portals lead to the Forest and the Mine"; }
         else
         {
             var D = DIST[Game.Off() + Mathf.Min(S.level, NR - 1)];
             if (S.level > NR - 1) { b = nm + " fully cleared"; sm = "Rebirth to push further"; }
             else if (S.prog >= D.goal) { ic = "sword"; b = nm + " " + (S.level + 1) + " · " + D.n; sm = "Defeat the guardian to open the next district"; }
-            else { b = nm + " " + (S.level + 1) + "/" + NR + " · " + D.n; sm = (D.rock ? "Break rocks " : "Fell trees ") + S.prog + " / " + D.goal + " · reward " + D.reward; prog = S.prog / (float)D.goal; }
+            else { b = nm + " " + (S.level + 1) + "/" + NR + " · " + D.n; sm = (D.rock ? "Break rocks " : D.herb ? "Cut herbs " : "Fell trees ") + S.prog + " / " + D.goal + " · reward " + D.reward; prog = S.prog / (float)D.goal; }
         }
         float iw = ic != null ? 20 : 0, hb = TextH(b, 14, w - 20 - iw, true), hs = TextH(sm, 11, w - 20, true), h = 6 + hb + hs + (prog >= 0 ? 12 : 0) + 6;
         var r = new Rect(x, y, w, h); Panel(r, Hex("#15100bd9"), Hex("#ffe2a855"), 8);
@@ -240,9 +241,10 @@ public class HUD : MonoBehaviour
     static void Realms(State S)
     {
         float x = 8, y = 116;
-        foreach (var (r, ic, nm) in new[] { ("base", "home", "Base"), ("wood", "tree", "Forest"), ("mine", "pick", "Mine") })
+        foreach (var (r, ic, nm) in new[] { ("base", "home", "Base"), ("wood", "tree", "Forest"), ("mine", "pick", "Mine"), ("herb", "herb", "Herbs") })
         {
-            string sub = r == "base" ? "Home" : S.lv[r] >= NR ? "Cleared" : "Level " + (S.lv[r] + 1);
+            if (r == "herb" && S.herbOpen == 0) continue;
+            string sub = r == "base" ? "Home" : S.lv[r] >= Data.Count(r) ? "Cleared" : "Level " + (S.lv[r] + 1);
             float tw = TextW(nm, 12) + 16, w = Mathf.Max(tw, TextW(sub, 10)) + 18, h = 36; var rr = new Rect(x, y, w, h); bool on = r == Game.realm;
             if (on) Box(new Rect(rr.x - 3, rr.y - 3, rr.width + 6, rr.height + 6), Hex("#ffc43b22"), 11);
             Box(rr, on ? Hex("#3a2a10e6") : Hex("#14100bd9"), 8); Border(rr, on ? Hex("#ffd66b") : Hex("#ffffff30"), 1, 8);
@@ -299,19 +301,20 @@ public class HUD : MonoBehaviour
     // ---------- hotbar
     static void Hotbar()
     {
-        string[] names = { "Axe", "Pickaxe" }, keys = { Settings.KeyName("axe"), Settings.KeyName("pick") }, ic = { "axe", "pick" };
+        bool herb = Game.S.herbOpen != 0;
+        string[] names = herb ? new[] { "Axe", "Pickaxe", "Sickle" } : new[] { "Axe", "Pickaxe" }, keys = { Settings.KeyName("axe"), Settings.KeyName("pick"), Settings.KeyName("sickle") }, ic = { "axe", "pick", "sickle" };
         float w = 58, h = 60, gap = 5, x0 = W / 2 - (names.Length * w + (names.Length - 1) * gap) / 2, y = H - 8 - h;
         for (int i = 0; i < names.Length; i++)
         {
-            var r = new Rect(x0 + i * (w + gap), y, w, h); bool on = Game.tool == i;
+            var r = new Rect(x0 + i * (w + gap), y, w, h); int slot = i == 2 ? Game.SICKLE : i; bool on = Game.tool == slot;
             if (on) Box(new Rect(r.x - 4, r.y - 4, r.width + 8, r.height + 8), Hex("#ffc43b33"), 12);
             Box(r, on ? Hex("#3a2a10e6") : Hex("#14100bcc"), 8); Border(r, on ? Hex("#ffd66b") : Hex("#ffffff30"), 2, 8);
             Text(new Rect(r.x + 5, r.y + 2, 20, 14), keys[i], 11, Hex("#ffd66b"), true);
             Icon(new Rect(r.x + 17, r.y + 6, 24, 24), ic[i]);
-            int tier = Mathf.Clamp(Game.S.fg[i == 0 ? "a" : "p"], 0, Data.FG.Length - 1); var F = Data.FG[tier]; // what the tool is made of
+            int tier = Mathf.Clamp(Game.S.fg[i == 0 ? "a" : i == 1 ? "p" : "s"], 0, Data.FG.Length - 1); var F = Data.FG[tier]; // what the tool is made of
             Text(new Rect(r.x, r.y + 31, w, 13), F.n.Replace("Runed ", ""), 10, Painter.Hex(F.col), true, TextAnchor.MiddleCenter);
             Text(new Rect(r.x, r.y + 44, w, 13), names[i], 10, Color.white, false, TextAnchor.MiddleCenter);
-            if (Click(r) && !Menu.Open) Game.I.Select(i);
+            if (Click(r) && !Menu.Open) Game.I.Select(slot);
         }
     }
 
@@ -325,14 +328,14 @@ public class HUD : MonoBehaviour
         {
             if (t.state != "up") continue;
             float max = t.max, r = Mathf.Clamp01(t.hp / max);
-            var sp = cam.WorldToScreenPoint(R.W(new Vector3(t.x, t.rock ? 1.75f : 2.15f, t.z))); if (sp.z < 0) continue;
+            var sp = cam.WorldToScreenPoint(R.W(new Vector3(t.x, t.rock ? 1.75f : t.herb ? 1.9f : 2.15f, t.z))); if (sp.z < 0) continue;
             float x = Mathf.Clamp(sp.x / s, 100, W - 100), y = Mathf.Clamp((Screen.height - sp.y) / s, 150, Mathf.Max(150, H * .42f));
             float jolt = t.bump > .3f ? Mathf.Sin(Game.clock * 80) * 6 * t.bump : 0;
-            int need = t.rock ? 1 : 0; string note = t == aim && Game.tool != need ? "Equip the " + (need == 1 ? "pickaxe (2)" : "axe (1)") : "";
+            int need = Game.ToolOf(t); string note = t == aim && Game.tool != need ? "Equip the " + (need == 1 ? "pickaxe (" + Settings.KeyName("pick") : need == Game.SICKLE ? "sickle (" + Settings.KeyName("sickle") : "axe (" + Settings.KeyName("axe")) + ")" : "";
             float bw = 176, bh = 5 + 16 + 3 + 11 + (note != "" ? 16 : 0) + 6; var rect = new Rect(x + jolt - bw / 2, y - bh, bw, bh);
             var m = GUI.matrix; float sc = 1 + t.bump * .16f; GUIUtility.ScaleAroundPivot(new Vector2(sc, sc), new Vector2(x + jolt, y) * s);
             Panel(rect, Hex("#15100bd9"), Hex("#ffe2a855"), 8);
-            Text(new Rect(rect.x + 8, rect.y + 4, bw - 16, 16), (t.rock ? ROCKS : KINDS)[t.k].n, 13, Color.white, true, TextAnchor.MiddleLeft, false, false, true);
+            Text(new Rect(rect.x + 8, rect.y + 4, bw - 16, 16), t.Kd.n, 13, Color.white, true, TextAnchor.MiddleLeft, false, false, true);
             Text(new Rect(rect.x + 8, rect.y + 4, bw - 16, 16), Num(Mathf.Max(0, Mathf.Ceil(t.hp * 10) / 10)) + " / " + Num(max), 13, mute, true, TextAnchor.MiddleRight);
             var br = new Rect(rect.x + 8, rect.y + 23, bw - 16, 11); Box(br, Hex("#000000bb"), 3);
             Box(new Rect(br.x, br.y, br.width * t.ghost, br.height), Color.white, 3);
@@ -374,9 +377,9 @@ public class HUD : MonoBehaviour
         }
         Disc(Fix(0, 0), 118, Hex("#ffffff88")); Disc(Fix(0, 0), 116, Hex("#122016c0"));
         if (Game.realm != "base")
-            for (int i = 0; i < NR; i++)
+            for (int i = 0; i < Game.Cnt(); i++)
             {
-                float a = Mathf.PI / 2 - World.GateAngle(i), ox = -me.x * z, oz = -me.z * z, h = HALF * Mathf.Deg2Rad;
+                float a = Mathf.PI / 2 - World.GateAngle(i), ox = -me.x * z, oz = -me.z * z, h = Data.Sec(Game.realm) / 2 * Mathf.Deg2Rad;
                 var col = !Game.Open(i + Game.Off()) ? Hex("#5a141499") : i == S.level ? Hex("#ffd23f33") : Hex("#5ac85a22");
                 Vector2 P(float aa, float rr) { return new Vector2(ox + Mathf.Cos(aa) * rr, oz + Mathf.Sin(aa) * rr); }
                 for (int u = 0; u < 8; u++) for (int v = 0; v < 6; v++)
@@ -393,6 +396,7 @@ public class HUD : MonoBehaviour
         string[] tc = { "#3f8a55", "#6f9a30", "#d5e06a" }, rc = { "#b9bec4", "#111111", "#ff8c3a", "#6fe0ff" };
         foreach (var t in World.I.trees) if (t.state == "up" && t.g.gameObject.activeSelf) Dot(t.x, t.z, tc[t.k], 5);
         foreach (var t in World.I.rocks) if (t.state == "up" && t.g.gameObject.activeSelf) { float px = (t.x - me.x) * z, py = (t.z - me.z) * z; if (In(px, py)) Sq(px, py, Hex(rc[t.k]), 3); }
+        foreach (var t in World.I.herbs) if (t.state == "up" && t.g.gameObject.activeSelf) Dot(t.x, t.z, "#" + t.Kd.col.ToString("x6"), 4);
         foreach (var l in Game.logs) Dot(l.m.localPosition.x, l.m.localPosition.z, "#c08a54", 3);
         foreach (var b in Game.helpers) if (b.g.gameObject.activeSelf) Dot(b.x, b.z, "#ffffff", 4);
         // the sawmill and orbs stick to the rim when far away
@@ -402,7 +406,7 @@ public class HUD : MonoBehaviour
             if (sq) Sq(dx, dz, col, 10); else Disc(Scr(dx, dz), 8, col);
         }
         Rim(0, -3.4f, Hex("#ff8a2a"), true);
-        if (Game.realm != "base" && S.level < NR) { var q = World.Polar(World.GateAngle(S.level), 44); Rim(q.x, q.y, Hex("#ffe14a"), false); }
+        if (Game.realm != "base" && S.level < Game.Cnt()) { var q = World.Polar(World.GateAngle(S.level), 44); Rim(q.x, q.y, Hex("#ffe14a"), false); }
         foreach (var o in Game.orbs) Rim(o.x, o.z, Painter.Hex(BUFFS[o.type].c), false);
         Tri(Fix(0, -13), Fix(8, 8), Fix(-8, 8), Color.white);
         GL.End(); GL.PopMatrix();

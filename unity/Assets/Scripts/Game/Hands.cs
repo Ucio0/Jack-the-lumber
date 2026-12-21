@@ -7,7 +7,7 @@ using static R;
 public class Hands
 {
     public const int LAYER = 31;
-    public Transform root, axe, handle, axeHead, pickHead; public Transform[] props = new Transform[3];
+    public Transform root, axe, handle, axeHead, pickHead, sickleHead; public Transform[] props = new Transform[3];
     public Material head, glove, heroSkin; public Camera cam;
     public static Hands I;
 
@@ -33,7 +33,7 @@ public class Hands
             add(props[1], Geo.Cylinder(.065f, .065f, .2f, 24), red, 0, 0, 0); add(props[1], Geo.Cylinder(.068f, .068f, .035f, 24), steel2, 0, .11f, 0); add(props[1], Geo.Cylinder(.04f, .045f, .05f, 20), dark, 0, .15f, 0);
             add(props[2], Geo.Cylinder(.045f, .04f, .17f, 24), brass, 0, -.02f, 0); add(props[2], Geo.Cylinder(.058f, .055f, .14f, 24), brass, 0, .13f, 0); add(props[2], Geo.Cylinder(.05f, .05f, .01f, 24), dark, 0, .205f, 0);
         }
-        axeHead = Sc.Group(0, 0, 0, axe); pickHead = Sc.Group(0, 0, 0, axe);
+        axeHead = Sc.Group(0, 0, 0, axe); pickHead = Sc.Group(0, 0, 0, axe); sickleHead = Sc.Group(0, 0, 0, axe);
         {
             var sh = new Shape2().MoveTo(-.06f, -.045f).LineTo(.03f, -.04f).QuadTo(.1f, -.06f, .14f, -.11f).QuadTo(.19f, 0, .14f, .11f).QuadTo(.1f, .05f, .03f, .04f).LineTo(-.06f, .045f);
             var m = Sc.Mesh(Geo.Extrude(sh, .035f, .008f, .008f, 2).Translate(0, 0, -.018f), head, axeHead, false); m.At(0, .45f, 0); m.Rot(0, Mathf.PI / 2, 0);
@@ -44,7 +44,14 @@ public class Hands
             trim = M.Std(0xffffff, metal: .7f, rough: .08f, emissive: 0x222222);
             var es = new Shape2().MoveTo(.095f, -.072f).LineTo(.142f, -.116f).QuadTo(.198f, 0, .142f, .116f).LineTo(.095f, .072f).QuadTo(.128f, 0, .095f, -.072f);
             var e1 = Sc.Mesh(Geo.Extrude(es, .046f, .007f, .007f, 2).Translate(0, 0, -.023f), trim, axeHead, false); e1.At(0, .45f, 0); e1.Rot(0, Mathf.PI / 2, 0);
-            edges = new Transform[3]; edges[0] = e1; int n = 1;
+            edges = new Transform[4]; edges[0] = e1; int n = 1;
+            // the sickle: a long crescent on a ferrule, with its cutting edge along the inside
+            var sk = new Shape2().MoveTo(-.025f, -.03f).QuadTo(-.05f, .2f, .11f, .22f).QuadTo(.27f, .21f, .29f, .02f).QuadTo(.22f, .15f, .11f, .15f).QuadTo(.02f, .145f, .025f, -.03f).LineTo(-.025f, -.03f);
+            var sm = Sc.Mesh(Geo.Extrude(sk, .022f, .006f, .006f, 2).Translate(0, 0, -.011f), head, sickleHead, false); sm.At(0, .47f, 0); sm.Rot(0, Mathf.PI / 2, 0);
+            var se = new Shape2().MoveTo(.29f, .02f).QuadTo(.22f, .15f, .11f, .15f).QuadTo(.02f, .145f, .025f, .02f).QuadTo(.05f, .128f, .11f, .133f).QuadTo(.21f, .135f, .29f, .02f);
+            var e3 = Sc.Mesh(Geo.Extrude(se, .032f, .005f, .005f, 2).Translate(0, 0, -.016f), trim, sickleHead, false); e3.At(0, .47f, 0); e3.Rot(0, Mathf.PI / 2, 0); edges[3] = e3;
+            Sc.Mesh(Geo.Cylinder(.033f, .033f, .07f, 14), head, sickleHead, false).At(0, .46f, 0);
+            sickleHead.Vis(false);
             foreach (var s in new[] { -1, 1 }) // the outer third of each pick arm
             {
                 var ps = new Shape2().MoveTo(s * .125f, .036f).QuadTo(s * .2f, -.005f, s * .252f, -.096f).QuadTo(s * .18f, -.028f, s * .112f, -.004f).LineTo(s * .125f, .036f);
@@ -87,8 +94,8 @@ public class Hands
     {
         if (gemM == null)
         {
-            gemM = M.Std(0xffffff, emissive: 0xffffff, emissiveIntensity: 1.6f); gems = new Transform[2]; int i = 0;
-            foreach (var (h, y) in new[] { (axeHead, .52f), (pickHead, .53f) }) { var o = Sc.Mesh(Geo.Octahedron(.03f), gemM, h, false); o.localPosition = new Vector3(0, y, 0); o.gameObject.layer = LAYER; gems[i++] = o; }
+            gemM = M.Std(0xffffff, emissive: 0xffffff, emissiveIntensity: 1.6f); gems = new Transform[3]; int i = 0;
+            foreach (var (h, y) in new[] { (axeHead, .52f), (pickHead, .53f), (sickleHead, .53f) }) { var o = Sc.Mesh(Geo.Octahedron(.03f), gemM, h, false); o.localPosition = new Vector3(0, y, 0); o.gameObject.layer = LAYER; gems[i++] = o; }
         }
         // higher levels are smoother and glow a little in their own colour
         head.SetColor("_Color", col); head.SetColor("_EmissionColor", C(em) + col * (tier > 0 ? .06f + .025f * tier : 0));
@@ -116,13 +123,19 @@ public class Hands
         float raise = Mathf.Pow(1 - me.equip, 3), narrow = Mathf.Min(1, cam.aspect), up = Mathf.Max(0, -a), down = Mathf.Max(0, a);
         axe.At(.3f * narrow + Mathf.Sin(me.bob) * .018f * amt - down * .17f + up * .05f + me.swayX, -.235f - Mathf.Abs(Mathf.Cos(me.bob)) * .022f * amt + up * .085f - down * .04f + Mathf.Sin(clock * 1.7f) * .006f - raise * .5f - me.swayY, -.66f + up * .06f - down * .07f);
         axe.Rot(-.35f + up * .62f - down * .78f + raise * .9f, -.25f + me.swayX * 1.4f - down * .12f, .28f - up * .3f + down * .52f);
-        if (me.insp > 0 && tool < 2)
+        if (tool == Game.SICKLE)
+        {
+            // a flat sweep from right to left instead of the overhead chop
+            axe.At(.3f * narrow + up * .2f - down * .42f + Mathf.Sin(me.bob) * .018f * amt + me.swayX, -.22f - Mathf.Abs(Mathf.Cos(me.bob)) * .022f * amt - down * .03f + Mathf.Sin(clock * 1.7f) * .006f - raise * .5f, -.66f - down * .1f + up * .06f);
+            axe.Rot(-.5f - down * .5f + up * .2f + raise * .9f, -.35f - up * .7f + down * 1.1f, .35f - up * .5f + down * 1.0f);
+        }
+        if (me.insp > 0 && (tool < 2 || tool == Game.SICKLE))
         {
             float q = 1 - me.insp / 2.4f, e2 = Mathf.Sin(Mathf.Min(1, q) * Mathf.PI), e3 = e2 * e2 * (3 - 2 * e2);
             axe.At((.3f - .12f * e3) * narrow, -.235f + .1f * e3, -.66f + .1f * e3);
             axe.Rot(-.35f - .25f * e3, -.25f + e3 * (.5f + Mathf.Sin(q * TAU * 1.5f) * .35f), .28f - .2f * e3 + e3 * Mathf.Sin(q * TAU) * .15f);
         }
-        axeHead.Vis(tool == 0); pickHead.Vis(tool == 1); handle.Vis(tool < 2);
+        axeHead.Vis(tool == 0); pickHead.Vis(tool == 1); sickleHead.Vis(tool == Game.SICKLE); handle.Vis(tool < 2 || tool == Game.SICKLE);
         for (int i = 0; i < 3; i++) props[i].Vis(tool == i + 2);
     }
 }

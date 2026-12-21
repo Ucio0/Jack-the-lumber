@@ -40,6 +40,7 @@ public static class Snd
             case "deny": bus = Synth.UI; T(150, .12f, .2f, "square", 110); break;
             case "bird": { bus = Synth.AMB; float f = rnd(2400, 3800); for (int i = 0; i < 3; i++) T(f * rnd(.9f, 1.15f), .09f, .035f, "sine", f * rnd(.8f, 1.3f), i * .13f); break; }
             case "step": Step(); break;
+            case "snip": { bus = Synth.FX; float k = rnd(.92f, 1.1f); H(4200 * k, .09f, .5f, "highpass"); H(2400 * k, .07f, .35f, "bandpass", .02f, 2); T(900 * k, .08f, .1f, "triangle", 420); break; }
         }
     }
     static void Step()
@@ -76,7 +77,7 @@ public static class Snd
     static void MusicTick()
     {
         if (Quiet || (Game.bs != null && !Game.bs.dead)) return;
-        string r = Game.realm; int[] sc = r == "mine" ? new[] { 0, 3, 5, 7, 10 } : new[] { 0, 2, 4, 7, 9 }; float root = r == "mine" ? 110 : r == "wood" ? 146.8f : 130.8f;
+        string r = Game.realm; int[] sc = r == "mine" ? new[] { 0, 3, 5, 7, 10 } : r == "herb" ? new[] { 0, 2, 4, 6, 9 } : new[] { 0, 2, 4, 7, 9 }; float root = r == "mine" ? 110 : r == "wood" ? 146.8f : 130.8f;
         int prog = new[] { 0, 3, 1, 4, 2 }[chordI++ % 5];
         for (int k = 0; k < 3; k++) { int n = sc[(prog + k * 2) % 5] + (prog + k * 2 >= 5 ? 12 : 0); P(root * Mathf.Pow(2, n / 12f), 9, .05f, k * .35f); }
         P(root / 2, 10, .06f);

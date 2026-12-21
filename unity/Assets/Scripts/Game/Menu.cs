@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Collections.Generic;
 using UnityEngine;
 using static Data;
@@ -187,13 +188,20 @@ public static class Menu
             {
                 var r = Rules.BuyAll(gg); if (r.n == 0) return; Game.I.Sfx("buy"); S.Save(); HUD.Toast("Bought " + r.n + (r.n == 1 ? " upgrade" : " upgrades") + " for " + Rules.N(r.cost) + " coins");
             }, any);
-            var items = Array.FindAll(SHOP, s => s.g == gname); var cards = new Card[items.Length];
+            var items = Array.FindAll(SHOP, s => s.g == gname && (S.herbOpen != 0 || (s.k != "sickle" && s.k != "press" && s.k != "compost" && s.k != "satchel"))); var cards = new Card[items.Length];
             for (int i = 0; i < items.Length; i++)
             {
                 var s = items[i]; int lv = S.up[s.k]; bool done = s.max > 0 && lv >= s.max;
                 cards[i] = new Card { icon = UIC.TryGetValue(s.k, out var ic) ? ic : null, nm = s.n, ds = s.d, pips = s.max > 0 && s.max <= 12 ? s.max : -1, levelText = !(s.max > 0 && s.max <= 12), lv = lv, maxed = done, cost = done ? "Maxed" : Rules.Cost2(s), disabled = done || S.coins < Rules.Price(s) };
             }
             Grid(items.Length, 270, (i, w) => CardH(cards[i], w), (i, r) => { if (DrawCard(cards[i], r) && Rules.Buy(items[i])) { Game.I.Sfx("buy"); S.Save(); } });
+        }
+        if (S.herbOpen != 0)
+        {
+            Sec("Your potions", "Brew them at the Alchemy bench");
+            var keys = POTIONS.Select(p => p.k).ToArray();
+            Card Pc(int i) { var k = keys[i]; var b = BUFFS[k]; int have = State.Get(S.pot, k); bool on = Rules.Buff(k); return new Card { icon = k, nm = b.n, ds = b.d, cost = have > 0 ? "Drink (" + have + ")" + (on ? " · working" : "") : "None bottled", disabled = have == 0 }; }
+            Grid(keys.Length, 270, (i, w) => CardH(Pc(i), w), (i, r) => { if (DrawCard(Pc(i), r) && Rules.Drink(keys[i])) Game.I.Sfx("power"); });
         }
         { int own = 0; foreach (var q in ART) if (State.Get(S.art, q.k) != 0) own++; Sec("Carvings", own + "/" + ART.Length); }
         Grid(ART.Length, 270, (i, w) => 54, (i, r) =>
@@ -245,20 +253,22 @@ public static class Menu
         Note((Base ? "" : "Visit your Base to train. ") + "Beds " + Mathf.Min(n, beds) + "/" + beds + (n > beds ? " · build more houses so everyone can sleep" : "") + " · Crew " + n + "/" + WMAX, 14);
         sy += 14;
         var hire = new[] { ("lumberjack", "axe", "Hire a lumberjack", "Fells trees in the Forest"), ("miner", "pick", "Hire a miner", "Breaks rocks in the Mine") };
+        if (S.herbOpen != 0) hire = hire.Append(("botanist", "sickle", "Hire a botanist", "Cuts herbs in the Herb Wilds")).ToArray();
         Card Hc(int i) { var h = hire[i]; return new Card { icon = h.Item2, nm = h.Item3, ds = h.Item4 + " · next hire costs more each time", cost = full ? "Crew full" : N(k) + " coins", maxed = full, disabled = full || S.coins < k }; }
-        Grid(2, 270, (i, w) => CardH(Hc(i), w), (i, r) => { if (DrawCard(Hc(i), r)) Game.I.Hire(hire[i].Item1); });
+        Grid(hire.Length, 270, (i, w) => CardH(Hc(i), w), (i, r) => { if (DrawCard(Hc(i), r)) Game.I.Hire(hire[i].Item1); });
         // send a whole class to one district
         sy += 8; float bx = x0;
-        foreach (var (c, rl, lab) in new[] { ("lumberjack", "wood", "Send all lumberjacks"), ("miner", "mine", "Send all miners") })
+        foreach (var (c, rl, lab) in new[] { ("lumberjack", "wood", "Send all lumberjacks"), ("miner", "mine", "Send all miners"), ("botanist", "herb", "Send all botanists") })
         {
-            int mx = Mathf.Min(NR - 1, S.lv[rl]); if (!bulkSel.ContainsKey(c)) bulkSel[c] = 0; bulkSel[c] = Mathf.Clamp(bulkSel[c], 0, mx);
-            string dn = (bulkSel[c] + 1) + ". " + DIST[(rl == "mine" ? NR : 0) + bulkSel[c]].n; float sw = Mathf.Max(150, TextW(dn, 14, true) + 56), bw = TextW(lab, 14, true) + 26;
+            if (rl == "herb" && S.herbOpen == 0) continue;
+            int mx = Mathf.Min(Data.Count(rl) - 1, S.lv[rl]); if (!bulkSel.ContainsKey(c)) bulkSel[c] = 0; bulkSel[c] = Mathf.Clamp(bulkSel[c], 0, mx);
+            string dn = (bulkSel[c] + 1) + ". " + DIST[Data.First(rl) + bulkSel[c]].n; float sw = Mathf.Max(150, TextW(dn, 14, true) + 56), bw = TextW(lab, 14, true) + 26;
             if (bx + sw + bw + 6 > x0 + cw) { bx = x0; sy += 40; }
             int v = Stepper(new Rect(bx, sy, sw, 32), dn, bulkSel[c], mx, true); bulkSel[c] = v; bx += sw + 6;
             if (Btn(new Rect(bx, sy, bw, 32), lab, Hex("#ffffff10"), cream, 14, Base, 10, Hex("#ffffff14"), true))
             {
                 var l = S.wk.FindAll(w => w.c == c); foreach (var w in l) w.d = v;
-                HUD.Toast(l.Count + " " + (c == "miner" ? "miners" : "lumberjacks") + " sent to " + DIST[(c == "miner" ? NR : 0) + v].n, 3); Game.I.Sfx("step"); S.Save();
+                HUD.Toast(l.Count + " " + c + "s sent to " + DIST[Data.First(rl) + v].n, 3); Game.I.Sfx("step"); S.Save();
             }
             bx += bw + 12;
         }
@@ -279,19 +289,19 @@ public static class Menu
     }
     static void WorkerCard(Worker w)
     {
-        sy += 12; string rl = Rules.Wrl(w); int mx = Mathf.Min(NR - 1, S.lv[rl]), ri = Mathf.Min(w.d, mx), off = rl == "mine" ? NR : 0;
+        sy += 12; string rl = Rules.Wrl(w); int mx = Mathf.Min(Data.Count(rl) - 1, S.lv[rl]), ri = Mathf.Min(w.d, mx), off = Data.First(rl);
         int pl = Rules.ProfLv(w, ri); float px = w.Px(ri), lo = pl * pl * 3, hi = (pl + 1) * (pl + 1) * 3;
-        string trait = "Trait: " + Rules.TRAITS[w.tr][0] + " · " + Rules.TRAITS[w.tr][1] + " · " + (w.c == "miner" ? "digs" : "chops") + " " + (1 + .1f * (w.str - 1)).ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) + "× speed";
+        string trait = "Trait: " + Rules.TRAITS[w.tr][0] + " · " + Rules.TRAITS[w.tr][1] + " · " + (w.c == "miner" ? "digs" : w.c == "botanist" ? "gathers" : "chops") + " " + (1 + .1f * (w.str - 1)).ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) + "× speed";
         float inner = cw - 28; int barCols = inner >= 368 ? 2 : 1; float trH = TextH(trait, 12, inner);
         float h = 12 + 32 + 8 + 16 + 8 + (barCols == 2 ? 16 : 40) + 8 + 32 + 8 + 46 + 8 + trH + 12; var r = new Rect(x0, sy, cw, h);
         if (Vis(r))
         {
             Grad(r, Hex("#ffffff0c"), Hex("#ffffff05"), 14); Border(r, Hex("#ffffff14"), 1, 14);
             float y = r.y + 12, x = r.x + 14;
-            Icon(new Rect(x, y + 6, 20, 20), w.c == "miner" ? "pick" : "axe");
+            Icon(new Rect(x, y + 6, 20, 20), w.c == "miner" ? "pick" : w.c == "botanist" ? "sickle" : "axe");
             w.n = NameField(new Rect(x + 28, y, 130, 32), w.n);
             float cx = x + 28 + 138;
-            foreach (var (t, lvChip) in new[] { (w.c == "miner" ? "Miner" : "Lumberjack", false), (Mathf.RoundToInt(w.tot) + " jobs done", true) })
+            foreach (var (t, lvChip) in new[] { (w.c == "miner" ? "Miner" : w.c == "botanist" ? "Botanist" : "Lumberjack", false), (Mathf.RoundToInt(w.tot) + " jobs done", true) })
             { float tw = TextW(t, 11, true) + 16; var cr = new Rect(cx, y + 6, tw, 20); Box(cr, Hex("#ffffff14"), 10); Text(cr, t, 11, goldT, true, TextAnchor.MiddleCenter); cx += tw + 8; }
             y += 40; Text(new Rect(x, y, inner, 16), string.IsNullOrEmpty(w.st) ? "Ready to work" : w.st, 12, mute2); y += 24;
             float bw = barCols == 2 ? (inner - 8) / 2 : inner;
@@ -372,11 +382,12 @@ public static class Menu
     {
         var parts = new List<string>(); foreach (var t in RELIC_T) parts.Add("<b>+" + Mathf.RoundToInt(Rules.Ab(t.k) * 100) + "%</b> " + System.Text.RegularExpressions.Regex.Replace(t.d, @"^\+\d+% ", ""));
         Note("Relics are earned the first time you defeat a district guardian and stay forever, even after rebirth.\n" + string.Join(" · ", parts));
-        foreach (var (rl, title) in new[] { ("wood", "Forest guardians"), ("mine", "Mine guardians") })
+        foreach (var (rl, title) in new[] { ("wood", "Forest guardians"), ("mine", "Mine guardians"), ("herb", "Herb Wilds guardians") })
         {
-            Sec(title); int off = rl == "mine" ? NR : 0;
-            Card Mk(int i) { int gi = off + i; bool own = State.Get(S.bk, gi.ToString()) != 0; var t = RELIC_T[gi % 6]; return new Card { icon = own ? t.i : "lock", nm = own ? DIST[gi].n + " " + RELIC_N[gi % 6] : "Locked relic", ds = own ? t.d : "Defeat the " + DIST[gi].n + " guardian", grey = !own, lockDim = !own }; }
-            Grid(NR, 270, (i, w) => CardH(Mk(i), w), (i, r) => DrawCard(Mk(i), r));
+            if (rl == "herb" && S.herbOpen == 0) continue;
+            Sec(title); int off = Data.First(rl);
+            Card Mk(int i) { int gi = off + i; bool own = State.Get(S.bk, gi.ToString()) != 0; var t = RELIC_T[gi % 6]; return new Card { icon = own ? t.i : "lock", nm = own ? Game.RelicName(gi) : "Locked relic", ds = own ? t.d : "Defeat the " + DIST[gi].n + " guardian", grey = !own, lockDim = !own }; }
+            Grid(Data.Count(rl), 270, (i, w) => CardH(Mk(i), w), (i, r) => DrawCard(Mk(i), r));
         }
     }
 
@@ -385,13 +396,14 @@ public static class Menu
     static void GearStation()
     {
         Box(new Rect(0, 0, W, H), Hex("#0a0705e8"));
-        float w = Mathf.Min(660, W * .96f), h = 420, x = (W - w) / 2, y = Mathf.Max(8, (H - h) / 2), cardW = (w - 36 - 12) / 2;
+        int sets = S.herbOpen != 0 ? 3 : 2; float w = Mathf.Min(sets == 3 ? 940 : 660, W * .96f), h = 420, x = (W - w) / 2, y = Mathf.Max(8, (H - h) / 2), cardW = (w - 36 - 12 * (sets - 1)) / sets;
         Panel(new Rect(x, y, w, h), Hex("#1a140d"), Hex("#ffffff20"), 14);
         Text(new Rect(x + 18, y + 14, w - 36, 28), "Gear", 22, cream, true, TextAnchor.UpperLeft, false, true);
         Text(new Rect(x + 18, y + 44, w - 36, 18), "You can wear one set at a time. Pieces drop while you chop and mine.", 12, mute2);
         int i = 0;
         foreach (var kv in GEAR)
         {
+            if (kv.Key == "bt" && S.herbOpen == 0) continue;
             var k = kv.Key; var G = kv.Value; float cx = x + 18 + i++ * (cardW + 12), cy = y + 70; int own = 0, worn = 0;
             foreach (var p in G.p) { if (State.Get(S.gear, k + "_" + p.sl) != 0) own++; if (Rules.GOn(k, p.sl)) worn++; }
             var card = new Rect(cx, cy, cardW, 284); Grad(card, Hex("#ffffff0c"), Hex("#ffffff05"), 14); Border(card, worn > 0 ? accent : Hex("#ffffff14"), worn > 0 ? 2 : 1, 14);
@@ -432,13 +444,14 @@ public static class Menu
         float w = Mathf.Min(520, W * .94f), h = 500, x = (W - w) / 2, y = Mathf.Max(4, (H - h) / 2), inner = w - 36;
         Panel(new Rect(x, y, w, h), Hex("#1a120c"), Hex("#ff8a3040"), 14);
         Text(new Rect(x + 18, y + 14, inner, 28), "Forge", 22, cream, true, TextAnchor.UpperLeft, false, true);
-        int tab = 0;
-        foreach (var (k, nm) in new[] { ("a", "Axe"), ("p", "Pickaxe") })
+        int tab = 0, tabs = S.herbOpen != 0 ? 3 : 2;
+        foreach (var (k, nm) in new[] { ("a", "Axe"), ("p", "Pickaxe"), ("s", "Sickle") })
         {
-            var tr = new Rect(x + w - 18 - 200 + tab++ * 102, y + 12, 98, 30); bool on = forgeK == k;
+            if (k == "s" && tabs < 3) continue;
+            var tr = new Rect(x + w - 18 - tabs * 102 + 4 + tab++ * 102, y + 12, 98, 30); bool on = forgeK == k;
             if (Btn(tr, nm, on ? accent : Hex("#ffffff12"), on ? Hex("#25170a") : mute, 14, true, 10, null, true)) { forgeK = k; forgeHits = 0; forgeDone = null; }
         }
-        int t = S.fg[forgeK]; var F = FG[t]; var Nx = t + 1 < FG.Length ? FG[t + 1] : null; string tool = forgeK == "a" ? "Axe" : "Pickaxe";
+        int t = S.fg[forgeK]; var F = FG[t]; var Nx = t + 1 < FG.Length ? FG[t + 1] : null; string tool = forgeK == "a" ? "Axe" : forgeK == "p" ? "Pickaxe" : "Sickle";
         Text(new Rect(x + 18, y + 50, inner, 20), Nx != null ? F.n + " (level " + (t + 1) + ")  →  " + Nx.n + " (level " + (t + 2) + ")" : F.n + " · highest level", 15, Hex("#ffe19a"), true, TextAnchor.MiddleCenter);
         if (Nx != null) Text(new Rect(x + 18, y + 70, inner, 16), "+" + Mathf.RoundToInt(Nx.dmg * 100) + "% damage · +" + Mathf.RoundToInt(Nx.luck * 100) + "% lucky hits · +" + Mathf.RoundToInt(Nx.x * 100) + "% extra drops" + (t + 1 == 6 ? " · opens the corrupted district" : ""), 12, mute2, false, TextAnchor.MiddleCenter);
 
@@ -455,8 +468,8 @@ public static class Menu
         Turned(toolR.center, 90, () =>
         {
             var hr = new Rect(toolR.x, toolR.y, toolR.width, toolR.height);
-            Tinted(hr, "haft", Color.white); Tinted(hr, forgeK == "a" ? "axehead" : "pickhead", metal);
-            if (t > 0 || forgeDone != null) Tinted(hr, forgeK == "a" ? "axeedge" : "pickedge", new Color(1, 1, 1, .35f + .45f * shine));
+            Tinted(hr, "haft", Color.white); Tinted(hr, forgeK == "a" ? "axehead" : forgeK == "p" ? "pickhead" : "sicklehead", metal);
+            if (t > 0 || forgeDone != null) Tinted(hr, forgeK == "a" ? "axeedge" : forgeK == "p" ? "pickedge" : "sickleedge", new Color(1, 1, 1, .35f + .45f * shine));
         });
         // hammer: rests raised, slams down on a strike
         if (Nx != null)
@@ -544,7 +557,7 @@ public static class Menu
             sy += h;
         }
         Sec("Prestige tree", S.acorns + " to spend");
-        var branches = new List<string>(); foreach (var q in PERKS) if (!branches.Contains(q.b)) branches.Add(q.b);
+        var branches = new List<string>(); foreach (var q in PERKS) if (!branches.Contains(q.b) && (q.b != "herb" || S.herbOpen != 0)) branches.Add(q.b);
         int cols = Mathf.Max(1, Mathf.FloorToInt((cw + 14) / (210 + 14))); float colW = (cw - 14 * (cols - 1)) / cols; float rowTop = sy, rowMax = sy;
         // room for the longest name and text any level can show, so nothing moves when you buy
         float nameH = 0, textH = 0;
@@ -658,6 +671,15 @@ public static class Menu
         string title = ""; string intro = null;
         switch (station)
         {
+            case "alchemy":
+                title = "Alchemy bench"; intro = "Brew potions from the herbs you have sold. Drink a bottle here or from the Upgrades tab (Tab).";
+                foreach (var p in POTIONS)
+                {
+                    var key = p.k; var b = BUFFS[key]; int have = State.Get(S.pot, key);
+                    rows.Add(("Brew " + b.n, b.d + " for " + (int)(b.t / 60) + " min. Bottles: " + have, p.cost, () => S.pot[key] = State.Get(S.pot, key) + 1, "Brew", null));
+                    if (have > 0) rows.Add(("Drink " + b.n, "You have " + have + (Rules.Buff(key) ? ". Already working." : "."), null, () => { Rules.Drink(key); HUD.Toast(b.n + " · " + b.d, 3); Game.I.Sfx("power"); }, "Drink", null));
+                }
+                break;
             case "saw":
                 title = "Sawmill";
                 foreach (int n in new[] { 1, 10, Mathf.Max(1, Rules.WoodN() / 2) }) { int nn = n; rows.Add(("Refine planks x" + nn, "Wood is sawn into planks (2 wood each). You have " + S.pl + " planks and " + Rules.WoodN() + " wood.", new[] { ("wood", 2 * nn) }, () => { S.pl += nn; Village.I.Work("saw"); }, "Refine", null)); }
@@ -700,7 +722,7 @@ public static class Menu
         if (e.type == EventType.ScrollWheel) { stScroll = Mathf.Clamp(stScroll + e.delta.y * 22, 0, Mathf.Max(0, h + 20 - H)); e.Use(); }
         float y = h + 20 < H ? (H - h) / 2 : 10 - stScroll;
         var card = new Rect(x, y, w, h); Panel(card, Hex("#1a140d"), Hex("#ffffff20"), 14);
-        float yy = y + 18; Icon(new Rect(x + 18, yy, 30, 30), station == "saw" ? "saw" : station == "house" ? "home" : station == "kiln" ? "bricks" : station == "cut" ? "cutter" : station == "carve" ? "chisel" : "ring");
+        float yy = y + 18; Icon(new Rect(x + 18, yy, 30, 30), station == "saw" ? "saw" : station == "house" ? "home" : station == "kiln" ? "bricks" : station == "cut" ? "cutter" : station == "carve" ? "chisel" : station == "alchemy" ? "cauldron" : "ring");
         Text(new Rect(x + 56, yy, inner - 38, 30), title, 22, cream, true, TextAnchor.UpperLeft, false, true); yy += 32;
         if (intro != null) { float ih = TextH(intro, 12, inner); Text(new Rect(x + 18, yy, inner, ih), intro, 12, mute2, false, TextAnchor.UpperLeft, true); yy += ih + 4; }
         foreach (var r in rows)
@@ -755,7 +777,7 @@ public static class Menu
     }
     static string ActIcon(string label)
     {
-        switch (label) { case "Build": return "home"; case "Upgrade": return "up"; case "Cut": case "Carve": return "chisel"; case "Craft": return "ring"; default: return "anvil"; }
+        switch (label) { case "Build": return "home"; case "Upgrade": return "up"; case "Cut": case "Carve": return "chisel"; case "Craft": return "ring"; case "Brew": return "cauldron"; case "Drink": return "p_elixir"; default: return "anvil"; }
     }
     static float CostH((string k, int n)[] cost, float w)
     {
@@ -778,6 +800,7 @@ public static class Menu
     }
     static string RowIcon(string t)
     {
+        foreach (var p in POTIONS) if (t.EndsWith(BUFFS[p.k].n)) return p.k;
         if (t.StartsWith("Necklace")) return "necklace"; if (t.StartsWith("Ring")) return "ring"; if (t.StartsWith("Refine planks")) return "plank"; if (t.StartsWith("Refine bricks")) return "bricks"; if (t.StartsWith("Build house")) return "home"; if (t.StartsWith("Upgrade")) return "up";
         if (t.StartsWith("Cut an emerald") || t.Contains("emerald")) return "emerald"; if (t.StartsWith("Cut a diamond") || t.Contains("diamond")) return "diamond";
         return "chisel";

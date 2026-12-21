@@ -8,9 +8,9 @@ public static class Settings
     const string KEY = "timber-trail-v1-set", MUTE = "timber-trail-v1-mute";
     public static float master = .2f, music = .5f, amb = .7f, fx = .9f, ui = .8f;
     public static string season = "auto"; public static int steps = 1;
-    public static readonly string[] ACTIONS = { "fwd", "back", "left", "right", "axe", "pick", "throw", "hook", "inspect" };
-    public static readonly Dictionary<string, string> KBN = new Dictionary<string, string> { { "fwd", "Forward" }, { "back", "Back" }, { "left", "Left" }, { "right", "Right" }, { "axe", "Axe" }, { "pick", "Pickaxe" }, { "throw", "Throw" }, { "hook", "Hook" }, { "inspect", "Inspect" } };
-    public static readonly Dictionary<string, KeyCode> KB0 = new Dictionary<string, KeyCode> { { "fwd", KeyCode.W }, { "back", KeyCode.S }, { "left", KeyCode.A }, { "right", KeyCode.D }, { "axe", KeyCode.Alpha1 }, { "pick", KeyCode.Alpha2 }, { "throw", KeyCode.F }, { "hook", KeyCode.Alpha3 }, { "inspect", KeyCode.G } };
+    public static readonly string[] ACTIONS = { "fwd", "back", "left", "right", "axe", "pick", "throw", "hook", "inspect", "sickle" };
+    public static readonly Dictionary<string, string> KBN = new Dictionary<string, string> { { "fwd", "Forward" }, { "back", "Back" }, { "left", "Left" }, { "right", "Right" }, { "axe", "Axe" }, { "pick", "Pickaxe" }, { "throw", "Throw" }, { "hook", "Hook" }, { "inspect", "Inspect" }, { "sickle", "Sickle" } };
+    public static readonly Dictionary<string, KeyCode> KB0 = new Dictionary<string, KeyCode> { { "fwd", KeyCode.W }, { "back", KeyCode.S }, { "left", KeyCode.A }, { "right", KeyCode.D }, { "axe", KeyCode.Alpha1 }, { "pick", KeyCode.Alpha2 }, { "throw", KeyCode.F }, { "sickle", KeyCode.Alpha4 }, { "hook", KeyCode.Alpha3 }, { "inspect", KeyCode.G } };
     public static readonly Dictionary<string, KeyCode> KB = new Dictionary<string, KeyCode>(KB0);
     static bool loaded;
     public static bool infGold; // test switch, not saved
