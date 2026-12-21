@@ -84,6 +84,8 @@ public class FX
         }
     }
     public Geo[] notchGeoList;
+    // fewer pieces in every burst: the screen was too busy
+    static int Cut(int n) { return n <= 1 ? n : Mathf.Max(1, Mathf.RoundToInt(n * .4f)); }
 
     public static Material ItemMat(string item)
     {
@@ -98,15 +100,17 @@ public class FX
     }
     public void Burst(float px, float py, float pz, Material mat, int n, float sp = 2.5f)
     {
-        bool spark = mat == sparkMat;
+        bool spark = mat == sparkMat; n = Cut(n);
         for (int i = 0; i < n; i++) Piece(chipGeo, mat, px, py, pz, rnd(-sp, sp), rnd(.5f, sp * 1.5f), rnd(-sp, sp), spark ? rnd(.2f, .45f) : rnd(.7f, 1.5f), spark ? rnd(.25f, .6f) : rnd(.8f, 1.7f));
     }
     public void Leaves(float px, float py, float pz, int n, float spread, int k)
     {
+        n = Cut(n);
         for (int i = 0; i < n; i++) Piece(bitGeo, leafFall[k == 2 ? 2 : Random.value < .5f ? 0 : 1], px + rnd(-spread, spread), py + rnd(-.8f, .8f), pz + rnd(-spread, spread), rnd(-.7f, .7f), rnd(-.2f, .8f), rnd(-.7f, .7f), rnd(.8f, 1.5f), rnd(2, 3.8f), 2.2f);
     }
     public void Shards(float px, float py, float pz, Material mat, int n, float sp, float lo, float hi)
     {
+        n = Cut(n);
         for (int i = 0; i < n; i++) { float a = rnd(0, TAU), s = rnd(.3f, sp); Piece(W.shardGeo, mat, px + Mathf.Cos(a) * .35f, py + rnd(-.35f, .45f), pz + Mathf.Sin(a) * .35f, Mathf.Cos(a) * s, rnd(1, sp * 1.4f), Mathf.Sin(a) * s, rnd(lo, hi), rnd(1.6f, 2.8f)); }
     }
     public void Flare(float px, float py, float pz, int color, float size, float life = .22f)
@@ -116,6 +120,7 @@ public class FX
     }
     public void Dust(float px, float py, float pz, int n, int color, float size, float spread)
     {
+        n = Cut(n);
         for (int i = 0; i < n; i++)
         {
             var s = Spr.Make(puffTex, false, true); s.color = C(color); s.t.localPosition = V(px + rnd(-spread, spread), py + rnd(0, spread * .5f), pz + rnd(-spread, spread));

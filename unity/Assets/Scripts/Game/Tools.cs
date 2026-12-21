@@ -30,6 +30,16 @@ public partial class Game
         return float.PositiveInfinity;
     }
 
+    // distance along the ray to an upright ellipsoid (radius r sideways, ry up and down), infinity when it misses
+    static float RayBlob(Vector3 o, Vector3 d, float cx, float cy, float cz, float r, float ry)
+    {
+        float k = r / Mathf.Max(.01f, ry); // squash y so the ellipsoid is a sphere
+        var p = new Vector3(o.x - cx, (o.y - cy) * k, o.z - cz); var q = new Vector3(d.x, d.y * k, d.z);
+        float a = q.sqrMagnitude, b = Vector3.Dot(p, q), c = p.sqrMagnitude - r * r, disc = b * b - a * c;
+        if (a < 1e-6f || disc < 0) return float.PositiveInfinity;
+        float l = (-b - Mathf.Sqrt(disc)) / a; return l < 0 ? float.PositiveInfinity : l;
+    }
+
     void ToolsInit()
     {
         if (hookRope != null) return;
@@ -46,11 +56,19 @@ public partial class Game
     {
         if (menu || cine != null || me.stun > 0 || hook != null) return; ToolsInit();
         if (hookCD > 0) { Sfx("deny"); return; }
-        // the hook goes exactly where the crosshair points: the nearest thing the view ray really touches
-        Vector3 d = CamDir(), o = camP; float R_ = HookRange(), near = R_; Hook best = null;
+        // the hook goes exactly where the crosshair points: the nearest thing the view ray really touches.
+        // The camera is posed again right now, so a mouse move in this same frame is already counted
+        PoseCam();
+        Vector3 d = CamDir(), o = camP; float R_ = HookRange(), near = R_ + Vector3.Distance(camP, eyeP), minL = third ? Vector3.Distance(camP, eyeP) + .6f : 1.5f; Hook best = null;
         System.Func<float, float, float, float, float, Hook> cand = (x, z, r, y0, y1) =>
         {
-            float l = RayCyl(o, d, x, z, r, y0, y1); if (l >= near || l < 1.5f) return null;
+            float l = RayCyl(o, d, x, z, r, y0, y1); if (l >= near || l < minL) return null;
+            near = l; var q = o + d * l; return best = new Hook { x = q.x, y = q.y, z = q.z, stand = .5f };
+        };
+        // a crown is a rounded blob, not a tall drum: the ray must really cross the leaves
+        System.Func<float, float, float, float, float, Hook> blob = (x, z, r, y0, y1) =>
+        {
+            float l = RayBlob(o, d, x, (y0 + y1) / 2, z, r, (y1 - y0) / 2); if (l >= near || l < minL) return null;
             near = l; var q = o + d * l; return best = new Hook { x = q.x, y = q.y, z = q.z, stand = .5f };
         };
         Hook h;
@@ -60,7 +78,7 @@ public partial class Game
             if (t.herb) { cand(t.x, t.z, .4f * t.s, 0, 1.4f * t.s); continue; }
             if (t.rock) { var b = t.bodyBounds(); cand(t.x, t.z, Mathf.Min(b.extents.x, b.extents.z), 0, b.max.y); continue; }
             cand(t.x, t.z, new[] { .32f, .55f, .22f }[t.k] * t.s, 0, 6 * t.s); // trunk
-            if (t.leaves.gameObject.activeSelf) cand(t.x, t.z, new[] { 1f, 2.2f, 1.1f }[t.k] * t.s, new[] { 3.4f, 4f, 4.4f }[t.k] * t.s, new[] { 8f, 7f, 8f }[t.k] * t.s); // crown
+            if (t.leaves.gameObject.activeSelf) blob(t.x, t.z, new[] { .8f, 1.7f, .85f }[t.k] * t.s, new[] { 3.4f, 4f, 4.4f }[t.k] * t.s, new[] { 8f, 7f, 8f }[t.k] * t.s); // crown
         }
         // buildings: the village in the base, the camp and depot elsewhere (same shapes the player bumps into)
         System.Action<float, float, float> bld = (cx, cz, r) => cand(cx, cz, r * .9f, 0, 3.2f);
@@ -68,7 +86,7 @@ public partial class Game
         // pets and workers: you fly to them, and the hook follows them while they move
         if (pet != null && pet.g.gameObject.activeSelf && (h = cand(pet.x, pet.z, .35f, 0, .9f)) != null) { h.pb = pet; h.stand = 1.2f; }
         foreach (var w in helpers) if (w.g.gameObject.activeInHierarchy && (h = cand(w.x, w.z, .32f, 0, 1.95f)) != null) { h.hb = w; h.stand = 1.2f; }
-        if (d.y < -.05f) { float l = o.y / -d.y; if (l < near && l > 3) { float gx = o.x + d.x * l, gz = o.z + d.z * l; if (Allowed(gx, gz)) best = new Hook { x = gx, y = 0, z = gz, stand = .3f }; } }
+        if (d.y < -.05f) { float l = o.y / -d.y; if (l < near && l > minL) { float gx = o.x + d.x * l, gz = o.z + d.z * l; if (Allowed(gx, gz)) best = new Hook { x = gx, y = 0, z = gz, stand = .3f }; } }
         if (best == null) return; // nothing in reach, e.g. aiming at the sky
         best.flyT = Mathf.Clamp(Vector3.Distance(o, V(best.x, best.y, best.z)) / 60, .1f, .35f);
         me.insp = 0; drop = false; hook = best; Sfx("hookThrow"); hookCD = hookMax = HookCool(); Sfx("creak"); HUD.Flash(.15f);
@@ -84,7 +102,7 @@ public partial class Game
     // rope from the hand to the hook: sags and wiggles while slack, pulls straight once it bites
     void HookVis(Hook h, float p)
     {
-        var hand = camP + camQ * V(.35f, -.3f, -.6f); var end = V(h.x, h.y, h.z); if (p < 1) end = Vector3.Lerp(hand, end, p);
+        var hand = third ? eyeP + camQ * V(.3f, -.45f, -.35f) : camP + camQ * V(.35f, -.3f, -.6f); var end = V(h.x, h.y, h.z); if (p < 1) end = Vector3.Lerp(hand, end, p);
         var dir = end - hand; float L = dir.magnitude; if (L < .01f) L = .01f; dir /= L;
         var side = Vector3.Cross(dir, Vector3.up); if (side.sqrMagnitude < 1e-4f) side = Vector3.right; side.Normalize();
         float slack = 1 - h.taut, sag = slack * Mathf.Min(1.2f, L * .12f), wav = slack * Mathf.Min(.25f, L * .03f);
@@ -152,7 +170,7 @@ public partial class Game
             Sc.Box(.05f, .34f, .4f, metal, 0, .34f, .2f, inner);
             if (hands.tipped) Sc.Box(.058f, .36f, .09f, hands.trim, 0, .34f, .38f, inner);
         }
-        var d = CamDir(); var p = camP + d * .9f; p.y -= .22f; g.localPosition = p;
+        PoseCam(); var d = CamDir(); var p = eyeP + d * .9f; p.y -= .22f; g.localPosition = p;
         thrown.Add(new Thrown { g = g, inner = inner, v = d * 30, life = 2, pick = pick, tool = tool == SICKLE ? SICKLE : pick ? 1 : 0 });
         throwCD = 1.1f / (1 + S.up["swing"] * .1f) / (1 + S.up["thrcd"] * .08f) / (Rules.Buff("coffee") ? 1.6f : 1); throwMax = throwCD; me.equip = -.35f; me.kick = 1; Sfx("chop");
     }

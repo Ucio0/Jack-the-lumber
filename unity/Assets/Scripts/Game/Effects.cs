@@ -85,8 +85,8 @@ public class Points
 // Seasonal weather (pollen, dust, leaves, snow) and the warm motes around the player.
 public class Weather
 {
-    const int PN = 650; readonly Points pts, motes; readonly float[] ph = new float[PN];
-    Data.Season s;
+    const int PN = 220; readonly Points pts, motes; readonly float[] ph = new float[PN];
+    Data.Season s; const int MN = 110;
     public Weather()
     {
         pts = new Points(PN, Tex.dot, false);
@@ -94,9 +94,9 @@ public class Weather
         pts.mat.SetFloat("_Opacity", .9f); pts.mat.SetFloat("_Size", .2f);
         // drifting pollen near the player: additive, bright
         var p = new Painter(64, 64); p.RadialRect(32, 32, 0, 32, 0, 0, 64, 64, new[] { 0f, 1f }, new[] { Painter.Hex("#fff"), Painter.Hex("#fff0") });
-        motes = new Points(360, Tex.Make(p), true);
+        motes = new Points(MN, Tex.Make(p), true);
         motes.mat.SetColor("_Color", new Color(2.2f, 1.6f, .8f).gamma); motes.mat.SetFloat("_Size", .06f); motes.mat.SetFloat("_Fog", 1);
-        for (int i = 0; i < 360; i++) motes.pos[i] = V(rnd(-12, 12), rnd(.2f, 6), rnd(-12, 12));
+        for (int i = 0; i < MN; i++) motes.pos[i] = V(rnd(-12, 12), rnd(.2f, 6), rnd(-12, 12));
     }
     public void Season(Data.Season S_)
     {
@@ -121,7 +121,7 @@ public class Weather
             }
             pts.Upload();
         }
-        for (int i = 0; i < 360; i++)
+        for (int i = 0; i < MN; i++)
         {
             var p = motes.pos[i];
             p.x = me.x + Mod(p.x - me.x + Mathf.Sin(clock * .4f + i) * dt * .3f + 36, 24) - 12;

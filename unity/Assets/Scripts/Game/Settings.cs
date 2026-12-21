@@ -13,7 +13,42 @@ public static class Settings
     public static readonly Dictionary<string, KeyCode> KB0 = new Dictionary<string, KeyCode> { { "fwd", KeyCode.W }, { "back", KeyCode.S }, { "left", KeyCode.A }, { "right", KeyCode.D }, { "axe", KeyCode.Alpha1 }, { "pick", KeyCode.Alpha2 }, { "throw", KeyCode.F }, { "sickle", KeyCode.Alpha3 }, { "hook", KeyCode.Q }, { "inspect", KeyCode.G } };
     public static readonly Dictionary<string, KeyCode> KB = new Dictionary<string, KeyCode>(KB0);
     static bool loaded;
-    public static bool infGold; // test switch, not saved
+    // Test switch, not saved: while on, every cost can be paid (gold, planks, bricks, stone, herbs, anything). The real balances are
+    // put aside when it goes on, never saved while it is on, and come back when it goes off, so every price is the normal one again.
+    public static bool free;
+    class Bal
+    {
+        public long coins; public int acorns, pl, br; public Dictionary<string, int> mat, cut;
+        public static Bal Of(State S) { return new Bal { coins = S.coins, acorns = S.acorns, pl = S.pl, br = S.br, mat = new Dictionary<string, int>(S.mat), cut = new Dictionary<string, int>(S.cut) }; }
+        public void To(State S)
+        {
+            S.coins = coins; S.acorns = acorns; S.pl = pl; S.br = br;
+            S.mat.Clear(); foreach (var kv in mat) S.mat[kv.Key] = kv.Value;
+            foreach (var k in new List<string>(S.cut.Keys)) S.cut[k] = cut.TryGetValue(k, out var c) ? c : 0;
+        }
+    }
+    static Bal real;
+    public static void SetFree(bool on)
+    {
+        var S = Game.S; if (on == free || S == null) return;
+        if (on) { real = Bal.Of(S); free = true; TopUp(S); }
+        else { free = false; if (real != null) real.To(S); real = null; S.Save(); }
+    }
+    // called every frame while the switch is on
+    public static void TopUp(State S)
+    {
+        if (!free) return;
+        S.coins = 1000000000000000L; S.acorns = 999999; S.pl = 999999; S.br = 999999;
+        foreach (var k in Data.ITEMS.Keys) S.mat[k] = 999999;
+        foreach (var k in new List<string>(S.cut.Keys)) S.cut[k] = 9999;
+    }
+    // run a save with the real balances in place
+    public static void Real(State S, System.Action act)
+    {
+        if (!free || real == null) { act(); return; }
+        var now = Bal.Of(S); real.To(S);
+        try { act(); } finally { now.To(S); }
+    }
 
     public static void Load()
     {
