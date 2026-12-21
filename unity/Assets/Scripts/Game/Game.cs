@@ -1,4 +1,3 @@
-using System.Linq;
 using System.Collections.Generic;
 using UnityEngine;
 using static R;
@@ -244,8 +243,7 @@ public partial class Game : MonoBehaviour
         string set = rock ? "mn" : "lj"; var miss = new List<GearPiece>(); foreach (var x in GEAR[set].p) if (State.Get(S.gear, set + "_" + x.sl) == 0) miss.Add(x);
         if (miss.Count == 0 || Random.value > .001f) return;
         var g = miss[Random.Range(0, miss.Count)]; S.gear[set + "_" + g.sl] = 1;
-        string other = rock ? "lj" : "mn"; if (!GEAR[other].p.Any(x => Rules.GOn(other, x.sl))) S.geq[set + "_" + g.sl] = 1;
-        HUD.Toast("Found: " + g.n + "!" + (Rules.SetOn(set) ? " Set complete: +10% damage to " + GEAR[set].t : ""), 6); HUD.Floater(g.n, Painter.Hex("#9fe0ff"), HUD.vw / 2, HUD.vh * .45f, 30, -40, 3000); Sfx("power"); HUD.Flash(.6f); S.Save();
+        HUD.Toast("Found: " + g.n + "! Put it on at the Gear bench in your base.", 6); HUD.Floater(g.n, Painter.Hex("#9fe0ff"), HUD.vw / 2, HUD.vh * .45f, 30, -40, 3000); Sfx("power"); HUD.Flash(.6f); S.Save();
     }
     void Land(Node t)
     {
@@ -293,6 +291,7 @@ public partial class Game : MonoBehaviour
     void Look(float dx, float dy, float s) { me.yaw -= dx * s; me.pitch = clamp(me.pitch - dy * s, -1.2f, 1.2f); }
     void Inputs()
     {
+        if ((Menu.station == "gear" || Menu.station == "forge") && !AtBench(Menu.station)) Menu.CloseStation();
         if (Overlay.Any) { }
         else if (Input.GetKeyDown(KeyCode.Tab)) Menu.Toggle(!Menu.work);
         else if (Menu.station != null && !Mini.Busy && (Input.GetKeyDown(KeyCode.Escape) || Input.GetKeyDown(KeyCode.E))) Menu.CloseStation();
@@ -313,6 +312,9 @@ public partial class Game : MonoBehaviour
         if (Input.GetKeyDown(KeyCode.E)) Interact();
     }
     public void Select(int i) { if (i == tool) return; tool = i; me.equip = 0; me.swing = 0; Sfx("step"); }
+    // gear and forge only work while you stand at their bench
+    public bool AtBench(string id) { return realm == "base" && vil.STATIONS.Exists(q => q.id == id && hypot(me.x - q.x, me.z - q.z) < q.r); }
+    public bool BenchPrompt { get { return nearSt != null && (nearSt.id == "gear" || nearSt.id == "forge"); } }
     public void Interact()
     {
         if (SellAll()) return;
@@ -324,7 +326,7 @@ public partial class Game : MonoBehaviour
     public void Craft(string k)
     {
         int tier = S.fg[k]; var F = tier + 1 < FG.Length ? FG[tier + 1] : null;
-        if (realm != "base" || F == null || !Rules.Can(F.c)) { Sfx("deny"); return; }
+        if (!AtBench("forge") || F == null || !Rules.Can(F.c)) { Sfx("deny"); return; }
         Rules.Pays(F.c); S.fg[k] = tier + 1;
         HUD.Toast("Forged: " + F.n + " " + (k == "a" ? "Axe" : "Pickaxe") + "!" + (tier + 1 == 6 ? " Corrupted districts are open to you." : ""), 5); Sfx("power"); HUD.Flash(.7f); S.Save();
     }
