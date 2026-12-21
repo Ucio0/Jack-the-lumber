@@ -47,7 +47,9 @@ public static class Fish
     public static long Price(int i, float w) { return (long)Mathf.Max(1, Mathf.Round(w * RAR[ALL[i].r].rate * Rules.Boost())); }
     public static (int i, float w) Roll()
     {
-        float x = Random.value * 100; int r = 0; for (; r < 4; r++) { x -= RAR[r].p; if (x < 0) break; }
+        // every rod level makes each step up in rarity more likely
+        int lv = Game.S.up["rod"]; var odds = new float[RAR.Length]; float sum = 0; for (int k = 0; k < odds.Length; k++) sum += odds[k] = RAR[k].p * (1 + .15f * lv * k);
+        float x = Random.value * sum; int r = 0; for (; r < 4; r++) { x -= odds[r]; if (x < 0) break; }
         var l = new List<int>(); for (int k = 0; k < ALL.Length; k++) if (ALL[k].r == r) l.Add(k);
         int i = l[Random.Range(0, l.Count)]; var f = ALL[i]; float w = f.lo + (f.hi - f.lo) * Mathf.Pow(Random.value, 1.6f), q = w < 10 ? 100 : 10;
         return (i, Mathf.Round(w * q) / q);
@@ -252,6 +254,8 @@ public partial class Game
 
     // you, the rod and the line while fishing; the camera stands behind your shoulder
     class Angler { public Hero.Rig av; public Transform rod, line; public Fish.Body fish; public Vector2 at, f, right; public float hh; public Vector3 camFrom, lookFrom, camTo, lookTo, look; public bool cast, splashed; }
+    // the Better fishing rod upgrade: a wider green zone, a quicker bite and a quicker catch
+    static float Zone(Rarity r) { return r.zone * (1 + .1f * S.up["rod"]); }
     Angler angler; Vector3 fishCamP; Quaternion fishCamQ;
     static Geo rodGeo, lineGeo; static Material rodM, lineM, reelM;
 
@@ -262,7 +266,7 @@ public partial class Game
     {
         if (fishing != null || cine != null) return;
         if (S.fish.Count >= Fish.BAG) { HUD.Toast("Your fish bucket is full. Sell your fish to the fisherman first.", 3); Sfx("deny"); return; }
-        fishing = new Angling { t = rnd(1.6f, 4) }; menu = true;
+        fishing = new Angling { t = rnd(1.6f, 4) * (1 - .08f * S.up["rod"]) }; menu = true;
         me.vx = me.vz = 0; FaceTo(Fish.BOB.x, Fish.BOB.y); me.pitch = -.2f; me.swing = 0; MakeAngler(); Sfx("step");
     }
     public void StopFishing() { fishing = null; DropAngler(); }
@@ -353,10 +357,10 @@ public partial class Game
         g.vel = clamp(g.vel + (hold ? 3.6f : -2.7f) * dt, -1.5f, 1.7f); g.pos += g.vel * dt;
         if (g.pos < 0) { g.pos = 0; g.vel = Mathf.Max(0, -g.vel * .3f); }
         if (g.pos > 1) { g.pos = 1; g.vel = Mathf.Min(0, -g.vel * .3f); }
-        if ((g.rt -= dt) <= 0) { g.zt = rnd(R_.zone / 2, 1 - R_.zone / 2); g.rt = rnd(.45f, 1.3f) / R_.speed; }
+        if ((g.rt -= dt) <= 0) { g.zt = rnd(Zone(R_) / 2, 1 - Zone(R_) / 2); g.rt = rnd(.45f, 1.3f) / R_.speed; }
         g.zc = Mathf.MoveTowards(g.zc, g.zt, .42f * R_.speed * dt);
-        bool on = Mathf.Abs(g.pos - g.zc) <= R_.zone / 2;
-        g.prog = clamp(g.prog + (on ? R_.gain : -R_.loss) * dt, 0, 1);
+        bool on = Mathf.Abs(g.pos - g.zc) <= Zone(R_) / 2;
+        g.prog = clamp(g.prog + (on ? R_.gain * (1 + .12f * S.up["rod"]) : -R_.loss) * dt, 0, 1);
         if (g.prog >= 1) Landed(g);
         else if (g.prog <= 0 && g.age > .8f) { StopFishing(); HUD.Toast("The fish got away...", 2.5f); Sfx("deny"); }
     }
@@ -445,8 +449,8 @@ public partial class Game
             float bh = Mathf.Min(330, UI.H * .52f), bw = 112, x = UI.W * .72f, y = (UI.H - bh) / 2;
             var box = new Rect(x, y, bw, bh); Panel(box, Hex("#000000aa"), col, 16, 3);
             var tr = new Rect(x + 11, y + 11, 56, bh - 22); Grad(tr, Hex("#1c4a6a"), Hex("#0a2236"), 9);
-            var R_ = Fish.RAR[Fish.ALL[g.i].r]; bool on = Mathf.Abs(g.pos - g.zc) <= R_.zone / 2;
-            var z = new Rect(tr.x, tr.y + (1 - g.zc - R_.zone / 2) * tr.height, tr.width, R_.zone * tr.height);
+            var R_ = Fish.RAR[Fish.ALL[g.i].r]; float zone = Zone(R_); bool on = Mathf.Abs(g.pos - g.zc) <= zone / 2;
+            var z = new Rect(tr.x, tr.y + (1 - g.zc - zone / 2) * tr.height, tr.width, zone * tr.height);
             Box(z, Hex(on ? "#3fe06acc" : "#3fe06a66")); Box(new Rect(z.x, z.y, z.width, 3), Hex("#b6ffc8")); Box(new Rect(z.x, z.yMax - 3, z.width, 3), Hex("#b6ffc8"));
             Box(new Rect(tr.x - 3, tr.y + (1 - g.pos) * (tr.height - 14), tr.width + 6, 14), Color.white, 5);
             var pr = new Rect(tr.xMax + 10, tr.y, 16, tr.height); Box(pr, Hex("#00000099"), 8);
