@@ -324,7 +324,6 @@ public class World
     void Trees()
     {
         for (int i = 0; i < DIST.Length; i++) { var D = DIST[i]; if (!D.rock) foreach (var p in Spots(D.ri, 14)) trees.Add(MakeTree(p.x, p.y, true, i)); }
-        for (int i = 0; i < 150; i++) { float a = i / 150f * TAU + rnd(-.02f, .02f), r = rnd(70, 84); decor.Add(MakeTree(Mathf.Cos(a) * r, Mathf.Sin(a) * r, false).g); }
     }
 
     // ---------- rocks
@@ -642,12 +641,15 @@ public class World
     }
 
     // ---------- rock walls: one ring where the districts end, and one round every locked district
-    Transform outerWall; Material cliffMat;
+    Transform outerWall, baseWall; Material cliffMat;
+    public const float BASE_R = 46; // how far you can walk in the base
     void Cliffs()
     {
         cliffMat = M.Std(0x8a8074, Tex.stone, Tex.stoneN, rough: .95f, vcol: true);
         var ring = new List<Vector2>(); for (int i = 0; i <= 260; i++) ring.Add(Polar(i / 260f * TAU, ROUT + 2.2f));
         outerWall = Wall(new List<Geo> { Cliff(ring, .9f, 17, 3, _ => Vector2.zero) });
+        var yard = new List<Vector2>(); for (int i = 0; i <= 200; i++) yard.Add(Polar(i / 200f * TAU, BASE_R + 1.8f)); // round the base, just past where you can walk
+        baseWall = Wall(new List<Geo> { Cliff(yard, .9f, 15, 11, _ => Vector2.zero) });
         foreach (var gt in gates)
         {
             float a = GateAngle(gt.D.ri), FR = 27.7f;
@@ -716,7 +718,7 @@ public class World
         if (key == cullKey) return;
         cullKey = key;
         for (int i = 0; i < gates.Count; i++) fogW[i].Vis(!inBase && gates[i].D.rl == rl && !Game.Open(gates[i].i));
-        outerWall.Vis(!inBase);
+        outerWall.Vis(!inBase); baseWall.Vis(inBase);
         foreach (var t in trees) t.g.Vis(Game.realm == "wood" && Game.Open(t.d));
         foreach (var t in rocks) t.g.Vis(Game.realm == "mine" && Game.Open(t.d));
         if (scenery == null)
@@ -725,7 +727,7 @@ public class World
             void Add(Transform t) { var p = t.localPosition; float r = hypot(p.x, p.z); if (r > 27) scenery.Add((t, r > ROUT + 1 ? -1 : SectorOf(p.x, p.z))); }
             foreach (var d in decor) if (d.localPosition == Vector3.zero) foreach (Transform c in d) Add(c); else Add(d);
         }
-        foreach (var (t, sec) in scenery) t.Vis(inBase || sec >= 0 && Game.Open(Game.Off() + sec));
+        foreach (var (t, sec) in scenery) t.Vis(inBase ? hypot(t.localPosition.x, t.localPosition.z) < BASE_R + 2 : sec >= 0 && Game.Open(Game.Off() + sec));
     }
 
     // ---------- seasons
