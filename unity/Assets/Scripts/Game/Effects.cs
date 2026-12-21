@@ -31,7 +31,7 @@ public class Grass
         while (i < N)
         {
             float px = rnd(-68, 68), pz = rnd(-68, 68);
-            if (Mathf.Abs(px) < 1.8f && pz > 0 || Mathf.Abs(pz) < 1.8f || hypot(px, pz) < 12 || Mathf.Abs(px) < 10 && pz > -1 && pz < 24) continue;
+            if (Mathf.Abs(px) < 1.8f && pz > 0 || Mathf.Abs(pz) < 1.8f || hypot(px, pz) < 12 || Mathf.Abs(px) < 10 && pz > -1 && pz < 24 || Fish.Covers(px, pz)) continue;
             float far = hypot(px, pz); if (far <= Data.ROUT + 2) parts[far < 27 ? 0 : 1 + World.SectorOf(px, pz) + (far < World.BASE_R + 2 ? 0 : Data.NR)].Add(root * Matrix4x4.TRS(V(px, 0, pz), R.EulerXYZ(0, rnd(0, TAU), 0), Vector3.one * rnd(.6f, 1.4f))); i++;
         }
         for (int p = 0; p < parts.Length; p++) for (int s = 0; s < parts[p].Count; s += 1023) batches.Add((p, parts[p].GetRange(s, Mathf.Min(1023, parts[p].Count - s)).ToArray()));

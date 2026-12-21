@@ -98,6 +98,7 @@ public class HUD : MonoBehaviour
         if (Event.current.type == EventType.Repaint && flashT < .35f) { if (flashTex == null) flashTex = MakeFlash(); GUI.DrawTexture(new Rect(0, 0, W, H), flashTex, ScaleMode.StretchToFill, true, 0, new Color(1, 1, 1, flashA * (1 - flashT / .35f)), 0, 0); }
         if (Event.current.type == EventType.Repaint && hurtT < .56f) { if (hurtTex == null) hurtTex = MakeHurt(); GUI.DrawTexture(new Rect(0, 0, W, H), hurtTex, ScaleMode.StretchToFill, true, 0, new Color(1, 1, 1, .95f * (1 - hurtT / .56f)), 0, 0); }
         if (Game.cine != null) { CineBars(); Floaters(); return; }
+        if (Game.fishing != null) { g.DrawFishing(); Floaters(); return; }
         Names(); Bars(); Floaters(); BossBar(); PlayerHp(); PotionAnim();
         Wallet(S); Goal(S); Realms(S); Buffs(S); Map(S);
         Box(new Rect(W / 2 - 3, H / 2 - 3, 6, 6), Hex("#ffffffcc"), 3);
@@ -137,13 +138,14 @@ public class HUD : MonoBehaviour
     // ---------- boss fights: the cinematic bars, the guardian's health and the player's HP
     static void CineBars()
     {
-        var c = Game.cine; var B = Game.bs; if (B == null) return;
+        var c = Game.cine; var B = Game.bs; if (B == null && !c.fish) return;
         Box(new Rect(0, 0, W, H * .12f), Color.black); Box(new Rect(0, H * .88f, W, H * .12f + 1), Color.black);
         float a = c.ttlT < 0 ? 0 : Mathf.Min(1, c.ttlT / .6f); if (a <= 0) return;
         float sz = Mathf.Clamp(W * .06f, 26, 46), y = H * .84f - sz * 1.3f;
-        Text(new Rect(0, y - 20, W, 16), Spaced("District " + (B.D.ri + 1) + " guardian · " + B.D.n), 12, A(Hex("#ff9a7a"), a), true, TextAnchor.MiddleCenter);
-        Text(new Rect(0, y + 2, W, sz * 1.3f), B.name, sz, new Color(0, 0, 0, .8f * a), true, TextAnchor.MiddleCenter, false, true);
-        Text(new Rect(0, y, W, sz * 1.3f), B.name, sz, A(Hex("#fff3dc"), a), true, TextAnchor.MiddleCenter, false, true);
+        string over = c.fish ? Game.I.CatchRank : "District " + (B.D.ri + 1) + " guardian · " + B.D.n, name = c.fish ? Game.I.CatchTitle : B.name;
+        Text(new Rect(0, y - 20, W, 16), Spaced(over), 12, A(c.fish ? Game.I.CatchColor : Hex("#ff9a7a"), a), true, TextAnchor.MiddleCenter);
+        Text(new Rect(0, y + 2, W, sz * 1.3f), name, sz, new Color(0, 0, 0, .8f * a), true, TextAnchor.MiddleCenter, false, true);
+        Text(new Rect(0, y, W, sz * 1.3f), name, sz, A(Hex("#fff3dc"), a), true, TextAnchor.MiddleCenter, false, true);
     }
     static string Spaced(string t) { var sb = new System.Text.StringBuilder(); foreach (var ch in t.ToUpperInvariant()) { sb.Append(ch); sb.Append('\u2009'); } return sb.ToString(); }
     static void BossBar()

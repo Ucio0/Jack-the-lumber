@@ -7,7 +7,7 @@ using static UI;
 
 // The Workshop dialog (tabs Upgrades, Cosmetics, Crew, Relics, Prestige) and the
 // village station dialogs, drawn like the web game's #menu and #station panels.
-public static class Menu
+public static partial class Menu
 {
     public static bool work; public static string station; static string tab = "up";
     public static bool Open { get { return work || station != null; } }
@@ -670,6 +670,7 @@ public static class Menu
     static void Station(Event e)
     {
         if (station == "gamble") { Gamble(e); return; }
+        if (station == "fsell") { FishShop(e); return; }
         if (station == "gear") { GearStation(); return; }
         if (station == "forge") { ForgeStation(); return; }
         if (Mini.On) { Mini.Draw(e); return; }

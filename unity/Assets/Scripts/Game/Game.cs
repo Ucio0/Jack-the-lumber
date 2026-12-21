@@ -76,7 +76,7 @@ public partial class Game : MonoBehaviour
     // ---------- realms
     public void Travel(string r, bool quiet = false)
     {
-        var prev = realm; if (r == prev && !quiet) return; BossClear(); hook = null;
+        var prev = realm; if (r == prev && !quiet) return; BossClear(); StopFishing(); hook = null;
         realm = r; S.rl = r; wld.cullKey = null;
         foreach (var t in wld.trees) t.g.Vis(r == "wood");
         foreach (var t in wld.rocks) t.g.Vis(r == "mine");
@@ -306,6 +306,11 @@ public partial class Game : MonoBehaviour
     void Inputs()
     {
         if ((Menu.station == "gear" || Menu.station == "forge") && !AtBench(Menu.station)) Menu.CloseStation();
+        if (fishing != null)
+        {   // while the line is out, the mouse and Space only work the cursor
+            menu = true; if (Input.GetKeyDown(KeyCode.Escape) || Input.GetKeyDown(KeyCode.Tab)) StopFishing();
+            return;
+        }
         if (Overlay.Any) { if (Input.GetKeyDown(KeyCode.Escape)) Overlay.EscPause(); } // Esc again closes the pause menu
         else if (Input.GetKeyDown(KeyCode.Tab)) Menu.Toggle(!Menu.work);
         else if (Menu.station != null && !Mini.Busy && (Input.GetKeyDown(KeyCode.Escape) || Input.GetKeyDown(KeyCode.E))) Menu.CloseStation();
@@ -314,7 +319,7 @@ public partial class Game : MonoBehaviour
         bool was = menu; menu = Menu.Open || Overlay.Any; if (menu && !was) { Cursor.lockState = CursorLockMode.None; me.vx = me.vz = 0; }
         if (Input.GetMouseButtonDown(0) && !menu && !was && !UI.overUI) Cursor.lockState = CursorLockMode.Locked;
         if (Cursor.lockState == CursorLockMode.Locked && !menu) Look(Input.GetAxisRaw("Mouse X") * 10, -Input.GetAxisRaw("Mouse Y") * 10, .0024f);
-        if (menu) return;
+        if (menu || cine != null && cine.fish) return;
         if (Input.GetKeyDown(KeyCode.F3)) TpToggle();
         if (Settings.Down("axe")) Select(0);
         if (Settings.Down("pick")) Select(1);
@@ -335,7 +340,7 @@ public partial class Game : MonoBehaviour
     public void Interact()
     {
         if (SellAll()) return;
-        if (nearSt != null && !menu) { Menu.OpenStation(nearSt.id); return; }
+        if (nearSt != null && !menu) { if (nearSt.id == "fish") StartFishing(); else Menu.OpenStation(nearSt.id); return; }
         PetIt();
     }
 
@@ -374,6 +379,7 @@ public partial class Game : MonoBehaviour
         Settings.SetFree(false); var o = S; var n = new State();
         n.cls = o.cls; n.clsT = o.clsT; n.chT = o.chT; n.acorns = o.acorns + g; n.ach = o.ach; n.rebirths = o.rebirths + 1; n.ch = o.ch;
         n.life = o.life; n.total = o.total; n.mined = o.mined; n.picked = o.picked;
+        n.fish = o.fish; n.fishDex = o.fishDex; n.fishBest = o.fishBest; n.fishN = o.fishN;
         n.pts = o.pts + g; n.bestW = Mathf.Max(o.bestW, o.lv["wood"]); n.bestM = Mathf.Max(o.bestM, o.lv["mine"]); n.herbOpen = o.herbOpen; n.herbSeen = o.herbSeen;
         n.coins = 150 * n.pk["head"]; // gold resets to 0; only the Head start perk grants coins
         S = n;
@@ -618,7 +624,7 @@ public partial class Game : MonoBehaviour
             foreach (var kv in S.inv) S.mat[kv.Key] = State.Get(S.mat, kv.Key) + kv.Value; vil.Deliver(new Dictionary<string, int>(S.inv), new Vector2(me.x, me.z));
             foreach (var key in new List<string>(S.inv.Keys)) S.inv[key] = 0; S.extra = 0; Earn(c); cartT = 4; Sfx("sell", n); HUD.Floater("Cart sold " + n + " for " + c, Painter.Hex("#9fe8ff"), HUD.vw / 2, HUD.vh * .5f, 26, -80, 1500);
         }
-        HerbGateTick(dt); OrbTick(dt); CrewTick(dt); PetTick(dt); BossTick(dt); ThrowTick(dt);
+        HerbGateTick(dt); OrbTick(dt); CrewTick(dt); PetTick(dt); BossTick(dt); ThrowTick(dt); FishTick(dt); CatchTick(dt);
         // portals
         foreach (var q in wld.portals) if (q.g.gameObject.activeSelf) q.disc.localRotation *= Quaternion.AngleAxis(dt * .8f * Mathf.Rad2Deg, Vector3.forward);
         if (travelCD > 0) travelCD -= dt;

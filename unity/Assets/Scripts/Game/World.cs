@@ -98,7 +98,7 @@ public partial class World
         floorMat.shader = M.Sh("TT/Ground"); floorMat.SetTexture("_Tex2", Tex.dirt); floorMat.SetTextureScale("_Tex2", new Vector2(18, 18)); // splat: dirt patches show through where the turbulence mask is high
         floor = Sc.Mesh(Geo.Plane(240, 240), floorMat, root, false); floor.Rot(-Mathf.PI / 2, 0, 0);
         // simple dirt paths from the middle to the portals and to the south gate
-        foreach (var to in new[] { new Vector2(-17, -10), new Vector2(17, -10), new Vector2(0, 10), new Vector2(0, -27), HERB_GATE, new Vector2(18.5f, 2) }) Path(new Vector2(0, -3), to, 2.2f);
+        foreach (var to in new[] { new Vector2(-17, -10), new Vector2(17, -10), new Vector2(0, 10), new Vector2(0, -27), HERB_GATE, new Vector2(18.5f, 2), new Vector2(18.5f, 23.5f), new Vector2(Fish.LAKE.x - Fish.RAD - 1, Fish.LAKE.y) }) Path(new Vector2(0, -3), to, 2.2f);
     }
 
     // a narrow, slightly winding dirt track with ragged soft edges; the dirt keeps its real size along the whole length
