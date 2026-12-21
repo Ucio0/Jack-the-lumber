@@ -308,7 +308,7 @@ public partial class Game : MonoBehaviour
         else if (Input.GetKeyDown(KeyCode.Space) && cine == null && hook == null && me.y <= .02f && me.stun <= 0) { me.vy = 8.2f; me.y = .02f; Sfx("step"); }
         if (Settings.Down("throw")) ThrowTool();
         if (Settings.Down("hook")) Grapple();
-        if (Input.GetKeyDown(KeyCode.L) && BossReady) SpawnBoss();
+        if (Input.GetKeyDown(KeyCode.T) && BossReady) SpawnBoss();
         if (Input.GetKeyDown(KeyCode.E)) Interact();
     }
     public void Select(int i) { if (i == tool) return; tool = i; me.equip = 0; me.swing = 0; Sfx("step"); }
