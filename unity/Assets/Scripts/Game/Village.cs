@@ -32,11 +32,24 @@ public partial class Village
         // one group for the whole village, so toggling it never overrides a child's own visibility (bricks, jewellery, work props)
         grp = Sc.Group(); var kids = new List<Transform>(); for (int i = vStart; i < root.childCount - 1; i++) kids.Add(root.GetChild(i));
         foreach (var c in kids) c.SetParent(grp, false);
+        Bake();
         W.baseObjs.Add(grp);
         Sellers();
         Undergrowth();
     }
 
+    // the village is thousands of small boxes: merge the ones that never move (see Kit.Bake)
+    void Bake()
+    {
+        var moving = new HashSet<Transform> { blade, flywheel, grind, rideLog, ridePlank, fire, workLog, rope, boulder, ram };
+        foreach (var l in new[] { cogs, workPlanks, workBricks, bricks, necklaces, rings, figures }) moving.UnionWith(l);
+        foreach (var h in houses) { foreach (var p in h.parts) Kit.Bake(p); moving.Add(h.g); }
+        var groups = new List<Transform>(); foreach (Transform c in grp) if (c.name == "g") groups.Add(c);
+        foreach (var g in groups) if (!moving.Contains(g)) Kit.Bake(g, moving);
+        foreach (var g in cogs) Kit.Bake(g);
+        Kit.Bake(blade); Kit.Bake(flywheel); Kit.Bake(grind);
+        moving.UnionWith(groups); Kit.Bake(grp, moving); // street, lamps and other loose pieces
+    }
     Transform Box(float a, float b, float c, Material m, float x, float y, float z, Transform p = null) { return Sc.Box(a, b, c, m, x, y, z, p); }
     Transform Cyl(float a, float b, float h, Material m, float x, float y, float z, Transform p = null, int seg = 14) { return Sc.Cyl(a, b, h, m, x, y, z, p, seg); }
     // a table beside the carve bench showing the carvings you own, each built from its own silhouette
@@ -93,7 +106,7 @@ public partial class Village
             for (int z = 3; z <= 30; z += 9) foreach (var s in new[] { -1, 1 }) foreach (var off in new[] { -1.9f, 1.9f })
                     {
                         float x = StreetX(z) + s * 3.1f, zz = z + off; Box(.5f, .22f, 1.2f, beam, x, .11f, zz);
-                        for (int k = 0; k < 6; k++) Sc.Ball(.07f, M.Std(new[] { 0xd8452f, 0xf2c230, 0xf4efe2, 0x9a78e8 }[k % 4], rough: .6f), x + rnd(-.14f, .14f), .3f + rnd(0, .06f), zz + rnd(-.5f, .5f));
+                        for (int k = 0; k < 6; k++) Sc.Ball(.07f, Kit.Flat(new[] { 0xd8452f, 0xf2c230, 0xf4efe2, 0x9a78e8 }[k % 4], .6f), x + rnd(-.14f, .14f), .3f + rnd(0, .06f), zz + rnd(-.5f, .5f));
                     }
         }
         for (int hi = 0; hi < 8; hi++)
