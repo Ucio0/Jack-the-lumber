@@ -734,7 +734,7 @@ public partial class World
             int ri = g.D.ri; bool done = S.level > ri, now = S.level == ri, locked = !Game.Open(g.i);
             g.title.text = (ri + 1) + ". " + g.D.n;
             g.sub.color = Painter.Hex(done ? "#8ee86a" : now ? "#ffd23f" : "#ff8a70");
-            g.sub.text = done ? "CLEARED" : now ? (S.prog >= g.D.goal ? (Game.bs != null ? "BOSS FIGHT" : "PRESS L") : S.prog + " / " + g.D.goal + (g.D.rock ? " rocks" : " trees")) : "LOCKED";
+            g.sub.text = done ? "CLEARED" : now ? (S.prog >= g.D.goal ? (Game.bs != null ? "BOSS FIGHT" : "PRESS T") : S.prog + " / " + g.D.goal + (g.D.rock ? " rocks" : " trees")) : "LOCKED";
             g.frontF.sharedMesh = (locked ? closedGeo : openGeo).Mesh();
             g.side.Vis(locked || !Game.Open(Game.Off() + (ri + NR - 1) % NR));
         }

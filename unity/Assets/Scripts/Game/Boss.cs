@@ -295,7 +295,7 @@ public partial class Game
         CorruptTick(dt);
         if (cine != null && bs != null && !menu) { me.inv = 1; me.swing = 0; me.vx = me.vz = 0; }
         { string lk = S.lv["wood"] + "," + S.lv["mine"] + realm; if (lk != lockKey) { lockKey = lk; ApplyLocks(); } }
-        HUD.bossPrompt = BossReady && !menu ? "press L to spawn the boss" : null;
+        HUD.bossPrompt = BossReady && !menu ? "press T to spawn the boss" : null;
         if (menu) return;
         if (bs != null && !bs.cine && cine == null) AbilityTick(dt);
         me.hpMax = HpMax(); if (me.inv > 0) me.inv -= dt; me.hurtT += dt; if (me.rootT > 0) me.rootT -= dt;
