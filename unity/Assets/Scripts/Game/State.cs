@@ -63,7 +63,7 @@ public class State
     public void Save()
     {
         if (NOSAVE) return; t = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
-        PlayerPrefs.SetString(KEY, Json.Write(ToObj())); PlayerPrefs.Save();
+        Settings.Real(this, () => PlayerPrefs.SetString(KEY, Json.Write(ToObj()))); PlayerPrefs.Save();
     }
     Dictionary<string, object> ToObj()
     {

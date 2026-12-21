@@ -295,7 +295,6 @@ public class HUD : MonoBehaviour
         float w = TextW(o, 13) + 24; if (Btn(new Rect(W - 8 - w, 136, w, 26), o, bg, Color.white, 13, true, 6)) Menu.Toggle(true);
         string f = "Full screen"; w = TextW(f, 13) + 20; if (Btn(new Rect(W - 8 - w, 170, w, 26), f, bg, Color.white, 13, true, 6)) Screen.fullScreen = !Screen.fullScreen;
         string m = Synth.muted ? "Sound off" : "Sound on"; w = TextW(m, 13) + 20; if (Btn(new Rect(W - 8 - w, 204, w, 26), m, bg, Color.white, 13, true, 6)) Settings.ToggleMute();
-        string c = "Settings"; w = TextW(c, 13) + 20; if (Btn(new Rect(W - 8 - w, 238, w, 26), c, bg, Color.white, 13, true, 6)) Overlay.OpenSettings();
     }
 
     // ---------- hotbar

@@ -778,7 +778,7 @@ public partial class World
         grass.SetSeason(seaIdx, S_.grass);
         floorMat.SetTexture("_MainTex", Tex.seaGround[seaIdx]);
         weather.Season(S_);
-        if (!first) HUD.Toast(S_.e + " " + S_.n + " has arrived", 4);
+        if (!first) HUD.Toast(S_.e + " " + S_.n + " has arrived: " + S_.b, 4);
     }
     Vector3 curHor = V(.86f, .70f, .52f), curZen = V(.2f, .4f, .8f); float curCov = .55f;
     public void SeasonTick(float dt, Vector3 me)

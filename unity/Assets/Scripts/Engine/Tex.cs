@@ -188,7 +188,7 @@ public static class Tex
         var g = groundP.Copy(); int w = g.W;
         if (k == 0) { g.op = "overlay"; g.alpha = .65f; g.FillRect(0, 0, w, w, "#6fe04a"); g.alpha = 1; g.op = "source-over"; g.Speck(2200, new[] { "#fff6f0", "#ffc8dc", "#ffe860", "#e8f0ff" }, 5, 5); }
         if (k == 2) { g.op = "multiply"; g.alpha = .85f; g.FillRect(0, 0, w, w, "#d8903c"); g.alpha = 1; g.op = "source-over"; g.Strokes(5000, new[] { "#c8501c", "#e08a24", "#a8341a", "#d8b030", "#8a3a14" }, 16, 4); }
-        if (k == 3) { g.op = "screen"; g.alpha = .9f; g.FillRect(0, 0, w, w, "#dbe6f2"); g.alpha = 1; g.op = "source-over"; g.Speck(2500, new[] { "#b4c6dc", "#ffffff", "#a6b8d0" }, 6, 4); g.Mottle(new[] { 16, 64 }, .12f); }
+        if (k == 3) { g.op = "screen"; g.alpha = .5f; g.FillRect(0, 0, w, w, "#b4c2d2"); g.alpha = 1; g.op = "source-over"; g.Speck(2500, new[] { "#b4c6dc", "#ffffff", "#a6b8d0" }, 6, 4); g.Mottle(new[] { 16, 64 }, .12f); }
         return Make(g, new Vector2(24, 24));
     }
 

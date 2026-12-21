@@ -130,12 +130,12 @@ public static partial class Data
         new ShopItem{g="Helpers",k="crewstr",n="Crew strength",d="Helpers get 5% stronger per level",c=300,m=2,max=10}};
 
     // seasons and realm lighting
-    public class Season { public string n, e; public Vector3 hor, zen; public float cov; public int fog; public float dens, sun; public Vector3 grass; public int part; public float psz, pv, sway; }
+    public class Season { public string n, e; public Vector3 hor, zen; public float cov; public int fog; public float dens, sun; public Vector3 grass; public int part; public float psz, pv, sway; public string b; }
     public static readonly Season[] SEAS = {
-        new Season{n="Spring",e="🌸",hor=new Vector3(.90f,.78f,.72f),zen=new Vector3(.26f,.46f,.78f),cov=.52f,fog=0xb4b89c,dens=.9f,sun=3.5f,grass=new Vector3(1.3f,1.5f,.9f),part=0xffb8d0,psz=.2f,pv=.8f,sway=1.1f},
-        new Season{n="Summer",e="☀️",hor=new Vector3(.86f,.70f,.52f),zen=new Vector3(.20f,.40f,.80f),cov=.60f,fog=0xac9c88,dens=.9f,sun=3.9f,grass=new Vector3(1,1,1),part=0xfff2a0,psz=.09f,pv=-.15f,sway=.4f},
-        new Season{n="Autumn",e="🍂",hor=new Vector3(.95f,.60f,.36f),zen=new Vector3(.32f,.32f,.50f),cov=.38f,fog=0xb48a64,dens=1.1f,sun=3.0f,grass=new Vector3(2.4f,1.3f,.4f),part=0xe0782a,psz=.26f,pv=1.1f,sway=1.5f},
-        new Season{n="Winter",e="❄️",hor=new Vector3(.80f,.84f,.90f),zen=new Vector3(.44f,.52f,.64f),cov=.2f,fog=0xc4ccd4,dens=1.6f,sun=2.3f,grass=new Vector3(0,0,0),part=0xffffff,psz=.17f,pv=1.5f,sway=.7f}};
+        new Season{b="+5% walking speed",n="Spring",e="🌸",hor=new Vector3(.90f,.78f,.72f),zen=new Vector3(.26f,.46f,.78f),cov=.52f,fog=0xb4b89c,dens=.9f,sun=3.5f,grass=new Vector3(1.3f,1.5f,.9f),part=0xffb8d0,psz=.12f,pv=.8f,sway=1.1f},
+        new Season{b="+5% damage",n="Summer",e="☀️",hor=new Vector3(.86f,.70f,.52f),zen=new Vector3(.20f,.40f,.80f),cov=.60f,fog=0xac9c88,dens=.9f,sun=3.9f,grass=new Vector3(1,1,1),part=0xfff2a0,psz=.09f,pv=-.15f,sway=.4f},
+        new Season{b="+5% coins from sales",n="Autumn",e="🍂",hor=new Vector3(.95f,.60f,.36f),zen=new Vector3(.32f,.32f,.50f),cov=.38f,fog=0xb48a64,dens=1.1f,sun=3.0f,grass=new Vector3(2.4f,1.3f,.4f),part=0xe0782a,psz=.15f,pv=1.1f,sway=1.5f},
+        new Season{b="+10 max health",n="Winter",e="❄️",hor=new Vector3(.62f,.67f,.74f),zen=new Vector3(.34f,.42f,.54f),cov=.2f,fog=0x9aa6b4,dens=1.15f,sun=2.0f,grass=new Vector3(0,0,0),part=0xdbe4ee,psz=.09f,pv=1.3f,sway=.7f}};
     public class Env { public int fog; public float dens; public int floor; public float sun; }
     public static readonly Dictionary<string, Env> ENV = new Dictionary<string, Env> {
         {"base",new Env{fog=0xb8a890,dens=.012f,floor=0xffffff,sun=3.4f}},
@@ -144,7 +144,7 @@ public static partial class Data
         {"herb",new Env{fog=0x8aa884,dens=.017f,floor=0xb8e0a0,sun=3.1f}}};
     // leaf colour per kind per season
     public static readonly Vector3[][] LEAFK = {
-        new[]{new Vector3(1.1f,1.25f,.9f),new Vector3(1,1,1),new Vector3(1.2f,.9f,.6f),new Vector3(5,5.5f,6.3f)},
+        new[]{new Vector3(1.1f,1.25f,.9f),new Vector3(1,1,1),new Vector3(1.2f,.9f,.6f),new Vector3(2.1f,2.4f,2.8f)},
         new[]{new Vector3(1.5f,1.9f,.9f),new Vector3(1,1,1),new Vector3(5,1.9f,.3f),new Vector3(1,1,1)},
         new[]{new Vector3(1.4f,1.6f,.9f),new Vector3(1,1,1),new Vector3(4.6f,3,.3f),new Vector3(1,1,1)}};
 }

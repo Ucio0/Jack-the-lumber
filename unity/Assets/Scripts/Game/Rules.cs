@@ -158,19 +158,21 @@ public static partial class Rules
     public static bool SetOn(string set) { return GOn(set, "hat") && GOn(set, "shirt") && GOn(set, "shoes"); }
     // only one gear set can be worn
     public static void TakeOffOther(string set) { foreach (var kv in Data.GEAR) if (kv.Key != set) foreach (var p in kv.Value.p) S.geq[kv.Key + "_" + p.sl] = 0; }
-    public static float GearDmg(string rl) { return SetOn(rl == "herb" ? "bt" : rl == "mine" ? "mn" : "lj") ? .10f : 0; }
+    // small bonus of the current season: spring walking speed, summer damage, autumn sales, winter health
+    public static int Sea() { return World.I != null ? World.I.seaIdx : 1; }
+    public static float GearDmg(string rl) { return (SetOn(rl == "herb" ? "bt" : rl == "mine" ? "mn" : "lj") ? .10f : 0) + (Sea() == 1 ? .05f : 0); }
     static int Fg(string rl) { return State.Get(S.fg, rl == "herb" ? "s" : rl == "mine" ? "p" : "a"); }
     static Tier F(string rl) { return Data.FG[Mathf.Clamp(Fg(rl), 0, Data.FG.Length - 1)]; }
     public static float FgDmg(string rl) { return F(rl).dmg; }
     public static float FgX(string rl) { return F(rl).x; }
     static bool Any(string sl) { return GOn("lj", sl) || GOn("mn", sl) || GOn("bt", sl); }
     public static float Lk(string rl) { return F(rl).luck + (Any("hat") ? .03f : 0) + Pot("p_luck", .2f); }
-    public static int GearHp() { return Any("shirt") ? 12 : 0; }
-    public static float GearWalk() { return (Any("shoes") ? .05f : 0) + Pot("p_swift", .3f); }
+    public static int GearHp() { return (Any("shirt") ? 12 : 0) + (Sea() == 3 ? 10 : 0); }
+    public static float GearWalk() { return (Any("shoes") ? .05f : 0) + (Sea() == 0 ? .05f : 0) + Pot("p_swift", .3f); }
     public static bool CanCorrupt(string rl) { return Fg(rl) >= 6; }
     public static float Hs() { return 1 + .35f * S.rebirths; }
     public static int AchN() { return S.ach.Count; }
-    public static float Boost() { return (1 + S.pk["gold"] * .15f) * (1 + AchN() * .02f) * (1 + Ab("sell")); }
+    public static float Boost() { return (Sea() == 2 ? 1.05f : 1) * (1 + S.pk["gold"] * .15f) * (1 + AchN() * .02f) * (1 + Ab("sell")); }
     public static int Pending() { return (int)Math.Floor(Math.Sqrt(S.run / 100.0)); }
     public static int Cl() { return S.lv["wood"] + S.lv["mine"] + S.lv["herb"]; }
     public static int Staff() { return S.wk.Count; }

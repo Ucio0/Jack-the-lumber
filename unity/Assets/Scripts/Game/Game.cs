@@ -56,9 +56,17 @@ public partial class Game : MonoBehaviour
         CheckHerb(); BuildHerbGate();
         wld.seaIdx = SeasonNow(); wld.ApplySeason(true);
         Travel(S.rl, true); ApplyHero();
+        third = false; // the game always starts in first person
+        away = S.t > 0 ? Rules.Away((System.DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() - S.t) / 1000f) : (0, 0);
+        Overlay.OpenStart(); // the start menu comes first; Start calls BeginPlay
+    }
+    (long c, float sec) away;
+    // the Start button: on to the character creator, the class picker or straight into the game
+    public void BeginPlay()
+    {
         if (S.ch == null) Overlay.OpenCreator(true); else if (string.IsNullOrEmpty(S.cls)) Overlay.OpenClass(false);
-        var back = S.t > 0 ? Rules.Away((System.DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() - S.t) / 1000f) : (0, 0);
-        HUD.Toast(back.c > 0 ? "Welcome back! Your workers earned " + Rules.N(back.c) + " coins in " + Mathf.RoundToInt(back.sec / 60) + " min" : "Sell at the depot in the middle of the realm. Your base turns sales into a village", back.c > 0 ? 8 : 6);
+        HUD.Toast(away.c > 0 ? "Welcome back! Your workers earned " + Rules.N(away.c) + " coins in " + Mathf.RoundToInt(away.sec / 60) + " min" : "Sell at the depot in the middle of the realm. Your base turns sales into a village", away.c > 0 ? 8 : 6);
+        away = (0, 0);
     }
     void OnApplicationQuit() { S.Save(); }
     void OnApplicationPause(bool p) { if (p) S.Save(); }
@@ -302,11 +310,12 @@ public partial class Game : MonoBehaviour
         else if (Input.GetKeyDown(KeyCode.Tab)) Menu.Toggle(!Menu.work);
         else if (Menu.station != null && !Mini.Busy && (Input.GetKeyDown(KeyCode.Escape) || Input.GetKeyDown(KeyCode.E))) Menu.CloseStation();
         else if (Menu.work && Input.GetKeyDown(KeyCode.Escape)) Menu.Toggle(false);
-        else if (Input.GetKeyDown(KeyCode.Escape)) Cursor.lockState = CursorLockMode.None;
+        else if (Input.GetKeyDown(KeyCode.Escape) && Menu.station == null) Overlay.OpenPause(); // pauses the game with Resume, Settings and Exit
         bool was = menu; menu = Menu.Open || Overlay.Any; if (menu && !was) { Cursor.lockState = CursorLockMode.None; me.vx = me.vz = 0; }
         if (Input.GetMouseButtonDown(0) && !menu && !was && !UI.overUI) Cursor.lockState = CursorLockMode.Locked;
         if (Cursor.lockState == CursorLockMode.Locked && !menu) Look(Input.GetAxisRaw("Mouse X") * 10, -Input.GetAxisRaw("Mouse Y") * 10, .0024f);
         if (menu) return;
+        if (Input.GetKeyDown(KeyCode.F3)) TpToggle();
         if (Settings.Down("axe")) Select(0);
         if (Settings.Down("pick")) Select(1);
         if (Settings.Down("sickle") && S.herbOpen != 0) Select(SICKLE);
@@ -346,7 +355,7 @@ public partial class Game : MonoBehaviour
         var l = Rules.CosNow("lamp"); wld.glow.SetColor("_EmissionColor", C(l.col) * .65f); wld.glow.SetColor("_Color", C(l.col2));
     }
     float HeroH() { return S.ch != null ? Overlay.CF(S.ch, "hh", 1) : 1; }
-    public void ApplyHero() { var sk = S.ch != null ? Overlay.CS(S.ch, "skin") : null; if (sk != null) hands.heroSkin.SetColor("_Color", Painter.Hex(sk)); }
+    public void ApplyHero() { tpDirty = true; if (third && tpRig != null) TpBuild(); var sk = S.ch != null ? Overlay.CS(S.ch, "skin") : null; if (sk != null) hands.heroSkin.SetColor("_Color", Painter.Hex(sk)); }
     public void PickClass(string c)
     {
         bool first = string.IsNullOrEmpty(S.cls); if (!first && S.cls != c) S.clsT = System.DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(); S.cls = c; if (first) S.coins += 50;
@@ -356,13 +365,13 @@ public partial class Game : MonoBehaviour
     // Settings > Hard reset: erase the save and start over at the character creator
     public void HardReset()
     {
-        PlayerPrefs.DeleteKey(State.KEY); PlayerPrefs.DeleteKey(State.KEY + "-broken"); S = new State(); ResetWorld(); Menu.Toggle(false); Menu.CloseStation();
+        Settings.SetFree(false); PlayerPrefs.DeleteKey(State.KEY); PlayerPrefs.DeleteKey(State.KEY + "-broken"); S = new State(); ResetWorld(); Menu.Toggle(false); Menu.CloseStation();
         me.hp = me.hpMax = 100; Travel("base", true); ApplyHero(); Overlay.OpenCreator(true);
     }
     public void Rebirth()
     {
         int g = Rules.Pending(); if (Rules.Cl() < 3 || g < 1) return;
-        var o = S; var n = new State();
+        Settings.SetFree(false); var o = S; var n = new State();
         n.cls = o.cls; n.clsT = o.clsT; n.chT = o.chT; n.acorns = o.acorns + g; n.ach = o.ach; n.rebirths = o.rebirths + 1; n.ch = o.ch;
         n.life = o.life; n.total = o.total; n.mined = o.mined; n.picked = o.picked;
         n.pts = o.pts + g; n.bestW = Mathf.Max(o.bestW, o.lv["wood"]); n.bestM = Mathf.Max(o.bestM, o.lv["mine"]); n.herbOpen = o.herbOpen; n.herbSeen = o.herbSeen;
@@ -470,8 +479,8 @@ public partial class Game : MonoBehaviour
         if ((streakT -= dt) <= 0) streak = 0; if ((comboT -= dt) <= 0) combo = 0;
         foreach (var bk in new List<string>(Rules.buffs.Keys)) { Rules.buffs[bk] -= dt; if (Rules.buffs[bk] <= 0) Rules.buffs.Remove(bk); }
         if ((saveT += dt) > 5) { saveT = 0; S.Save(); }
-        if (Settings.infGold) S.coins = 1000000000000000L;
-        if ((achT += dt) > .5f) { achT = 0; CheckAch(); }
+        Settings.TopUp(S);
+        if ((achT += dt) > .5f) { achT = 0; if (!Settings.free) CheckAch(); }
         HUD.BarTick(dt);
         me.yaw += ((Key(KeyCode.LeftArrow) ? 1 : 0) - (Key(KeyCode.RightArrow) ? 1 : 0)) * 2.2f * dt;
         bool free = !menu && cine == null;
@@ -619,26 +628,71 @@ public partial class Game : MonoBehaviour
         wld.SeasonTick(dt, V(me.x, 0, me.z));
     }
 
+    // ---------- camera: first person eye, or the third person camera behind the shoulder (F3)
+    public static bool third; Hero.Rig tpRig; bool tpDirty = true; float tpPh, tpArm; Vector3 eyeP;
+    void TpToggle()
+    {
+        if (cine != null) return;
+        third = !third; if (third && (tpRig == null || tpDirty)) TpBuild();
+        HUD.Toast(third ? "Third person (F3 to go back)" : "First person", 1.8f);
+    }
+    void TpBuild()
+    {
+        if (tpRig != null) Destroy(tpRig.root.gameObject);
+        tpRig = Hero.Make(S.ch ?? new Dictionary<string, object>(), null, hands.head); tpDirty = false;
+    }
+    // where the camera is this instant: the shake, the kick and the hook all read it
+    void PoseCam()
+    {
+        float v = hypot(me.vx, me.vz), amt = hook != null ? 0 : Mathf.Min(1, v / 5), q = me.shake * .12f;
+        var cp = V(me.x + Mathf.Sin(clock * 71) * q * .6f, 1.7f * HeroH() + me.y - (me.stun > 0 ? Mathf.Min(1, me.stun * 1.5f) * .9f : 0) + Mathf.Sin(me.bob * 2) * .045f * amt + Mathf.Sin(clock * 89) * q * .6f, me.z);
+        var cr = EulerYXZ(me.pitch + me.kick * .022f * Mathf.Cos(me.kick * 5), me.yaw, Mathf.Sin(me.bob) * .006f * amt + Mathf.Sin(clock * 53) * q * .12f);
+        eyeP = cp;
+        if (cine != null) { cp = cine.camPos; cr = cine.camRot; eyeP = cp; }
+        else if (third)
+        {   // behind and a little above and to the right, so the crosshair still shows what the hook and throw will hit
+            cp += cr * Vector3.forward * 3.4f + cr * Vector3.up * .3f + cr * Vector3.right * .6f; cp.y = Mathf.Max(.35f, cp.y);
+        }
+        camP = cp; camQ = cr;
+    }
+    // the visible hero while in third person: walks, swings the tool, looks where you look
+    void TpTick(float dt)
+    {
+        bool on = third && cine == null && Overlay.open != "creator" && Overlay.open != "mirror" && !me.ko;
+        if (tpRig == null) return;
+        tpRig.root.Vis(on); if (!on) return;
+        var r = tpRig; float v = hypot(me.vx, me.vz), amt = Mathf.Min(1, v / 5), air = me.y > .05f ? 1 : 0;
+        tpPh += v * dt * 1.7f; float sw = Mathf.Sin(tpPh) * .75f * amt;
+        r.root.localPosition = V(me.x, me.y + Mathf.Abs(Mathf.Cos(tpPh)) * .035f * amt * (1 - air), me.z);
+        r.root.localRotation = R.EulerXYZ(0, me.yaw + Mathf.PI, 0); r.root.localScale = Vector3.one * HeroH();
+        r.legL.localRotation = R.EulerXYZ(air * -.5f + sw, 0, 0); r.legR.localRotation = R.EulerXYZ(air * .3f - sw, 0, 0);
+        r.armL.localRotation = R.EulerXYZ(-sw * .8f - air * .6f, 0, .08f);
+        float a = me.pose, up = Mathf.Max(0, -a), down = Mathf.Max(0, a);
+        float arm = hook != null ? -2.8f : tool < 2 || tool == SICKLE ? -.9f - up * 1.6f + down * .75f : -.4f + sw * .5f;
+        tpArm += (arm - tpArm) * ease(18, dt);
+        r.armR.localRotation = R.EulerXYZ(tpArm, 0, -.08f);
+        r.head.localRotation = R.EulerXYZ(-me.pitch * .6f, 0, 0);
+        for (int i = 0; i < 3; i++) r.tools[i].Vis(tool == (i == 2 ? SICKLE : i));
+    }
+
     // ---------- frame: camera and light
     void Update()
     {
         float rdt = Mathf.Clamp(Time.unscaledDeltaTime, 0, .05f), dt = rdt; if (slowT > 0) { slowT -= rdt; dt = rdt * .28f; }
         Inputs();
         me.fovK *= Mathf.Exp(-9 * rdt);
-        Tick(dt); Snd.Tick(rdt); Hero.Tick(Overlay.open == "creator" || Overlay.open == "mirror");
-        float v = hypot(me.vx, me.vz), amt = hook != null ? 0 : Mathf.Min(1, v / 5), q = me.shake * .12f;
+        Tick(Overlay.Frozen ? 0 : dt); Snd.Tick(rdt); Hero.Tick(Overlay.open == "creator" || Overlay.open == "mirror");
+        float amt = hook != null ? 0 : Mathf.Min(1, hypot(me.vx, me.vz) / 5);
         me.kick *= Mathf.Exp(-9 * dt);
-        var cp = V(me.x + Mathf.Sin(clock * 71) * q * .6f, 1.7f * HeroH() + me.y - (me.stun > 0 ? Mathf.Min(1, me.stun * 1.5f) * .9f : 0) + Mathf.Sin(me.bob * 2) * .045f * amt + Mathf.Sin(clock * 89) * q * .6f, me.z);
-        var cr = EulerYXZ(me.pitch + me.kick * .022f * Mathf.Cos(me.kick * 5), me.yaw, Mathf.Sin(me.bob) * .006f * amt + Mathf.Sin(clock * 53) * q * .12f);
-        if (cine != null) { cp = cine.camPos; cr = cine.camRot; }
-        camP = cp; camQ = cr; hands.cam.enabled = cine == null;
+        PoseCam(); var cp = camP; var cr = camQ;
+        hands.cam.enabled = cine == null && !third;
         cam.transform.SetPositionAndRotation(R.W(cp), R.W(cr));
         float fov = 72 - me.fovK * 2.6f; if (Mathf.Abs(cam.fieldOfView - fov) > .1f) cam.fieldOfView += (fov - cam.fieldOfView) * ease(12, dt);
         World.I.sky.localPosition = cp;
         var sunPos = World.sunDir * 55 + cp; var target = V(me.x, 0, me.z);
         World.I.sun.transform.rotation = Quaternion.LookRotation(R.W(target - sunPos));
         World.I.grass.Draw();
-        hands.Pose(dt, tool, amt);
+        hands.Pose(dt, tool, amt); TpTick(dt);
         { int ti = tool == 0 ? S.fg["a"] : tool == 1 ? S.fg["p"] : tool == SICKLE ? S.fg["s"] : 0; var F = FG[Mathf.Clamp(ti, 0, FG.Length - 1)]; hands.Look(ti, Rules.Buff("axe") ? Painter.Hex(0xffc93c) : Painter.Hex(F.col), F.em, F.gem, ti >= 3, finish); }
         if (rt == null || rt.width != Screen.width || rt.height != Screen.height)
         {
