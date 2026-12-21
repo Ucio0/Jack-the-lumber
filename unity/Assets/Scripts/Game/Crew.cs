@@ -206,7 +206,7 @@ public partial class Game
                     if (b.goal == null || b.goal.state != "up" || b.goal.d != Off() + ri)
                     {
                         Node best = null; float bd = 1e9f;
-                        foreach (var t in nodes) if (t.state == "up" && t.d == Off() + ri && !Blocked(t)) { float d = hypot(t.x - b.x, t.z - b.z); if (d < bd) { bd = d; best = t; } }
+                        foreach (var t in nodes) if (t.state == "up" && t.d == Off() + ri && !Blocked(t) && !helpers.Exists(o => o != b && o.goal == t)) { float d = hypot(t.x - b.x, t.z - b.z); if (d < bd) { bd = d; best = t; } }
                         b.goal = best;
                     }
                     var tg = b.goal;

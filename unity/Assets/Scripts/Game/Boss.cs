@@ -230,9 +230,9 @@ public partial class Game
         if (!m.herb) fx.Shards(m.x, .5f, m.z, bs != null ? bs.mat : wld.rockMats[0], 8, 3, .05f, .12f); else fx.Burst(m.x, .6f, m.z, fx.leafFall[1], 14, 3); fx.Burst(m.x, .6f, m.z, fx.sparkMat, 8, 4); fx.Dust(m.x, .4f, m.z, 3, 0x9a9288, .6f, .2f);
         Sfx("shatter"); Del(m.g); minions.Remove(m); if (aimT == m) aimT = null;
     }
-    void BossHit(Boss t, bool lucky)
+    void BossHit(Boss t, bool lucky, float dmg = 0)
     {
-        if (t.ab != null && t.ab.thorns > 0 && !(t.sh > 0)) Hurt(t.ab.thorns, t.x, t.z, 3);
+        if (t.ab != null && t.ab.thorns > 0 && !(t.sh > 0)) Hurt(dmg * .2f / Mathf.Max(.01f, bs.rm), t.x, t.z, 3); // hitback: a fifth of the damage you dealt
         float power = lucky ? 1.7f : 1; me.fovK = Mathf.Max(me.fovK, power); me.kick = power; me.stop = lucky ? .11f : .06f; t.sqV += 1.2f * power;
         float dx = t.x - me.x, dz = t.z - me.z, l = hypot(dx, dz); if (l == 0) l = 1; float hx = t.x - dx / l * t.r * .8f, hz = t.z - dz / l * t.r * .8f, hy = t.rock ? 2.4f : 2.8f;
         fx.Flare(hx, hy, hz, lucky ? 0xffd23f : t.rock ? 0xffe2b0 : 0xffe8c0, lucky ? 3.2f : 2.2f, .2f);
@@ -302,6 +302,7 @@ public partial class Game
         if (menu) return;
         if (bs != null && !bs.cine && cine == null) AbilityTick(dt);
         me.hpMax = HpMax(); if (me.inv > 0) me.inv -= dt; me.hurtT += dt; if (me.rootT > 0) me.rootT -= dt;
+        if (me.poisT > 0 && bs != null && !bs.dead) { me.poisT -= dt; me.hp -= 5 * bs.rm * (1 - Rules.Pot("p_ward", .5f)) * dt; me.hurtT = 0; if (me.hp <= 0) me.ko = true; } else me.poisT = 0;
         if (me.hp < me.hpMax && me.hurtT > 5) me.hp = Mathf.Min(me.hpMax, me.hp + (bs != null ? 4 : 20) * dt);
         for (int i = teles.Count - 1; i >= 0; i--)
         {

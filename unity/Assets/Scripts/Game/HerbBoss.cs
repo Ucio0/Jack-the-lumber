@@ -54,7 +54,7 @@ public partial class Game
         {
             var o = pools[i]; o.t += dt; o.m.Sc3(Mathf.Min(1, .3f + o.t * 2) * (o.t > 5 ? Mathf.Max(0, 6 - o.t) : 1), 1, Mathf.Min(1, .3f + o.t * 2) * (o.t > 5 ? Mathf.Max(0, 6 - o.t) : 1));
             if (Random.value < dt * 5) fx.Dust(o.x + rnd(-1.4f, 1.4f), .25f, o.z + rnd(-1.4f, 1.4f), 1, 0x8aff3a, .5f, .1f);
-            if (hypot(me.x - o.x, me.z - o.z) < 2.1f && me.y < .5f && bs != null && !bs.dead) { me.hp -= 7 * bs.rm * (1 - Rules.Pot("p_ward", .5f)) * dt; me.hurtT = 0; if (me.hp <= 0) me.ko = true; }
+            if (hypot(me.x - o.x, me.z - o.z) < 2.1f && me.y < .5f && bs != null && !bs.dead) me.poisT = 3;
             if (o.t > 6) { Del(o.m); pools.RemoveAt(i); }
         }
     }
