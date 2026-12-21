@@ -138,7 +138,7 @@ public partial class Village
     Transform lake, bobber; Material water;
     class Jumper { public Fish.Body f; public float t, x, z, dx, dz, yaw; }
     readonly List<Jumper> jumpers = new List<Jumper>();
-    float jumpT = 4, bobT, bobW;
+    float jumpT = 4, bobW;
 
     void Lake()
     {
@@ -218,12 +218,11 @@ public partial class Village
     {
         if (Game.realm != "base") { foreach (var j in jumpers) UnityEngine.Object.Destroy(j.f.g.gameObject); jumpers.Clear(); bobber.Vis(false); return; }
         float clock = Game.clock; water.SetTextureOffset("_MainTex", new Vector2(clock * .012f % 1, clock * .007f % 1));
-        var fg = Game.fishing; bobber.Vis(fg != null);
+        var fg = Game.fishing; bobber.Vis(fg != null && fg.bobOn);
         if (fg != null)
         {
-            bool bite = fg.bite; bobT += dt; bobW -= dt;
-            bobber.At(Fish.BOB.x, .09f + Mathf.Sin(clock * 2.4f) * .012f - (bite ? .04f + Mathf.Abs(Mathf.Sin(bobT * 13)) * .07f : 0), Fish.BOB.y);
-            if (bobW <= 0) { bobW = bite ? .45f : 1.7f; FX.I.Wave(Fish.BOB.x, Fish.BOB.y, 0xcfeaff, bite ? 1.1f : .7f); }
+            bool bite = fg.bite; bobW -= dt; bobber.localPosition = fg.bob;
+            if (bobW <= 0 && fg.bobOn && fg.tc >= 1.15f) { bobW = bite ? .45f : 1.7f; FX.I.Wave(Fish.BOB.x, Fish.BOB.y, 0xcfeaff, bite ? 1.1f : .7f); }
         }
         var me = Game.me;
         if (!Game.menu && Game.cine == null && hypot(me.x - Fish.LAKE.x, me.z - Fish.LAKE.y) < 40 && (jumpT -= dt) <= 0)
@@ -243,13 +242,20 @@ public partial class Village
     }
 }
 
-// ---------- the mini game, the catch close-up and the fisherman's shop
+// ---------- the cast, the mini game, the fish flying in, the catch close-up and the fisherman's shop
 public partial class Game
 {
-    public class Angling { public bool bite; public float t, pos = .15f, vel, zc = .5f, zt = .5f, rt, prog = .3f, age, w; public int i; }
+    // t: wait for a bite; tc: time since the cast began; reel: time since the fish was hooked (-1 = not yet)
+    public class Angling { public bool bite, bobOn; public float t, tc, reel = -1, pos = .15f, vel, zc = .5f, zt = .5f, rt, prog = .3f, age, w; public int i; public Vector3 bob; }
     public static Angling fishing;
+    const float CAST_END = 1.15f, REEL_END = .85f;
 
-    class CatchShot { public Hero.Rig av; public Fish.Body fish; public Species sp; public Vector2 at, f; public Vector3 look0; public float a0, scale, hh; public bool pop; public string title; }
+    // you, the rod and the line while fishing; the camera stands behind your shoulder
+    class Angler { public Hero.Rig av; public Transform rod, line; public Fish.Body fish; public Vector2 at, f, right; public float hh; public Vector3 camFrom, lookFrom, camTo, lookTo, look; public bool cast, splashed; }
+    Angler angler; Vector3 fishCamP; Quaternion fishCamQ;
+    static Geo rodGeo, lineGeo; static Material rodM, lineM, reelM;
+
+    class CatchShot { public Hero.Rig av; public Fish.Body fish; public Species sp; public Vector2 at, f; public Vector3 look0; public float a0, a1, r1, y1, scale, hh; public bool pop; public string title; }
     CatchShot shot;
 
     public void StartFishing()
@@ -257,13 +263,86 @@ public partial class Game
         if (fishing != null || cine != null) return;
         if (S.fish.Count >= Fish.BAG) { HUD.Toast("Your fish bucket is full. Sell your fish to the fisherman first.", 3); Sfx("deny"); return; }
         fishing = new Angling { t = rnd(1.6f, 4) }; menu = true;
-        me.vx = me.vz = 0; FaceTo(Fish.BOB.x, Fish.BOB.y); me.pitch = -.2f; Sfx("splash");
+        me.vx = me.vz = 0; FaceTo(Fish.BOB.x, Fish.BOB.y); me.pitch = -.2f; me.swing = 0; MakeAngler(); Sfx("step");
     }
-    public void StopFishing() { fishing = null; }
+    public void StopFishing() { fishing = null; DropAngler(); }
+
+    void MakeAngler()
+    {
+        if (rodGeo == null)
+        {
+            rodGeo = Geo.Cylinder(.35f, 1, 1, 6); lineGeo = Geo.Cylinder(1, 1, 1, 4);
+            rodM = M.Std(0x8a5a2c, rough: .6f); lineM = M.Std(0xf4efe2, rough: .5f, emissive: 0x555555); reelM = M.Std(0xaab2b8, metal: .8f, rough: .3f);
+        }
+        var f = new Vector2(-Mathf.Sin(me.yaw), -Mathf.Cos(me.yaw)); var right = new Vector2(Mathf.Cos(me.yaw), -Mathf.Sin(me.yaw)); float hh = HeroH();
+        var av = Hero.Make(S.ch ?? new Dictionary<string, object>(), null); foreach (var t in av.tools) t.Vis(false);
+        av.root.At(me.x, 0, me.z).RotY(Mathf.Atan2(f.x, f.y)); av.root.Sc1(hh);
+        // the rod: a tapering pole along +z from the hand, with a cork grip and a small reel
+        var rod = Sc.Group(0, 0, 0, av.root);
+        Sc.Mesh(rodGeo, rodM, rod, false).At(0, 0, .95f).Rot(Mathf.PI / 2, 0, 0).Sc3(.028f, 2.3f, .028f);
+        Sc.Mesh(rodGeo, lineM, rod, false).At(0, 0, -.06f).Rot(Mathf.PI / 2, 0, 0).Sc3(.04f, .24f, .04f);
+        Sc.Mesh(lineGeo, reelM, rod, false).At(0, -.075f, .18f).Rot(0, 0, Mathf.PI / 2).Sc3(.06f, .05f, .06f);
+        var line = Sc.Mesh(lineGeo, lineM, null, false); line.Vis(false);
+        var at = new Vector2(me.x, me.z); Vector3 Off_(float ahead, float side, float up) { return V(at.x + f.x * ahead + right.x * side, up, at.y + f.y * ahead + right.y * side); }
+        var eye = V(me.x, 1.7f * hh + me.y, me.z);
+        angler = new Angler { av = av, rod = rod, line = line, at = at, f = f, right = right, hh = hh,
+            camFrom = eye, lookFrom = eye + V(f.x * 4, -.8f, f.y * 4), camTo = Off_(-2.7f, -1.7f, 2.7f), lookTo = Off_(3.2f, 2.4f, .7f) };
+        angler.look = angler.lookFrom; fishCamP = camP; fishCamQ = camQ;
+    }
+    void DropAngler()
+    {
+        if (angler == null) return;
+        if (angler.av != null) Destroy(angler.av.root.gameObject); // takes the rod and the fish with it
+        Destroy(angler.line.gameObject); angler = null;
+    }
+
+    static float Smooth(float a, float b, float t) { float u = clamp((t - a) / (b - a), 0, 1); return u * u * (3 - 2 * u); }
+    // where a point of the hero's own space is in the world
+    Vector3 FromHero(Angler a, Vector3 p) { return a.av.root.localPosition + a.av.root.localRotation * (p * a.hh); }
+    Vector3 ToHero(Angler a, Vector3 p) { return Quaternion.Inverse(a.av.root.localRotation) * (p - a.av.root.localPosition) / a.hh; }
+
+    // sets the arms and the rod (lift in radians above straight ahead); returns the rod tip in the world
+    Vector3 Pose(Angler a, float arm, float lift)
+    {
+        a.av.armR.localRotation = R.EulerXYZ(arm, 0, -.08f); a.av.armL.localRotation = R.EulerXYZ(arm * .75f, 0, .08f);
+        var hand = a.av.armR.localPosition + a.av.armR.localRotation * V(0, -.67f, 0);
+        a.rod.localPosition = hand; a.rod.localRotation = R.EulerXYZ(-lift, 0, 0);
+        return FromHero(a, hand + a.rod.localRotation * V(0, 0, 2.1f));
+    }
+    void Line(Angler a, Vector3 from, Vector3 to)
+    {
+        var d = to - from; float len = d.magnitude; a.line.Vis(len > .05f);
+        a.line.localPosition = (from + to) * .5f; a.line.localRotation = Quaternion.FromToRotation(Vector3.up, d / Mathf.Max(.001f, len)); a.line.localScale = V(.006f, len, .006f);
+    }
+    void FishCam(Vector3 p, Vector3 look)
+    {
+        var d = look - p; if (d.sqrMagnitude < 1e-6f) return;
+        fishCamP = p; fishCamQ = Quaternion.LookRotation(-d.normalized, Vector3.up);
+    }
 
     void FishTick(float dt)
     {
-        var g = fishing; if (g == null) return; me.vx = me.vz = 0;
+        var g = fishing; var a = angler; if (g == null || a == null) return; me.vx = me.vz = 0;
+        float into = Smooth(0, .5f, g.tc += dt); var cam_ = Vector3.Lerp(a.camFrom, a.camTo, into); a.look = Vector3.Lerp(a.lookFrom, a.lookTo, into);
+        if (g.reel >= 0) { ReelTick(g, a, dt, cam_); return; }
+        var water = V(Fish.BOB.x, .09f, Fish.BOB.y);
+
+        if (g.tc < CAST_END)
+        {   // swing the rod back over the shoulder, flick it forward and let the bobber fly
+            float back = Smooth(.05f, .5f, g.tc), flick = Smooth(.55f, .72f, g.tc);
+            var tip = Pose(a, Mathf.Lerp(Mathf.Lerp(-.8f, -2.9f, back), -1.15f, flick), Mathf.Lerp(Mathf.Lerp(.6f, 2.3f, back), .25f, flick));
+            if (!a.cast && g.tc > .62f) { a.cast = true; Sfx("hookThrow"); }
+            float u = clamp((g.tc - .64f) / (CAST_END - .64f), 0, 1);
+            g.bobOn = true; g.bob = a.cast ? Vector3.Lerp(tip, water, u) + V(0, Mathf.Sin(u * Mathf.PI) * 1.3f, 0) : tip + V(0, -.25f, 0);
+            Line(a, tip, g.bob); FishCam(cam_, a.look); return;
+        }
+        if (!a.splashed) { a.splashed = true; Sfx("splash"); fx.Wave(Fish.BOB.x, Fish.BOB.y, 0xffffff, 1.3f); fx.Burst(Fish.BOB.x, .15f, Fish.BOB.y, fx.sparkMat, 8, 1.5f); }
+
+        float shake = g.bite ? Mathf.Sin(clock * 23) * .07f : Mathf.Sin(clock * 1.7f) * .02f;
+        var end = Pose(a, -1.15f + shake * .6f, (g.bite ? .12f : .38f) + shake);
+        g.bob = water + V(0, Mathf.Sin(clock * 2.4f) * .012f - (g.bite ? .04f + Mathf.Abs(Mathf.Sin(clock * 13)) * .07f : 0), 0);
+        Line(a, end, g.bob); FishCam(cam_, a.look);
+
         if (!g.bite)
         {
             if ((g.t -= dt) > 0) return;
@@ -279,32 +358,48 @@ public partial class Game
         bool on = Mathf.Abs(g.pos - g.zc) <= R_.zone / 2;
         g.prog = clamp(g.prog + (on ? R_.gain : -R_.loss) * dt, 0, 1);
         if (g.prog >= 1) Landed(g);
-        else if (g.prog <= 0 && g.age > .8f) { fishing = null; HUD.Toast("The fish got away...", 2.5f); Sfx("deny"); }
+        else if (g.prog <= 0 && g.age > .8f) { StopFishing(); HUD.Toast("The fish got away...", 2.5f); Sfx("deny"); }
     }
 
+    // the catch is yours from this moment, even if the animation is skipped
     void Landed(Angling g)
     {
-        fishing = null;
         S.fish.Add(new Vector2(g.i, g.w)); S.fishN++;
         string k = g.i.ToString(); S.fishDex[k] = State.Get(S.fishDex, k) + 1; S.fishBest[k] = Mathf.Max(State.Get(S.fishBest, k), Mathf.RoundToInt(g.w * 100));
-        S.Save(); StartCatch(g.i, g.w);
+        S.Save();
+        g.reel = 0; g.bobOn = false;
+        var a = angler; a.fish = Fish.Make(g.i, g.w, a.av.root); a.fish.g.Vis(false);
+        Sfx("splash"); Sfx("hookHit"); fx.Wave(Fish.BOB.x, Fish.BOB.y, 0xffffff, 2.2f); fx.Burst(Fish.BOB.x, .3f, Fish.BOB.y, fx.sparkMat, 24, 3.5f); fx.Dust(Fish.BOB.x, .2f, Fish.BOB.y, 8, 0xcfeaff, 1, .6f);
+    }
+
+    // a hard pull on the rod and the fish shoots out of the lake into your hands
+    void ReelTick(Angling g, Angler a, float dt, Vector3 cam_)
+    {
+        g.reel += dt; float yank = Smooth(0, .18f, g.reel), grab = Smooth(.5f, REEL_END, g.reel);
+        var tip = Pose(a, Mathf.Lerp(Mathf.Lerp(-1.15f, -2.3f, yank), -1.5f, grab), Mathf.Lerp(.2f, 1.5f, yank));
+        float u = clamp((g.reel - .08f) / (REEL_END - .16f), 0, 1), k = u * u * (1.6f - .6f * u); // slow out of the water, then fast
+        var from = ToHero(a, V(Fish.BOB.x, .1f, Fish.BOB.y)); var to = V(0, 1.44f, .68f);
+        var p = Vector3.Lerp(from, to, k) + V(0, Mathf.Sin(k * Mathf.PI) * 1.9f, 0);
+        var body = a.fish; body.g.Vis(g.reel > .08f); body.g.localPosition = p;
+        body.g.Rot(0, Mathf.Sin(u * 9) * .3f * (1 - u), (1 - u) * (1 - u) * 7); body.g.Sc1(Mathf.Min(1, 1.2f / body.L)); body.tail.RotY(Mathf.Sin(g.reel * 40) * .6f);
+        var world = FromHero(a, p);
+        if (u < 1) { Line(a, tip, world); if (Random.value < dt * 40) fx.Burst(world.x, world.y, world.z, fx.sparkMat, 2, 1); } else a.line.Vis(false);
+        a.rod.Vis(g.reel < .66f);
+        FishCam(cam_, Vector3.Lerp(a.look, world, .45f * Mathf.Sin(u * Mathf.PI) + .25f * u));
+        if (g.reel >= REEL_END) StartCatch(g.i, g.w);
     }
 
     // the camera swings round, as for a guardian, to a close-up of you holding the fish
     void StartCatch(int idx, float w)
     {
-        var sp = Fish.ALL[idx]; var f = new Vector2(-Mathf.Sin(me.yaw), -Mathf.Cos(me.yaw)); float hh = HeroH();
-        var av = Hero.Make(S.ch ?? new Dictionary<string, object>(), null);
-        foreach (var t in av.tools) t.Vis(false);
-        av.root.At(me.x, 0, me.z).RotY(Mathf.Atan2(f.x, f.y)); av.root.Sc1(hh);
-        av.armL.localRotation = R.EulerXYZ(-1.5f, 0, .1f); av.armR.localRotation = R.EulerXYZ(-1.5f, 0, -.1f);
-        var body = Fish.Make(idx, w, av.root); float scale = Mathf.Min(1, 1.2f / body.L);
-        body.g.At(0, 1.44f, .68f); body.g.Sc1(scale * .01f); av.root.Vis(false);
-        var eye = V(me.x, 1.7f * hh + me.y, me.z);
-        shot = new CatchShot { av = av, fish = body, sp = sp, at = new Vector2(me.x, me.z), f = f, a0 = Mathf.Atan2(-f.x, -f.y), scale = scale, hh = hh, title = sp.n + " · " + Fish.Kg(w),
-            look0 = eye + V(f.x * 4, Mathf.Sin(me.pitch) * 4, f.y * 4) };
-        cine = new Cine { dur = 5.6f, fish = true, camPos = camP, camRot = camQ };
-        me.swing = 0; me.vx = me.vz = 0; Sfx("splash"); Sfx("creak");
+        var a = angler; var sp = Fish.ALL[idx]; var at = a.at; var f = a.f; float hh = a.hh;
+        a.rod.Vis(false); var body = a.fish; float scale = Mathf.Min(1, 1.2f / body.L);
+        var look = fishCamP - (fishCamQ * Vector3.forward) * 4; // CamLook turns the camera the other way round
+        shot = new CatchShot { av = a.av, fish = body, sp = sp, at = at, f = f, a0 = Mathf.Atan2(fishCamP.x - at.x, fishCamP.z - at.y), a1 = Mathf.Atan2(f.x, f.y),
+            r1 = hypot(fishCamP.x - at.x, fishCamP.z - at.y), y1 = fishCamP.y, look0 = look, scale = scale, hh = hh, title = sp.n + " · " + Fish.Kg(w) };
+        cine = new Cine { dur = 5.2f, fish = true, camPos = fishCamP, camRot = fishCamQ };
+        a.av = null; DropAngler(); fishing = null; // the shot owns the hero now
+        fx.Flare(at.x + f.x * .68f * hh, 1.44f * hh, at.y + f.y * .68f * hh, 0xffffff, 1.2f, .25f); Sfx("collect"); Sfx("creak");
     }
 
     public string CatchTitle { get { return shot != null ? shot.title : ""; } }
@@ -316,16 +411,16 @@ public partial class Game
     {
         var c = cine; var s = shot; if (c == null || !c.fish || s == null || menu) return;
         c.t += dt; me.inv = 1; me.vx = me.vz = 0;
-        float u = Mathf.Min(1, c.t / c.dur), e0 = Mathf.Min(1, c.t / 2.3f), e = e0 * e0 * (3 - 2 * e0), ph = e * Mathf.PI + (c.t > 2.3f ? Mathf.Sin((c.t - 2.3f) * .9f) * .22f : 0),
-              a = s.a0 + ph, rr = .1f + (2 - .15f * Mathf.Min(1, Mathf.Max(0, c.t - 2.3f) / 3)) * e, cy = Mathf.Lerp(1.7f, 1.65f, e) * s.hh, shake = c.t > 1.55f && c.t < 1.9f ? .03f : 0;
-        s.av.root.Vis(c.t > .25f);
-        float fp = clamp((c.t - .55f) / .9f, 0, 1), pk = fp * fp * (3 - 2 * fp);
-        s.fish.g.Sc1(Mathf.Max(.01f, s.scale * (pk + Mathf.Sin(pk * Mathf.PI) * .18f)));
+        float u = Mathf.Min(1, c.t / c.dur), e = Smooth(0, 2, c.t),
+              a = s.a0 + Mathf.DeltaAngle(s.a0 * Mathf.Rad2Deg, s.a1 * Mathf.Rad2Deg) * Mathf.Deg2Rad * e + (c.t > 2 ? Mathf.Sin((c.t - 2) * .9f) * .22f : 0),
+              rr = Mathf.Lerp(s.r1, 2 - .15f * Mathf.Min(1, Mathf.Max(0, c.t - 2) / 3), e), cy = Mathf.Lerp(s.y1, 1.65f * s.hh, e), shake = c.t > 1.2f && c.t < 1.55f ? .03f : 0;
+        float hop = Mathf.Max(0, 1 - c.t / .45f); // the fish settles into your hands
+        s.fish.g.Sc1(s.scale * (1 + Mathf.Sin(c.t * 22) * .16f * hop));
         s.fish.g.At(0, 1.44f + Mathf.Sin(c.t * 3) * .025f, .68f).Rot(0, 0, Mathf.Sin(c.t * 7) * .1f * (1 - u * .6f));
         s.fish.tail.RotY(Mathf.Sin(c.t * 15) * .55f * (1 - u * .7f));
-        float arm = -1.5f + Mathf.Sin(c.t * 3) * .04f; s.av.armL.localRotation = R.EulerXYZ(arm, 0, .1f); s.av.armR.localRotation = R.EulerXYZ(arm, 0, -.1f);
+        float arm = -1.5f + Mathf.Sin(c.t * 3) * .04f + Mathf.Sin(c.t * 14) * .18f * hop; s.av.armL.localRotation = R.EulerXYZ(arm, 0, .1f); s.av.armR.localRotation = R.EulerXYZ(arm, 0, -.1f);
         var R_ = Fish.RAR[s.sp.r]; float px = s.at.x + s.f.x * .68f * s.hh, pz = s.at.y + s.f.y * .68f * s.hh, py = 1.44f * s.hh;
-        if (!s.pop && c.t > 1.5f)
+        if (!s.pop && c.t > 1.2f)
         {
             s.pop = true; c.ttlT = 0; Sfx("crash", .4f); Sfx("power"); fx.Flare(px, py, pz, R_.col, 2 + s.sp.r * .8f, .5f); fx.Wave(s.at.x, s.at.y, R_.col, 2.5f + s.sp.r);
             fx.Burst(px, py, pz, fx.sparkMat, 10 + s.sp.r * 6, 3); fx.Dust(s.at.x, .3f, s.at.y, 6, 0xcfe4f0, 1.2f, 1.2f); HUD.Flash(.35f);
@@ -341,9 +436,10 @@ public partial class Game
     public void DrawFishing()
     {
         var g = fishing; var cream = Hex("#ffe9bd");
+        if (g.reel >= 0) return; // the fish is on its way: nothing on screen but the throw
         var col = g.bite ? Painter.Hex(Fish.RAR[Fish.ALL[g.i].r].col) : Color.white;
         Text(new Rect(0, UI.H * .13f, UI.W, 40), g.bite ? "A bite!" : "Fishing", 32, Color.white, true, TextAnchor.MiddleCenter, false, true, true);
-        Text(new Rect(20, UI.H * .13f + 44, UI.W - 40, 24), g.bite ? "Hold the mouse or Space to raise the cursor. Keep it on the green zone!" : "Waiting for a bite" + new string('.', 1 + (int)(Time.unscaledTime * 2.5f) % 3), 16, cream, true, TextAnchor.MiddleCenter, false, false, true);
+        Text(new Rect(20, UI.H * .13f + 44, UI.W - 40, 24), g.bite ? "Hold the mouse or Space to raise the cursor. Keep it on the green zone!" : g.tc < CAST_END ? "Casting..." : "Waiting for a bite" + new string('.', 1 + (int)(Time.unscaledTime * 2.5f) % 3), 16, cream, true, TextAnchor.MiddleCenter, false, false, true);
         if (g.bite)
         {
             float bh = Mathf.Min(330, UI.H * .52f), bw = 112, x = UI.W * .72f, y = (UI.H - bh) / 2;
