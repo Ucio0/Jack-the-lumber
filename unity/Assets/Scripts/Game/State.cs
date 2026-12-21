@@ -48,7 +48,7 @@ public class State
     public int level { get { return lv[RK]; } set { lv[RK] = value; } }
     public int prog { get { return pg[RK]; } set { pg[RK] = value; } }
     public int Bag() { int n = 0; foreach (var v in inv.Values) n += v; return n; }
-    public int Cap() { return 10 + up["bag"] * 6; }
+    public int Cap() { return Mathf.RoundToInt((10 + up["bag"] * 6) * (1 + Rules.ArtB("bag"))); }
     public const long COOLDOWN = 30 * 60 * 1000;
     static long Now() { return DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(); }
     // seconds left before the class / the looks can be changed again (0 = free)
@@ -108,6 +108,12 @@ public class State
             S.cls = Str("cls", ""); S.rl = Str("rl", "base"); if (S.rl != "wood" && S.rl != "mine" && !(S.rl == "herb" && S.herbOpen != 0)) S.rl = "base";
             S.pet = Str("pet", null); if (S.pet != null && !Data.PETS.ContainsKey(S.pet)) S.pet = null;
             foreach (var (k, into) in new (string, Dictionary<string, int>)[] { ("pk", S.pk), ("ach", S.ach), ("up", S.up), ("inv", S.inv), ("made", S.made), ("cut", S.cut), ("cq", S.cq), ("art", S.art), ("gear", S.gear), ("geq", S.geq), ("mat", S.mat), ("fg", S.fg), ("bk", S.bk), ("pets", S.pets), ("lv", S.lv), ("pg", S.pg), ("pot", S.pot) }) Into(k, into);
+            // carvings used to be a totem, fox, bear and owl: they became the pet carvings with the same passives
+            foreach (var (artOld, artNew) in new[] { ("fox", "dog"), ("owl", "cat"), ("bear", "boar"), ("totem", "salamander") })
+            {
+                if (S.art.TryGetValue(artOld, out var artHad)) { if (artHad != 0) S.art[artNew] = 1; S.art.Remove(artOld); }
+                if (S.cq.TryGetValue("art_" + artOld, out var artQ)) { S.cq["art_" + artNew] = artQ; S.cq.Remove("art_" + artOld); }
+            }
             // saves from before the one-set rule: keep the set with more pieces on
             int Worn(string set) { int n = 0; foreach (var p in Data.GEAR[set].p) if (Get(S.geq, set + "_" + p.sl) != 0 && Get(S.gear, set + "_" + p.sl) != 0) n++; return n; }
             { string keep = null; int top = 0; foreach (var g in Data.GEAR.Keys) if (Worn(g) > top) { keep = g; top = Worn(g); } if (keep != null) foreach (var g in Data.GEAR) if (g.Key != keep) foreach (var p in g.Value.p) S.geq[g.Key + "_" + p.sl] = 0; }

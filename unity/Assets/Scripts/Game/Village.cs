@@ -56,12 +56,12 @@ public partial class Village
     readonly List<Transform> figures = new List<Transform>();
     void CarvingTable(Vector2 p)
     {
-        Box(2.7f, .1f, .8f, W.plank, p.x, .85f, p.y);
-        foreach (var sx in new[] { -1, 1 }) foreach (var sz in new[] { -1, 1 }) Box(.1f, .8f, .1f, W.beam, p.x + sx * 1.22f, .4f, p.y + sz * .3f);
+        Box(3.3f, .1f, .8f, W.plank, p.x, .85f, p.y);
+        foreach (var sx in new[] { -1, 1 }) foreach (var sz in new[] { -1, 1 }) Box(.1f, .8f, .1f, W.beam, p.x + sx * 1.52f, .4f, p.y + sz * .3f);
         const float c = .036f; int n = Data.ART.Length;
         for (int f = 0; f < n; f++)
         {
-            var k = Data.ART[f].k; var g = Sc.Group(p.x + (f - (n - 1) / 2f) * .66f, .9f, p.y); var body = new List<Geo>(); var marks = new Dictionary<Color, List<Geo>>();
+            var k = Data.ART[f].k; var g = Sc.Group(p.x + (f - (n - 1) / 2f) * .44f, .9f, p.y); g.Sc1(.7f); var body = new List<Geo>(); var marks = new Dictionary<Color, List<Geo>>();
             Box(.56f, .04f, .34f, W.beam, 0, .02f, 0, g);
             for (int j = 0; j < 16; j++) for (int i = 0; i < 16; i++)
             {

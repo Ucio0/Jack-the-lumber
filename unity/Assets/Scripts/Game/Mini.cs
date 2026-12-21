@@ -108,7 +108,7 @@ public static class Mini
     static readonly List<(Vector2 p, Vector2 v, float t, Color c)> deb = new List<(Vector2, Vector2, float, Color)>();
     public static Color ShapeCol(string k)
     {
-        switch (k) { case "emerald": return Hex("#2fe07a"); case "diamond": return Hex("#dff6ff"); case "totem": return Hex("#c8864a"); case "fox": return Hex("#d98a3a"); case "bear": return Hex("#9a6a44"); default: return Hex("#b89870"); }
+        switch (k) { case "emerald": return Hex("#2fe07a"); case "diamond": return Hex("#dff6ff"); case "dog": return Hex("#c8803a"); case "cat": return Hex("#a8a8b0"); case "boar": return Hex("#7a5040"); case "salamander": return Hex("#ff8a2a"); case "eagle": return Hex("#7a5a3a"); case "stag": return Hex("#9a6a44"); case "turtle": return Hex("#4f8a3a"); default: return Hex("#b89870"); }
     }
     // silhouettes on a -1..1 square: gems are cut shapes, carvings are simple animal and totem outlines
     public static bool InShape(string k, float u, float v)
@@ -117,10 +117,22 @@ public static class Mini
         {
             case "diamond": return Mathf.Abs(u) + Mathf.Abs(v) <= .82f;
             case "emerald": return Mathf.Abs(u) <= .62f && Mathf.Abs(v) <= .86f && Mathf.Abs(u) + Mathf.Abs(v) <= 1.2f;
-            case "totem": return (Mathf.Abs(u) <= .42f && Mathf.Abs(v) <= .92f) || (Mathf.Abs(u) <= .85f && Mathf.Abs(v + .05f) <= .18f);
-            case "fox": return (v >= -.4f && v <= .9f && Mathf.Abs(u) <= .85f * (1 - (v + .4f) / 1.3f)) || (v >= -.95f && v < -.4f && Mathf.Abs(Mathf.Abs(u) - .55f) <= .32f * (v + .95f) / .55f);
-            case "bear": return (u * u + (v - .15f) * (v - .15f) <= .5f) || ((Mathf.Abs(u) - .6f) * (Mathf.Abs(u) - .6f) + (v + .55f) * (v + .55f) <= .08f);
-            default: return (u * u / .5f + v * v / .86f <= 1) || (v >= -1 && v < -.62f && Mathf.Abs(Mathf.Abs(u) - .5f) <= .24f * (v + 1) / .38f); // owl
+            default: // the animals, drawn from the front like the pet icons
+            {
+                float au = Mathf.Abs(u);
+                bool E(float cu, float cv, float ru, float rv) { return (au - cu) * (au - cu) / (ru * ru) + (v - cv) * (v - cv) / (rv * rv) <= 1; }
+                switch (k)
+                {
+                    case "dog": return E(0, .1f, .6f, .75f) || E(.72f, -.15f, .22f, .52f);
+                    case "cat": return E(0, .25f, .72f, .62f) || (v >= -.95f && v <= -.15f && Mathf.Abs(au - .45f) <= .33f * (v + .95f) / .8f);
+                    case "boar": return E(0, .1f, .9f, .7f) || (v >= -.85f && v <= -.3f && Mathf.Abs(au - .6f) <= .28f * (v + .85f) / .55f) || (v > .6f && v <= .95f && Mathf.Abs(au - .48f) <= .09f);
+                    case "salamander": return (au <= .26f && v >= -.55f && v <= .3f) || (v > .3f && v <= .98f && au <= .26f * (1 - (v - .3f) / .7f)) || E(0, -.68f, .3f, .28f) || (au >= .2f && au <= .85f && ((v >= -.45f && v <= -.2f) || (v >= .2f && v <= .45f)));
+                    case "eagle": return (au >= .18f && au <= .97f && Mathf.Abs(v - (-.35f + .9f * (au - .2f))) <= .24f) || (au <= .22f && v >= -.55f && v <= .95f) || E(0, -.7f, .22f, .22f);
+                    case "stag": { float bx = .2f + .6f * ((-.15f - v) / .8f); return E(0, .4f, .38f, .55f) || (au >= .38f && au <= .7f && v >= -.1f && v <= .05f) || (v <= -.1f && v >= -.95f && (Mathf.Abs(au - bx) <= .09f || (v >= -.8f && v <= -.45f && Mathf.Abs(au - (bx - .3f)) <= .07f))); }
+                    case "turtle": return E(0, .1f, .68f, .72f) || E(0, -.78f, .2f, .2f) || E(.7f, -.35f, .2f, .2f) || E(.7f, .55f, .2f, .2f) || (au <= .07f && v >= .8f && v <= .98f);
+                    default: return u * u + v * v <= .6f;
+                }
+            }
         }
     }
     public static void DrawShape(Rect r, string k, Color c)
@@ -137,10 +149,13 @@ public static class Mini
         bool At(float cu, float cv, float ru, float rv) { return Mathf.Abs(u - cu) <= ru && Mathf.Abs(v - cv) <= rv; }
         switch (k)
         {
-            case "fox": if (At(.3f, -.05f, .1f, .1f)) return dark; if (At(0, .72f, .13f, .13f)) return dark; if (v > .2f) return light; return null;
-            case "bear": if (At(.28f, -.02f, .1f, .1f)) return dark; if (At(0, .25f, .13f, .1f)) return dark; if (u * u / .1f + (v - .4f) * (v - .4f) / .07f <= 1) return light; return null;
-            case "owl": if (At(.3f, -.3f, .07f, .07f)) return dark; if (At(.3f, -.3f, .2f, .2f)) return light; if (At(0, -.05f, .07f, .13f)) return Hex("#f2b230"); return null;
-            case "totem": if (At(.18f, -.55f, .07f, .07f) || At(.18f, .25f, .07f, .07f) || At(0, -.32f, .2f, .07f) || At(0, .5f, .25f, .07f)) return dark; if (At(0, -.05f, .9f, .1f)) return light; return null;
+            case "dog": if (At(.3f, -.1f, .09f, .1f) || At(0, .38f, .15f, .1f)) return dark; if (u > .55f) return Hex("#6a3a1a"); if (At(0, .4f, .3f, .3f)) return Hex("#e8c090"); return null;
+            case "cat": if (At(.34f, .12f, .03f, .1f) || At(.0f, .3f, .0f, .0f)) return dark; if (At(.34f, .12f, .1f, .12f)) return Hex("#9ad850"); if (At(0, .38f, .07f, .05f)) return Hex("#ff9ab0"); return null;
+            case "boar": if (At(.4f, -.05f, .08f, .08f) || At(.12f, .4f, .05f, .07f)) return dark; if (At(0, .4f, .38f, .28f)) return Hex("#d89a8a"); if (v > .62f && u >= .38f && u <= .6f) return Color.white; return null;
+            case "salamander": if (At(.16f, -.78f, .07f, .07f)) return dark; if (At(0, -.15f, .1f, .08f) || At(0, .25f, .1f, .08f)) return Hex("#ffd21e"); return null;
+            case "eagle": if (At(.1f, -.72f, .04f, .04f)) return dark; if (At(0, -.52f, .07f, .07f)) return Hex("#f2b230"); if (v < -.5f && u < .25f) return light; if (v > .5f && u < .25f) return light; return null;
+            case "stag": if (At(.2f, .25f, .06f, .07f) || At(0, .85f, .12f, .08f)) return dark; if (v < -.1f) return Hex("#e8d4a0"); return null;
+            case "turtle": if (At(.1f, -.82f, .04f, .04f)) return dark; if (u * u / .46f + (v - .1f) * (v - .1f) / .52f <= 1 && ((At(0, .1f, .04f, .5f)) || (At(.25f, .1f, .25f, .04f)))) return Hex("#c8e6a0"); return null;
             default: return null;
         }
     }
