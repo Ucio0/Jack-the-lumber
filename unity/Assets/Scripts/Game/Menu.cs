@@ -405,14 +405,13 @@ public static class Menu
     static void GearStation()
     {
         Box(new Rect(0, 0, W, H), Hex("#0a0705e8"));
-        int sets = S.herbOpen != 0 ? 3 : 2; float w = Mathf.Min(sets == 3 ? 940 : 660, W * .96f), h = 420, x = (W - w) / 2, y = Mathf.Max(8, (H - h) / 2), cardW = (w - 36 - 12 * (sets - 1)) / sets;
+        float w = Mathf.Min(940, W * .96f), h = 420, x = (W - w) / 2, y = Mathf.Max(8, (H - h) / 2), cardW = (w - 60) / 3;
         Panel(new Rect(x, y, w, h), Hex("#1a140d"), Hex("#ffffff20"), 14);
         Text(new Rect(x + 18, y + 14, w - 36, 28), "Gear", 22, cream, true, TextAnchor.UpperLeft, false, true);
-        Text(new Rect(x + 18, y + 44, w - 36, 18), "You can wear one set at a time. Pieces drop while you chop and mine.", 12, mute2);
+        Text(new Rect(x + 18, y + 44, w - 36, 18), "You can wear one set at a time. Pieces drop while you work.", 12, mute2);
         int i = 0;
         foreach (var kv in GEAR)
         {
-            if (kv.Key == "bt" && S.herbOpen == 0) continue;
             var k = kv.Key; var G = kv.Value; float cx = x + 18 + i++ * (cardW + 12), cy = y + 70; int own = 0, worn = 0;
             foreach (var p in G.p) { if (State.Get(S.gear, k + "_" + p.sl) != 0) own++; if (Rules.GOn(k, p.sl)) worn++; }
             var card = new Rect(cx, cy, cardW, 284); Grad(card, Hex("#ffffff0c"), Hex("#ffffff05"), 14); Border(card, worn > 0 ? accent : Hex("#ffffff14"), worn > 0 ? 2 : 1, 14);
@@ -425,7 +424,7 @@ public static class Menu
                 Box(pr, Hex("#00000066"), 10); Border(pr, eq ? green : Hex("#ffffff14"), 1, 10); float a = has ? 1 : .55f;
                 if (has) Icon(new Rect(pr.x + 10, pr.y + 11, 24, 24), p.i); else Text(new Rect(pr.x + 10, pr.y, 24, 46), "?", 22, A(Color.white, .5f), true, TextAnchor.MiddleCenter);
                 Text(new Rect(pr.x + 44, pr.y + 6, pr.width - 50, 18), has ? p.n : "Not found yet", 13, A(cream, a), true);
-                Text(new Rect(pr.x + 44, pr.y + 24, pr.width - 50, 16), has ? p.d + (eq ? " · worn" : "") : "Drops from " + G.t, 11, A(mute2, a));
+                Text(new Rect(pr.x + 44, pr.y + 24, pr.width - 50, 16), has ? p.d + (eq ? " · worn" : "") : k == "bt" && S.herbOpen == 0 ? "Unlock the Botanist first" : "Drops from " + G.t, 11, A(mute2, a));
                 if (Hit(pr, has)) { if (eq) S.geq[id] = 0; else { Rules.TakeOffOther(k); S.geq[id] = 1; } Game.I.Sfx("step"); S.Save(); }
                 py += 52;
             }
