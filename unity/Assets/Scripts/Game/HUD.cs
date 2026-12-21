@@ -82,7 +82,7 @@ public class HUD : MonoBehaviour
         Corner(S); Hotbar(); ToolButtons(); AchBanner();
         if (g.PetNear)
         {
-            var r = new Rect(W / 2 + 140, H - 8 - 60, 58, 60); Box(r, Hex("#3a1626dd"), 8); Border(r, Hex("#ff8fb0"), 2, 8);
+            var r = new Rect(W / 2 + (S.herbOpen != 0 ? 168 : 138), H - 8 - 60, 58, 60); Box(r, Hex("#3a1626dd"), 8); Border(r, Hex("#ff8fb0"), 2, 8);
             Text(new Rect(r.x + 5, r.y + 2, 20, 14), "E", 11, Hex("#ffb3c8"), true); Text(new Rect(r.x, r.y + 14, 58, 30), "Pet", 11, Color.white, true, TextAnchor.MiddleCenter);
             if (Click(r)) g.PetIt();
         }
