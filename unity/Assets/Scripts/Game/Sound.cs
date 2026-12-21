@@ -40,6 +40,7 @@ public static class Snd
             case "deny": bus = Synth.UI; T(150, .12f, .2f, "square", 110); break;
             case "bird": { bus = Synth.AMB; float f = rnd(2400, 3800); for (int i = 0; i < 3; i++) T(f * rnd(.9f, 1.15f), .09f, .035f, "sine", f * rnd(.8f, 1.3f), i * .13f); break; }
             case "step": Step(); break;
+            case "splash": bus = Synth.FX; H(1500, .28f, .3f, "bandpass", 0, 1.2f); T(320, .12f, .12f, "sine", 110); break;
             case "snip": { bus = Synth.FX; float k = rnd(.92f, 1.1f); H(4200 * k, .09f, .5f, "highpass"); H(2400 * k, .07f, .35f, "bandpass", .02f, 2); T(900 * k, .08f, .1f, "triangle", 420); break; }
         }
     }

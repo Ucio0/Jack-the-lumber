@@ -34,6 +34,7 @@ public partial class Village
         foreach (var c in kids) c.SetParent(grp, false);
         Bake();
         W.baseObjs.Add(grp);
+        Lake();
         Sellers();
         Undergrowth();
     }
@@ -172,7 +173,7 @@ public partial class Village
     // ---------- undergrowth: ferns, flowers, mushrooms and fallen timber (forest only)
     void Undergrowth()
     {
-        Func<float, float, bool> clear = (x, z) => Mathf.Abs(x) < 2.2f && z > 0 || Mathf.Abs(z) < 2.2f || hypot(x, z) < 24;
+        Func<float, float, bool> clear = (x, z) => Mathf.Abs(x) < 2.2f && z > 0 || Mathf.Abs(z) < 2.2f || hypot(x, z) < 24 || Fish.Covers(x, z);
         Action<Geo, Material, int, float, float, bool> scatter = (geo, mat, n, lo, hi, near) =>
         {
             var grp = Sc.Group(); W.decor.Add(grp); int i = 0, tries = 0;
@@ -296,7 +297,7 @@ public partial class Village
     public void Tick(float dt)
     {
         float clock = Game.clock; bool vis = Game.realm == "base";
-        KeeperTick();
+        KeeperTick(); LakeTick(dt);
         foreach (var h in houses)
         {
             h.swing = Mathf.Max(0, h.swing - dt); h.doorRy += ((h.swing > 0 ? -1.7f : 0) - h.doorRy) * ease(7, dt); h.door.RotY(h.doorRy);
@@ -374,6 +375,7 @@ public partial class Village
         for (int i = 0; i < houses.Count; i++) if (i < S.houses) push(houses[i].x, houses[i].z, 2.9f);
         push(CARVE.x, CARVE.y - .8f, 1.9f); push(CUT.x, CUT.y - 1.2f, 1.7f); push(CUT.x + .5f, CUT.y + .9f, .9f);
         if (STATIONS.Exists(q => q.id == "alchemy")) { push(ALCHEMY.x, ALCHEMY.y - 1.6f, 2.2f); push(ALCHEMY.x, ALCHEMY.y + 1.6f, 2.2f); }
+        push(Fish.LAKE.x, Fish.LAKE.y, Fish.RAD - .2f); push(Fish.HUT.x, Fish.HUT.y, 1.8f);
         push(14, 8.8f, 2.2f); push(16.9f, 9, 1.6f); push(-14, 7.6f, 2.2f); push(12, -28.8f, 2.4f); push(12, -26, 1.1f);
     }
 }
