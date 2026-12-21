@@ -17,6 +17,8 @@ public class Node
     public MeshFilter trunkF, leavesF; public MeshRenderer trunkR, leavesR, stumpR;
     public Vector3 axis = Vector3.right; public Vector2 dir;
     public Material mat;
+    // the rock shape's box in game (three.js) space; z is mirrored but sizes are not
+    public Bounds bodyBounds() { return body.GetComponentInChildren<MeshRenderer>().bounds; }
 }
 
 // Builds the world exactly like the top of start() in index.html.
@@ -203,7 +205,7 @@ public class World
         for (int v = 0; v < NV; v++)
         {
             int tiers = 6 + v % 5; float y0 = rnd(2.2f, 3.4f), st = rnd(.46f, .66f), top = y0 + tiers * st;
-            var pt = new List<Geo> { Geo.Cylinder(rnd(.12f, .16f), .3f, top, 24, 6).Translate(0, top / 2, 0) }; pt.AddRange(Roots(.3f, .35f));
+            var pt = new List<Geo> { Geo.Cylinder(.04f, .3f, top, 24, 6).Translate(0, top / 2, 0) }; pt.AddRange(Roots(.3f, .35f));
             trunkVar[0][v] = Geo.Merge(pt); crownVar[0][v] = PineGeo(tiers, y0, st, rnd(1.8f, 2.7f));
             for (int k = 1; k < 3; k++) { var ft = FractalTree(k, rnd(.75f, 1.35f)); trunkVar[k][v] = ft.trunk; crownVar[k][v] = ft.crown; }
         }
@@ -317,7 +319,7 @@ public class World
     }
     void Rocks()
     {
-        boulder = Lumpy(.8f); for (int i = 0; i < rockVar.Length; i++) rockVar[i] = Lumpy(.8f, 1.3f + i * 2.1f); shardGeo = Lumpy(1);
+        boulder = Lumpy(.8f); for (int i = 0; i < rockVar.Length; i++) rockVar[i] = ScannedRock(i) ?? Lumpy(.8f, 1.3f + i * 2.1f); shardGeo = Lumpy(1);
         var nugget = Geo.Icosahedron(.19f);
         rockMats = new Material[4];
         for (int i = 0; i < 4; i++) rockMats[i] = M.Std(ROCKS[i].col, Tex.stone, Tex.stoneN, rough: .85f, vcol: true);
@@ -332,12 +334,58 @@ public class World
             parts.Add(nugget.Clone().Scale(k, k * (i % 2 == 1 ? 1.7f : 1), k).RotateZ(a * .7f).RotateY(i).Translate(Mathf.Cos(a) * .74f * q, .3f + h, Mathf.Sin(a) * .67f * q));
         }
         veinGeo = Geo.Merge(parts);
+        for (int v = 0; v < rockVar.Length; v++) veinVar[v] = VeinsOn(rockVar[v], nugget);
         hotVein = M.Std(0xff3a28, emissive: 0x801000, rough: .2f, metal: .6f);
         for (int i = 0; i < DIST.Length; i++) { var D = DIST[i]; if (D.rock) foreach (var p in Spots(D.ri, 14)) MakeRock(p.x, p.y, i); }
         chunk = Geo.Dodecahedron(.2f);
         logGeo = Geo.Cylinder(.17f, .19f, 1.1f, 14).RotateZ(Mathf.PI / 2);
     }
-    readonly Geo[] rockVar = new Geo[5];
+    readonly Geo[] rockVar = new Geo[5], veinVar = new Geo[5];
+    bool scannedRocks;
+    // a scanned rock stretched to the size of the built-in one, darker towards the ground
+    Geo ScannedRock(int i)
+    {
+        var g = Models.Load("rock" + i); if (g == null) return null;
+        var b = new Bounds(g.pos[0], Vector3.zero); foreach (var p in g.pos) b.Encapsulate(p);
+        g.Translate(-b.center.x, -b.center.y, -b.center.z).Scale(1.64f / b.size.x, 1.6f / b.size.y, 1.6f / b.size.z);
+        g.col = new List<Color>(g.pos.Count);
+        foreach (var p in g.pos) { float ao = Mathf.Lerp(.55f, 1.05f, Mathf.Clamp01((p.y / .8f + .85f) / 1.3f)); g.col.Add(new Color(ao, ao, ao)); }
+        scannedRocks = true; return g;
+    }
+    // the district's rock colour over the scan's own grey surface detail
+    readonly Dictionary<(Material, int), Material> rockSkins = new Dictionary<(Material, int), Material>(); Texture2D[] rockPhoto;
+    Material RockSkin(int d, int v)
+    {
+        if (!scannedRocks) return distRock[d];
+        if (rockPhoto == null) rockPhoto = new[] { Models.Matched("rock0_tex", Tex.stoneP), Models.Matched("rock1_tex", Tex.stoneP) };
+        var photo = rockPhoto[v == 0 ? 0 : 1]; if (photo == null) return distRock[d];
+        var key = (distRock[d], v == 0 ? 0 : 1); Material m;
+        if (!rockSkins.TryGetValue(key, out m)) { m = new Material(distRock[d]); m.SetTexture("_MainTex", photo); m.SetTextureScale("_MainTex", Vector2.one); m.SetTexture("_BumpMap", null); rockSkins[key] = m; }
+        return m;
+    }
+    // ore nuggets sitting on the surface of this shape: cast from the middle outwards and keep the farthest hit
+    Geo VeinsOn(Geo rock, Geo nugget)
+    {
+        var parts = new List<Geo>(); Vector3 c = V(0, .5f, 0), scale = V(1.1f, .85f, 1);
+        var tri = rock.idx; int n = tri != null ? tri.Count : rock.pos.Count;
+        for (int i = 0; i < 11; i++)
+        {
+            float a = i * 2.4f, h = .15f + (i % 4) * .22f, q = Mathf.Sqrt(Mathf.Max(.1f, 1 - Mathf.Pow((h - .1f) / .8f, 2))), k = rnd(.7f, 1.25f);
+            var want = V(Mathf.Cos(a) * .74f * q, .3f + h, Mathf.Sin(a) * .67f * q) - c;
+            var dir = V(want.x / scale.x, want.y / scale.y, want.z / scale.z).normalized; float far = 0;
+            for (int t = 0; t + 2 < n; t += 3)
+            {   // ray from the origin against one triangle (Moller-Trumbore)
+                Vector3 p0 = rock.pos[tri != null ? tri[t] : t], e1 = rock.pos[tri != null ? tri[t + 1] : t + 1] - p0, e2 = rock.pos[tri != null ? tri[t + 2] : t + 2] - p0;
+                var pv = Vector3.Cross(dir, e2); float det = Vector3.Dot(e1, pv); if (Mathf.Abs(det) < 1e-9f) continue;
+                float u = Vector3.Dot(-p0, pv) / det; if (u < 0 || u > 1) continue;
+                var qv = Vector3.Cross(-p0, e1); float w = Vector3.Dot(dir, qv) / det; if (w < 0 || u + w > 1) continue;
+                far = Mathf.Max(far, Vector3.Dot(e2, qv) / det);
+            }
+            var at = far > 0 ? c + Vector3.Scale(dir * far * .97f, scale) : c + want;
+            parts.Add(nugget.Clone().Scale(k, k * (i % 2 == 1 ? 1.7f : 1), k).RotateZ(a * .7f).RotateY(i).Translate(at.x, at.y, at.z));
+        }
+        return Geo.Merge(parts);
+    }
     Node MakeRock(float px, float pz, int d)
     {
         var D = DIST[d]; int k = D.k;
@@ -346,8 +394,8 @@ public class World
         // random shape and size per rock: scale the shape group so the veins follow
         float sz = rnd(.7f, 1.5f), sy = sz * rnd(.65f, 1.3f);
         var sh = Sc.Group(0, 0, 0, t.body); sh.Sc3(sz * rnd(.85f, 1.2f), sy, sz * rnd(.85f, 1.2f));
-        var b = Sc.Mesh(rockVar[UnityEngine.Random.Range(0, rockVar.Length)], distRock[d], sh); b.At(0, .5f, 0).Sc3(1.1f, .85f, 1);
-        if (k > 0) Sc.Mesh(veinGeo, D.vein >= 0 ? HotVein(D.vein) : veinMats[k], sh);
+        int rv = UnityEngine.Random.Range(0, rockVar.Length); var b = Sc.Mesh(rockVar[rv], RockSkin(d, rv), sh); b.At(0, .5f, 0).Sc3(1.1f, .85f, 1);
+        if (k > 0) Sc.Mesh(veinVar[rv], D.vein >= 0 ? HotVein(D.vein) : veinMats[k], sh);
         Contact(t.g, 3.4f * sz);
         t.rubble = Sc.Group(0, 0, 0, t.g);
         for (int i = 0; i < 4; i++) { var m = Sc.Mesh(boulder, distRock[d], t.rubble, false); m.Sc1(rnd(.1f, .2f)); m.At(rnd(-.6f, .6f), .08f, rnd(-.6f, .6f)); }
@@ -459,7 +507,8 @@ public class World
         {
             Shed(0, -3.8f, 4.6f, 2.4f, slate); Sc.Box(3.6f, .9f, .9f, plank, 0, .45f, -3.3f); Sc.Box(3.2f, .08f, .8f, beam, 0, .95f, -3.3f);
             for (int i = 0; i < 7; i++) Sc.Cyl(.2f, .2f, 2.6f, i % 2 == 1 ? beam : barkMats[0], -4.2f + (i % 4) * .46f, .22f + (i / 4) * .4f, -6.4f + (i / 4) * .1f, root, 10).Rot(0, 0, Mathf.PI / 2);
-            for (int i = 0; i < 3; i++) Sc.Box(.7f, .6f, .7f, plank, 3.2f + i * .8f, .3f, -3.4f);
+            CampProps(); if (Models.Load("crate") == null) for (int i = 0; i < 3; i++) Sc.Box(.7f, .6f, .7f, plank, 3.2f + i * .8f, .3f, -3.4f);
+            else { for (int i = 0; i < 3; i++) Models.Place("crate", 3.1f + i * 1.05f, 0, -3.4f, 1.2f, rnd(-.2f, .2f)); Models.Place("crate", 3.6f, .42f, -3.4f, 1.1f, rnd(-.4f, .4f)); }
             Sign("LUMBER CAMP", 0, 3.5f, -1.6f, false).sub.text = "Sell your logs here";
             Villager(0, -4.6f, 0, plaidGreen, "cap");
         });
@@ -470,9 +519,16 @@ public class World
             foreach (var sx in new[] { -1, 1 }) foreach (var sz in new[] { -1, 1 }) Sc.Cyl(.22f, .22f, .12f, black, sx * .6f, .25f, sz * .5f, cart, 14).Rot(Mathf.PI / 2, 0, 0);
             for (int i = 0; i < 7; i++) { var c = Sc.Mesh(chunk, rockMats[i % 3], cart); c.At(rnd(-.6f, .6f), 1.1f + rnd(0, .1f), rnd(-.3f, .3f)); c.Sc1(rnd(1, 1.5f)); }
             for (int i = 0; i < 6; i++) { var c = Sc.Mesh(chunk, rockMats[i % 2], root); c.At(3.4f + rnd(-.5f, .9f), .22f, -3.6f + rnd(-.5f, .5f)); c.Sc1(rnd(1.4f, 2.6f)); }
-            Sign("ORE DEPOT", 0, 3.5f, -1.6f, false).sub.text = "Sell your ore here";
+            CampProps(); Sign("ORE DEPOT", 0, 3.5f, -1.6f, false).sub.text = "Sell your ore here";
             Villager(0, -4.6f, 0, linen, "helmet");
         });
+    }
+
+    // barrels by the shed and a lantern on the counter
+    void CampProps()
+    {
+        Models.Place("barrel", -2.75f, 0, -3.2f, 1.15f, rnd(0, TAU)); Models.Place("barrel", -2.95f, 0, -4.2f, 1.15f, rnd(0, TAU));
+        Models.Place("lantern", 1.45f, .99f, -3.25f, 1, rnd(-.5f, .5f));
     }
 
     // ---------- portals

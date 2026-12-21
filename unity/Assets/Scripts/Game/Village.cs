@@ -333,8 +333,9 @@ public class Village
             if (!hit) foreach (var o in W.rocks) if (hypot(o.x - x, o.z - z) < 2.6f) { hit = true; break; }
             if (hit) continue; n++;
             var g = Sc.Group(x, 0, z); g.RotY(rnd(0, TAU)); W.decor.Add(g);
-            float len = rnd(1.6f, 3); Sc.Mesh(Geo.Cylinder(.24f, .28f, len, 16).RotateZ(Mathf.PI / 2), new[] { W.barkMats[0], W.stumpTop, W.stumpTop }, g).At(0, .2f, 0);
-            for (int k = 0; k < 5; k++) { var m = Sc.Mesh(shard, moss, g, false); m.At(rnd(-len / 2, len / 2) * .85f, .42f, rnd(-.1f, .1f)); m.Sc3(rnd(.14f, .3f), .07f, rnd(.12f, .2f)); }
+            float len = rnd(1.6f, 3); var trunk = Models.Place("deadlog", 0, 0, 0, 1, 0, g);
+            if (trunk != null) trunk.Sc3(len / 3.05f, 1.8f, 1.8f); else Sc.Mesh(Geo.Cylinder(.24f, .28f, len, 16).RotateZ(Mathf.PI / 2), new[] { W.barkMats[0], W.stumpTop, W.stumpTop }, g).At(0, .2f, 0);
+            for (int k = 0; k < 5 && trunk == null; k++) { var m = Sc.Mesh(shard, moss, g, false); m.At(rnd(-len / 2, len / 2) * .85f, .42f, rnd(-.1f, .1f)); m.Sc3(rnd(.14f, .3f), .07f, rnd(.12f, .2f)); }
         }
     }
 

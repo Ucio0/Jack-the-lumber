@@ -443,11 +443,11 @@ public partial class Game : MonoBehaviour
         if (me.insp > 0) { me.insp -= dt; if (me.swing > 0 || hook != null) me.insp = 0; }
         float l = Mathf.Max(1, hypot(f, s)), sp = (4.6f + S.up["boots"] * .45f) * (1 + S.pk["feet"] * .05f) * (1 + Rules.Ab("walk") + Rules.GearWalk() + Rules.BonusWalk()) * (me.rootT > 0 ? .35f : 1) * (Rules.Buff("coffee") ? 1.6f : 1) * (Key(KeyCode.LeftShift) || Key(KeyCode.RightShift) ? 1.45f : 1);
         float sin = Mathf.Sin(me.yaw), cos = Mathf.Cos(me.yaw), k = ease(f != 0 || s != 0 ? 8 : 11, dt);
-        if (hook != null && !hook.pull) k = 0; else if (fling && me.y > 0) k *= .1f; // the hook and its swing own your speed
+        if (hook != null && hook.fly >= hook.flyT) k = 0; else if (fling && me.y > 0) k *= .1f; // the hook and its swing own your speed
         me.vx += ((-sin * f + cos * s) / l * sp - me.vx) * k; me.vz += ((-cos * f - sin * s) / l * sp - me.vz) * k;
         if (hook != null) HookStep(dt);
         float ox = me.x, oz = me.z; me.x += me.vx * dt; me.z += me.vz * dt;
-        if ((hook == null || hook.pull) && (me.y > 0 || me.vy > 0)) { me.vy -= 24 * dt; me.y = Mathf.Max(0, me.y + me.vy * dt); if (me.y == 0) { me.vy = 0; fling = false; } }
+        if ((hook == null || hook.fly < hook.flyT) && (me.y > 0 || me.vy > 0)) { me.vy -= 24 * dt; me.y = Mathf.Max(0, me.y + me.vy * dt); if (me.y == 0) { me.vy = 0; fling = false; } }
         System.Action<float, float, float> push = (cx, cz, r) => { float dx = me.x - cx, dz = me.z - cz, d = hypot(dx, dz); if (d < r && d > 0) { me.x = cx + dx / d * r; me.z = cz + dz / d * r; } };
         if (realm == "wood") foreach (var t in wld.trees) if (t.state == "up") push(t.x, t.z, .85f * t.s);
         if (realm == "mine") foreach (var t in wld.rocks) if (t.state == "up") push(t.x, t.z, 1.35f);
@@ -461,13 +461,15 @@ public partial class Game : MonoBehaviour
         float v = hypot(me.vx, me.vz); if (hook != null) v = 0; me.bob += v * dt * 1.9f; if (v > 1.5f && me.bob > stepAt) { stepAt = me.bob + Mathf.PI; Sfx("step"); }
 
         // aim, chop and mine
-        float fwx = -Mathf.Sin(me.yaw), fwz = -Mathf.Cos(me.yaw); aimT = null; float best = 1e9f;
+        float fwx = -Mathf.Sin(me.yaw), fwz = -Mathf.Cos(me.yaw); aimT = null; float best = 1e9f; // smallest angle off the crosshair wins
         System.Action<Node, float, float> aim = (t, range, size) =>
         {
             if (!t.g.gameObject.activeSelf || !Open(t.d)) return;
             if (Blocked(t)) { if (hintT <= 0 && hypot(t.x - me.x, t.z - me.z) < 3.4f) { hintT = 5; HUD.Toast("Corrupted! Forge a corrupted " + (t.rock ? "pickaxe" : "axe") + " at your Base", 4); } return; }
             float dx = t.x - me.x, dz = t.z - me.z, d = hypot(dx, dz);
-            if (d < range && d < best && me.pitch < (t.rock && !t.boss ? .3f : 1) && me.pitch > -1.2f && Mathf.Acos(clamp((dx * fwx + dz * fwz) / d, -1, 1)) < Mathf.Atan(size / d) + .14f) { aimT = t; best = d; }
+            if (d >= range || me.pitch >= (t.rock && !t.boss ? .3f : 1) || me.pitch <= -1.2f) return;
+            float off = Mathf.Acos(clamp((dx * fwx + dz * fwz) / d, -1, 1)), a = off - Mathf.Atan(size / d);
+            if (a < .03f && off < best) { aimT = t; best = off; }
         };
         foreach (var t in wld.trees)
         {
