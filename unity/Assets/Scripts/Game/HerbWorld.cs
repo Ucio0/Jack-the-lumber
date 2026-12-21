@@ -194,7 +194,7 @@ public partial class World
     public void GrowHerb(Node t)
     {
         var D = DIST[t.d];
-        t.max = t.hp = Mathf.Max(1, Mathf.Round(HERBS[t.k].hp * D.hp * hs())); t.state = "up"; t.age = 0;
+        t.max = t.hp = Mathf.Max(1, Mathf.Round(HERBS[t.k].hp * D.hp * hs() * 1.5f)); t.state = "up"; t.age = 0;
         foreach (Transform c in t.top) Object.Destroy(c.gameObject);
         var geo = herbGeo[t.k][Random.Range(0, HV)];
         for (int i = 0; i < 3; i++) Sc.Mesh(geo[i], herbMats[t.k][i], t.top, i < 2);

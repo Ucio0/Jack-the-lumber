@@ -9,7 +9,7 @@ using Random = UnityEngine.Random;
 public partial class Game
 {
     public const int SICKLE = 5; // tool number (0 axe, 1 pickaxe)
-    public const int NEED_PTS = 100, NEED_BOSSES = 5;
+    public const int NEED_PTS = 50, NEED_BOSSES = 5;
     public static int ToolOf(Node t) { return t.herb ? SICKLE : t.rock ? 1 : 0; }
     public static string RelicName(int gi) { return DIST[gi].n + " " + RELIC_N[gi % 6]; }
 

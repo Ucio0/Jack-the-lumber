@@ -15,7 +15,7 @@ public partial class Game : MonoBehaviour
     public static int Cnt() { return Data.Count(realm); } // districts in this realm
     public static bool Open(int i) { return i >= Off() && i < Off() + Cnt() && i - Off() <= Mathf.Min(S.level, Cnt() - 1); }
 
-    public class Me { public float x, z = 7, y, vx, vz, vy, yaw, pitch, bob, swing, shake, kick, stop, equip = 1, fovK, pose, stun, insp, swayX, swayY, ly, lp, hp = 100, hpMax = 100, inv, hurtT = 9, rootT; public bool ko; }
+    public class Me { public float x, z = 7, y, vx, vz, vy, yaw, pitch, bob, swing, shake, kick, stop, equip = 1, fovK, pose, stun, insp, swayX, swayY, ly, lp, hp = 100, hpMax = 100, inv, hurtT = 9, rootT, poisT; public bool ko; }
     public static Me me = new Me();
     World wld; public Camera cam; Village vil; FX fx; Hands hands; RenderTexture rt; Village.Station nearSt;
     public static int tool; public static Node aimT; float travelCD, denyT, stepAt, cartT, orbT = 5, streakT, comboT, saveT, achT; int streak, combo; bool sellReady; public static bool menu;
@@ -577,7 +577,7 @@ public partial class Game : MonoBehaviour
                 float dmg = Damage(t, lucky); t.hp -= dmg; me.shake = lucky ? .24f : .13f;
                 Sfx(t.rock ? "pick" : t.herb ? "snip" : "chop");
                 HUD.Floater((lucky ? "LUCKY! " : "") + "-" + (Mathf.Round(dmg * 10) / 10).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture), lucky ? Painter.Hex("#ffd23f") : Color.white, HUD.vw / 2 + rnd(-50, 50), HUD.vh * .47f, lucky ? 28 : 19, -70, 700, rnd(-40, 40));
-                if (t.boss) { BossHit(bs, lucky); if (t.hp <= 0) BossDie(); }
+                if (t.boss) { BossHit(bs, lucky, dmg); if (t.hp <= 0) BossDie(); }
                 else if (t.minion) MinionDie((Minion)t);
                 else
                 {

@@ -314,7 +314,7 @@ public partial class World
     public void Grow(Node t)
     {
         var D = DIST[t.d]; int k = D.k; t.k = k;
-        t.max = t.hp = Mathf.Round(KINDS[k].hp * D.hp * hs()); t.state = "up"; t.age = 0;
+        t.max = t.hp = Mathf.Round(KINDS[k].hp * D.hp * hs() * 1.5f); t.state = "up"; t.age = 0;
         int v = UnityEngine.Random.Range(0, NV); t.trunkF.sharedMesh = trunkVar[k][v].Mesh(); t.trunkR.sharedMaterial = barkMats[k];
         t.leavesR.sharedMaterial = LeafFor(D); t.leavesF.sharedMesh = crownVar[k][v].Mesh();
         t.stumpR.sharedMaterials = new[] { barkMats[k], stumpTop, stumpTop }; t.stump.Sc1(new[] { 1f, 1.6f, .65f }[k]); t.stump.Vis(false);
@@ -429,7 +429,7 @@ public partial class World
         for (int i = 0; i < 4; i++) { var m = Sc.Mesh(boulder, distRock[d], t.rubble, false); m.Sc1(rnd(.1f, .2f)); m.At(rnd(-.6f, .6f), .08f, rnd(-.6f, .6f)); }
         t.rubble.Vis(false);
         t.g.At(px, 0, pz); t.rotY = rnd(0, TAU); t.g.RotY(t.rotY);
-        t.max = t.hp = Mathf.Round(ROCKS[k].hp * D.hp * hs());
+        t.max = t.hp = Mathf.Round(ROCKS[k].hp * D.hp * hs() * 1.5f);
         rocks.Add(t); return t;
     }
     // the web game uses one hot vein material for every glowing district

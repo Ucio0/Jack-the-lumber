@@ -188,7 +188,7 @@ public partial class Game
             {
                 var q = Vector3.Lerp(prev, pos, k / (float)n);
                 if (bs != null && !bs.dead && ToolOf(bs) == o.tool && hypot(q.x - bs.x, q.z - bs.z) < bs.r + .4f && q.y < bs.hy * 1.5f && q.y > 0)
-                { hit = true; bs.hp -= dmg; BossHit(bs, false); HUD.Floater(Mathf.Round(dmg).ToString(), Painter.Hex("#ffe08a"), HUD.vw / 2, HUD.vh * .4f, 30, -50, 700); if (bs.hp <= 0) BossDie(); break; }
+                { hit = true; bs.hp -= dmg; BossHit(bs, false, dmg); HUD.Floater(Mathf.Round(dmg).ToString(), Painter.Hex("#ffe08a"), HUD.vw / 2, HUD.vh * .4f, 30, -50, 700); if (bs.hp <= 0) BossDie(); break; }
                 foreach (var m in minions) if (hypot(q.x - m.x, q.z - m.z) < 1 && q.y < 1.4f) { hit = true; MinionDie(m); break; }
                 if (hit) break;
                 var list = realm == "wood" ? wld.trees : realm == "mine" ? wld.rocks : realm == "herb" ? wld.herbs : null; if (list == null) continue;
