@@ -229,10 +229,29 @@ public class Village
           W.Sign("GAMBLING", G.x, 3.3f, G.y, false);
           STATIONS.Add(new Station { id = "gamble", x = G.x, z = G.y + 1.8f, r = 3.2f, n = "Gambling table" }); }
         // mirror: a standing glass in a wooden frame
-        { var mp = new Vector2(-9, 12); var mg = Sc.Group(mp.x, 0, mp.y); mg.RotY(.5f);
+        { var mp = new Vector2(-18.2f, 10); /* beside the gear stall, clear of the houses */ var mg = Sc.Group(mp.x, 0, mp.y); mg.RotY(.5f);
           Box(1.5f, 2.4f, .12f, beam, 0, 1.3f, 0, mg); Box(1.26f, 2.16f, .06f, M.Std(0xcfe6f0, emissive: 0x6a8a9a, emissiveIntensity: .35f, metal: .9f, rough: .05f), 0, 1.3f, .05f, mg);
           foreach (var sd in new[] { -1, 1 }) Box(.1f, .5f, .1f, beam, sd * .6f, .25f, -.2f, mg).Rot(.3f, 0, 0);
           STATIONS.Add(new Station { id = "mirror", x = mp.x + .3f, z = mp.y + 1.8f, r = 2.6f, n = "Mirror" }); }
+        // gear: an open wardrobe stall beside the mirror
+        { var P = new Vector2(-14, 9);
+          Shed(P.x, P.y, 3.4f, 2, M.Std(map: Tex.Cloth("#6a2a22"))); Box(3.2f, 1.9f, .1f, plank, P.x, 1.15f, P.y - .95f);
+          foreach (var (dx, shirt, cap) in new[] { (-.85f, W.plaidRed, 0xd8452f), (.85f, W.plaidGreen, 0xf2c230) })
+          {
+              Cyl(.04f, .04f, 1.1f, beam, P.x + dx, .55f, P.y - .3f, null, 8); Box(.62f, .7f, .32f, shirt, P.x + dx, 1.35f, P.y - .3f);
+              Sc.Ball(.17f, linen, P.x + dx, 1.88f, P.y - .3f); Cyl(.14f, .2f, .14f, M.Std(cap, rough: .5f), P.x + dx, 2.05f, P.y - .3f);
+              foreach (var s in new[] { -1, 1 }) Box(.18f, .16f, .28f, W.leather, P.x + dx + s * .14f, .09f, P.y + .35f);
+          }
+          W.Sign("GEAR", P.x, 3.5f, P.y + 1.2f, false);
+          STATIONS.Add(new Station { id = "gear", x = P.x, z = P.y + 2, r = 2.6f, n = "Gear" }); }
+        // forge: furnace, anvil and the blacksmith
+        { var P = new Vector2(14, 10);
+          Shed(P.x, P.y, 3.6f, 2.4f, slate);
+          Box(1.3f, 1.1f, .9f, stoneWall, P.x - 1, .55f, P.y - .7f); Box(.6f, .45f, .06f, glow, P.x - 1, .55f, P.y - .23f); Box(.45f, 2.6f, .45f, stoneWall, P.x - 1, 2.3f, P.y - .8f);
+          Cyl(.26f, .32f, .55f, beam, P.x + .5f, .28f, P.y + .3f); Box(.75f, .2f, .32f, iron, P.x + .5f, .72f, P.y + .3f); Box(.3f, .12f, .22f, iron, P.x + .5f, .59f, P.y + .3f); Box(.28f, .1f, .16f, iron, P.x + 1, .74f, P.y + .3f);
+          AddVillager(P.x + .5f, P.y - .45f, 0, W.leather, "cap", "hammer", 5);
+          W.Sign("FORGE", P.x, 3.5f, P.y + 1.3f, false);
+          STATIONS.Add(new Station { id = "forge", x = P.x, z = P.y + 2.2f, r = 3, n = "Forge" }); }
         var ringM = M.Basic(new Color(1, .82f, .25f, .55f), transparent: true);
         foreach (var q in STATIONS)
         {
@@ -256,6 +275,8 @@ public class Village
         p.Stroke(ring, 5, Painter.Hex("#ffd23f"));
         switch (id)
         {
+            case "gear": { var d = new List<Vector2> { new Vector2(44, 36), new Vector2(84, 36), new Vector2(102, 56), new Vector2(88, 66), new Vector2(82, 60), new Vector2(82, 94), new Vector2(46, 94), new Vector2(46, 60), new Vector2(40, 66), new Vector2(26, 56) }; p.Fill(d, Painter.Hex("#d8452f")); p.FillRect(62, 40, 4, 54, "#f0dcc0"); break; }
+            case "forge": p.FillRect(30, 54, 62, 16, "#aab2bc"); p.FillRect(92, 56, 12, 9, "#aab2bc"); p.FillRect(50, 70, 26, 18, "#7a828c"); p.FillRect(40, 88, 46, 9, "#aab2bc"); p.FillRect(54, 30, 34, 14, "#d0d6dc"); p.Line(62, 40, 38, 24, 6, Painter.Hex("#9a6a38")); break;
             case "mirror": p.Ellipse(64, 64, 28, 38, 0, "#cfe6f0"); p.Ellipse(64, 64, 20, 30, 0, "#e8f6ff"); break;
             case "saw": p.FillRect(30, 52, 64, 26, "#8a5a2c"); p.Ellipse(94, 65, 11, 13, 0, "#d9a866"); p.Ellipse(94, 65, 5, 6, 0, "#a9763e"); p.Line(34, 58, 88, 58, 2, Painter.Hex("#5a3818")); p.Line(34, 70, 88, 70, 2, Painter.Hex("#5a3818")); break;
             case "house": { var d = new List<Vector2> { new Vector2(30, 66), new Vector2(64, 34), new Vector2(98, 66) }; p.Fill(d, Painter.Hex("#c8442a")); p.FillRect(38, 66, 52, 32, "#f0dcc0"); p.FillRect(58, 76, 12, 22, "#8a5a32"); break; }

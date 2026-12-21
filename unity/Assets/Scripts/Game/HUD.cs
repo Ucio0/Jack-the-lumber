@@ -18,6 +18,22 @@ public class HUD : MonoBehaviour
     public static float vh { get { return UI.H; } }
     public static void Toast(string s, float t = 2.5f) { toast = s; toastT = t; toastA = 1; }
     public static void Flash(float a) { flashA = a; flashT = 0; }
+    static readonly Queue<(string icon, string name, long coins)> pops = new Queue<(string, string, long)>(); static float achT = 9; const float ACHDUR = 3;
+    public static void AchPop(string icon, string name, long coins) { pops.Enqueue((icon, name, coins)); }
+    static void AchBanner()
+    {
+        if (achT >= ACHDUR || pops.Count == 0) return;
+        var p = pops.Peek(); float inK = Mathf.Clamp01(achT / .25f), a = Mathf.Min(inK, Mathf.Clamp01((ACHDUR - achT) / .35f));
+        float w = Mathf.Max(360, TextW(p.name, 20, true, true) + 130), x = (W - w) / 2, y = (Menu.Open ? H - 74 : H - 250) + (1 - inK) * 40; // under the dialogs when one is open
+        Box(new Rect(x - 6, y - 6, w + 12, 76), new Color(1, .8f, .25f, a * (.18f + .12f * Mathf.Sin(achT * 9))), 22);
+        Box(new Rect(x, y, w, 64), new Color(.1f, .07f, .03f, .94f * a), 16); Border(new Rect(x, y, w, 64), new Color(1, .84f, .42f, a), 2, 16);
+        var c = new Vector2(x + 42, y + 32);
+        for (int i = 0; i < 9; i++) { float ang = i * Mathf.PI * 2 / 9 + achT * 2, r = 30 + 7 * Mathf.Sin(achT * 7 + i), sz = 5 + 3 * Mathf.Sin(achT * 11 + i * 2); Box(new Rect(c.x + Mathf.Cos(ang) * r - sz / 2, c.y + Mathf.Sin(ang) * r - sz / 2, sz, sz), new Color(1, .93f, .6f, a), sz / 2); }
+        Icon(new Rect(c.x - 20, c.y - 20, 40, 40), p.icon, a);
+        float glint = x + (achT * 1.1f % 1.4f) * w; if (glint < x + w - 30) Box(new Rect(glint, y + 3, 24, 58), new Color(1, 1, 1, .08f * a), 8);
+        Text(new Rect(x + 80, y + 8, w - 92, 16), "ACHIEVEMENT UNLOCKED  ·  +" + Rules.N(p.coins) + " coins", 12, A(gold, a), true);
+        Text(new Rect(x + 80, y + 28, w - 92, 28), p.name, 20, A(cream, a), true, TextAnchor.UpperLeft, false, true, true);
+    }
     static float hurtT = 9, bossGhost = 1; static Texture2D hurtTex;
     public static void Hurt() { hurtT = 0; }
     // floater(text,color,x,y,size,dy,dur,dx) from the web game; dur in milliseconds
@@ -35,6 +51,7 @@ public class HUD : MonoBehaviour
         float dt = Time.unscaledDeltaTime;
         if ((toastT -= dt) <= 0) toastA = Mathf.Max(0, toastA - dt / .4f);
         flashT += dt; popT += dt; hurtT += dt;
+        if (pops.Count > 0) { if (achT >= ACHDUR) { achT = 0; Snd.Play("achieve"); } else if ((achT += Mathf.Min(dt, .1f)) >= ACHDUR) pops.Dequeue(); }
         foreach (var f in floaters) f.t += dt; floaters.RemoveAll(f => f.t >= f.dur);
         if (Game.S.coins != lastCoins) { if (lastCoins >= 0) popT = 0; lastCoins = Game.S.coins; }
     }
@@ -45,7 +62,7 @@ public class HUD : MonoBehaviour
     {
         GUI.depth = 10; Begin(); if (Event.current.type == EventType.Repaint) overUI = false; var S = Game.S; var g = Game.I; if (g == null || World.I == null) return;
         if (Overlay.Any) { Overlay.Draw(); return; }
-        if (Menu.Open) { Menu.Draw(); return; }
+        if (Menu.Open) { Menu.Draw(); AchBanner(); return; }
         if (Event.current.type == EventType.Repaint && flashT < .35f) { if (flashTex == null) flashTex = MakeFlash(); GUI.DrawTexture(new Rect(0, 0, W, H), flashTex, ScaleMode.StretchToFill, true, 0, new Color(1, 1, 1, flashA * (1 - flashT / .35f)), 0, 0); }
         if (Event.current.type == EventType.Repaint && hurtT < .56f) { if (hurtTex == null) hurtTex = MakeHurt(); GUI.DrawTexture(new Rect(0, 0, W, H), hurtTex, ScaleMode.StretchToFill, true, 0, new Color(1, 1, 1, .95f * (1 - hurtT / .56f)), 0, 0); }
         if (Game.cine != null) { CineBars(); Floaters(); return; }
@@ -61,7 +78,7 @@ public class HUD : MonoBehaviour
         }
         if (toastA > 0 && toast != null) Text(new Rect(40, H - 100 - 26, W - 80, 26), toast, 18, A(Color.white, toastA), true, TextAnchor.MiddleCenter, false, false, true);
         Text(new Rect(12, H - 74 - 20, W - 24, 20), PackInfo(S), 14, Color.white, true, TextAnchor.MiddleCenter, false, false, true);
-        Corner(S); Hotbar(); ToolButtons();
+        Corner(S); Hotbar(); ToolButtons(); AchBanner();
         if (g.PetNear)
         {
             var r = new Rect(W / 2 + 140, H - 8 - 60, 58, 60); Box(r, Hex("#3a1626dd"), 8); Border(r, Hex("#ff8fb0"), 2, 8);

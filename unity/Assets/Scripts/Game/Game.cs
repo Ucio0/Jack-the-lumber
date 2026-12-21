@@ -1,3 +1,4 @@
+using System.Linq;
 using System.Collections.Generic;
 using UnityEngine;
 using static R;
@@ -242,7 +243,8 @@ public partial class Game : MonoBehaviour
     {
         string set = rock ? "mn" : "lj"; var miss = new List<GearPiece>(); foreach (var x in GEAR[set].p) if (State.Get(S.gear, set + "_" + x.sl) == 0) miss.Add(x);
         if (miss.Count == 0 || Random.value > .001f) return;
-        var g = miss[Random.Range(0, miss.Count)]; S.gear[set + "_" + g.sl] = 1; S.geq[set + "_" + g.sl] = 1;
+        var g = miss[Random.Range(0, miss.Count)]; S.gear[set + "_" + g.sl] = 1;
+        string other = rock ? "lj" : "mn"; if (!GEAR[other].p.Any(x => Rules.GOn(other, x.sl))) S.geq[set + "_" + g.sl] = 1;
         HUD.Toast("Found: " + g.n + "!" + (Rules.SetOn(set) ? " Set complete: +10% damage to " + GEAR[set].t : ""), 6); HUD.Floater(g.n, Painter.Hex("#9fe0ff"), HUD.vw / 2, HUD.vh * .45f, 30, -40, 3000); Sfx("power"); HUD.Flash(.6f); S.Save();
     }
     void Land(Node t)
@@ -420,8 +422,9 @@ public partial class Game : MonoBehaviour
     void CheckAch()
     {
         int n = 0; long sum = 0; string name = "";
-        for (int i = 0; i < ACH.Length; i++) if (!S.ach.ContainsKey(i.ToString()) && ACH[i].ok(S)) { S.ach[i.ToString()] = 1; n++; sum += ACH[i].c; name = ACH[i].n; Earn(ACH[i].c); }
-        if (n > 0) { HUD.Toast(n > 1 ? n + " achievements unlocked! +" + Rules.N(sum) + " coins" : "Achievement: " + name + "! +" + Rules.N(sum) + " coins · +2% coins forever", 5); Sfx("power"); HUD.Flash(.5f); S.Save(); }
+        for (int i = 0; i < ACH.Length; i++) if (!S.ach.ContainsKey(i.ToString()) && ACH[i].ok(S)) { S.ach[i.ToString()] = 1; n++; sum += ACH[i].c; name = ACH[i].n; Earn(ACH[i].c); if (n <= 3) HUD.AchPop(AchIcon(name), name, ACH[i].c); }
+        if (n > 3) HUD.AchPop("trophy", n + " achievements", sum); // an old save can unlock a whole pile at once
+        if (n > 0) { HUD.Flash(.5f); S.Save(); }
     }
 
     // ---------- update (game time)
@@ -598,7 +601,7 @@ public partial class Game : MonoBehaviour
         World.I.sun.transform.rotation = Quaternion.LookRotation(R.W(target - sunPos));
         World.I.grass.Draw();
         hands.Pose(dt, tool, amt);
-        { int ti = tool == 0 ? S.fg["a"] : tool == 1 ? S.fg["p"] : 0; var F = FG[Mathf.Clamp(ti, 0, FG.Length - 1)]; hands.Look(Rules.Buff("axe") ? Painter.Hex(0xffc93c) : ti > 0 ? Painter.Hex(F.col) : toolCol, F.em, F.gem, ti >= 3); }
+        { int ti = tool == 0 ? S.fg["a"] : tool == 1 ? S.fg["p"] : 0; var F = FG[Mathf.Clamp(ti, 0, FG.Length - 1)]; hands.Look(ti, Rules.Buff("axe") ? Painter.Hex(0xffc93c) : ti > 0 ? Painter.Hex(F.col) : toolCol, F.em, F.gem, ti >= 3); }
         if (rt == null || rt.width != Screen.width || rt.height != Screen.height)
         {
             if (rt != null) { cam.targetTexture = null; hands.cam.targetTexture = null; rt.Release(); }

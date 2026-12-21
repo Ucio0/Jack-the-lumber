@@ -94,6 +94,11 @@ public static class Icons
                 S("M3 6 L12 14 M5 12 L12 16 M29 6 L20 14 M27 12 L20 16", .8f, "#a8bcd0");
                 var wings = g; g = new Painter(64, 64); Paint(k.Substring(3)); var face = g; g = wings; g.Draw(face, 12, 16, 40, 40); break;
             }
+            case "haft": S("M16 7 L16 30", 2.6f, "#9a6a38"); S("M16 24 L16 30", 3.2f, "#5a3a1e"); break;
+            case "axehead": F("M11 5 L18 5 Q22 4 26 1 Q31 9 26 17 Q22 14 18 13 L11 13 Z", "#ffffff"); break;
+            case "axeedge": S("M26 2 Q30 9 26 16", 1.2f, "#ffffff"); break;
+            case "pickhead": F("M1 15 Q8 3 16 3 Q24 3 31 15 Q23 9 16 10 Q9 9 1 15 Z", "#ffffff"); break;
+            case "pickedge": S("M2 13.5 Q9 4 16 4 Q23 4 30 13.5", .9f, "#ffffff"); break;
             case "trophy": F("M8 4 L24 4 L23 13 Q22 19 16 20 Q10 19 9 13 Z", "#ffc928"); O(7, 9, 3.5f, 1.8f, "#e0a810"); O(25, 9, 3.5f, 1.8f, "#e0a810"); Rr(14, 19, 4, 6, 1, "#e0a810"); Rr(9, 25, 14, 4, 1, "#8a5a32"); E(13, 8, 2, 3, "#fff3a8"); break;
             case "burst": Star(16, 16, 6, 14, 8, "#ff8a1a", .2f); Star(16, 16, 4, 9, 8, "#ffd23f", .6f); break;
             case "scales": S("M16 4 L16 27 M5 9 L27 9", 2, "#c8a040"); S("M5 9 L2 18 M5 9 L8 18 M27 9 L24 18 M27 9 L30 18", 1, "#8a7030"); F("M1 18 L9 18 Q5 23 1 18 Z", "#e0b850"); F("M23 18 L31 18 Q27 23 23 18 Z", "#e0b850"); Rr(10, 26, 12, 3, 1, "#8a7030"); break;
