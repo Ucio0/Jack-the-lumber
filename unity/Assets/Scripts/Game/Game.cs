@@ -348,7 +348,7 @@ public partial class Game : MonoBehaviour
     // Settings > Hard reset: erase the save and start over at the character creator
     public void HardReset()
     {
-        PlayerPrefs.DeleteKey("timber-trail-v1"); S = new State(); ResetWorld(); Menu.Toggle(false); Menu.CloseStation();
+        PlayerPrefs.DeleteKey(State.KEY); PlayerPrefs.DeleteKey(State.KEY + "-broken"); S = new State(); ResetWorld(); Menu.Toggle(false); Menu.CloseStation();
         me.hp = me.hpMax = 100; Travel("base", true); ApplyHero(); Overlay.OpenCreator(true);
     }
     public void Rebirth()
@@ -403,15 +403,23 @@ public partial class Game : MonoBehaviour
                 break;
         }
     }
-    void AddOrb(string type, float px, float pz)
+    // each type is built once and copied, so new pickups make no new meshes or materials
+    readonly Dictionary<string, Transform> orbModels = new Dictionary<string, Transform>();
+    Transform OrbBuild(string type)
     {
-        var b = BUFFS[type]; var g = Sc.Group(px, 0, pz); var bc = C(b.c);
+        var g = Sc.Group(); var bc = C(BUFFS[type].c);
         Sc.Cyl(.52f, .6f, .16f, wld.stoneWall, 0, .08f, 0, g, 20);
         Sc.Cyl(.44f, .48f, .06f, Kit.Flat(0x3a332a, .9f), 0, .18f, 0, g, 20);
-        var ring = Sc.Mesh(Geo.Ring(.68f, .86f, 48).RotateX(-Mathf.PI / 2), M.Basic(new Color(bc.r, bc.g, bc.b, .7f), transparent: true, additive: true, depthWrite: false), g, false); ring.At(0, .04f, 0);
-        var item = Sc.Group(0, .21f, 0, g); OrbModel(type, item); item.Sc1(1.35f);
-        var tag = Label.Make(b.n, g, V(0, 1.45f, 0), .18f);
-        orbs.Add(new Orb { g = g, item = item, ring = ring, tag = tag, x = px, z = pz, type = type, life = 40 });
+        var ring = Sc.Mesh(Geo.Ring(.68f, .86f, 48).RotateX(-Mathf.PI / 2), M.Basic(new Color(bc.r, bc.g, bc.b, .7f), transparent: true, additive: true, depthWrite: false), g, false); ring.At(0, .04f, 0); ring.name = "ring";
+        var item = Sc.Group(0, .21f, 0, g); OrbModel(type, item); item.Sc1(1.35f); item.name = "item";
+        g.gameObject.SetActive(false); return g;
+    }
+    void AddOrb(string type, float px, float pz)
+    {
+        if (!orbModels.TryGetValue(type, out var model)) orbModels[type] = model = OrbBuild(type);
+        var g = Instantiate(model.gameObject, model.parent).transform; g.gameObject.SetActive(true); g.At(px, 0, pz);
+        var tag = Label.Make(BUFFS[type].n, g, V(0, 1.45f, 0), .18f);
+        orbs.Add(new Orb { g = g, item = g.Find("item"), ring = g.Find("ring"), tag = tag, x = px, z = pz, type = type, life = 40 });
     }
     void KillOrb(Orb o) { if (o.tag != null) { Label.all.Remove(o.tag); Destroy(o.tag.gameObject); } Destroy(o.g.gameObject); }
     void Power(string type)

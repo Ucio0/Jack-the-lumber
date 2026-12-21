@@ -33,7 +33,7 @@ public partial class World
     public List<Node> trees = new List<Node>(), rocks = new List<Node>();
     public List<Transform> decor = new List<Transform>(), dWood = new List<Transform>(), dMine = new List<Transform>(), baseObjs = new List<Transform>(), gravels = new List<Transform>();
     public Material thatch; public Geo shardGeo;
-    public Material plank, beam, slate, stoneWall, plaster, glow, iron, gold, black, skin, denim, leather, hair, plaidRed, plaidGreen, apron, linen, logMatBark;
+    public Material plank, beam, stoneWall, plaster, glow, iron, gold, black, skin, denim, leather, hair, plaidRed, plaidGreen, apron, linen, logMatBark;
     public Material[] logMat;
     public Transform floor; public Material floorMat;
     public Transform sky; public Material skyMat;
@@ -451,7 +451,6 @@ public partial class World
     {
         plank = M.Std(map: Tex.plank, normal: Tex.plankN); beam = M.Std(map: Tex.beam, normal: Tex.beamN);
         plaster = M.Std(0xa8977a, Tex.Cloth("#e8e0d0"));
-        slate = M.Std(map: Tex.Make(Tex.Grain("#7a3a2a", "#3c1a1299", "#a55a4299")));
         stoneWall = M.Std(0x8d877c, Tex.stone, Tex.stoneN);
         glow = M.Std(0xc89050, emissive: 0xff9a2a, emissiveIntensity: .65f); iron = M.Std(0x8c9297, metal: .85f, rough: .35f);
         gold = M.Std(0xf0c14b, metal: .95f, rough: .22f, emissive: 0x3a2600); black = M.Std(0x17120e);
@@ -487,7 +486,6 @@ public partial class World
         else { Sc.Mesh(Geo.Sphere(.148f, 20, 10, 0, TAU, 0, Mathf.PI / 2), M.Std(map: Tex.Cloth("#a8521f")), head).At(0, .04f, 0); Sc.Cyl(.15f, .15f, .045f, leather, 0, .05f, 0, head, 20); }
         return g;
     }
-    public Transform Villager(float px, float pz, float ry, Material shirt, string hat) { var p = Person(shirt, hat); p.At(px, 0, pz).RotY(ry); return p; }
 
     // ---------- signs: painted board plus text
     public Painter SignBack(int w = 512, int h = 160)
@@ -736,7 +734,7 @@ public partial class World
             int ri = g.D.ri; bool done = S.level > ri, now = S.level == ri, locked = !Game.Open(g.i);
             g.title.text = (ri + 1) + ". " + g.D.n;
             g.sub.color = Painter.Hex(done ? "#8ee86a" : now ? "#ffd23f" : "#ff8a70");
-            g.sub.text = done ? "CLEARED" : now ? (S.prog >= g.D.goal ? "BOSS FIGHT" : S.prog + " / " + g.D.goal + (g.D.rock ? " rocks" : " trees")) : "LOCKED";
+            g.sub.text = done ? "CLEARED" : now ? (S.prog >= g.D.goal ? (Game.bs != null ? "BOSS FIGHT" : "PRESS L") : S.prog + " / " + g.D.goal + (g.D.rock ? " rocks" : " trees")) : "LOCKED";
             g.frontF.sharedMesh = (locked ? closedGeo : openGeo).Mesh();
             g.side.Vis(locked || !Game.Open(Game.Off() + (ri + NR - 1) % NR));
         }

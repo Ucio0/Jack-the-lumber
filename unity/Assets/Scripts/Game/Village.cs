@@ -346,7 +346,7 @@ public partial class Village
         }
         if (p < 1) return;
         foreach (var o in workPlanks) o.Vis(false); foreach (var o in workBricks) o.Vis(false); workLog.Vis(false);
-        var id = workId; workId = null; Menu.OpenStation(id);
+        var id = workId; workId = null; if (!Menu.Open && Game.I.AtBench(id)) Menu.OpenStation(id); // not if the player has left
     }
 
     public void Collide(Action<float, float, float> push)
@@ -356,7 +356,7 @@ public partial class Village
         push(KILN.x - 1.6f, KILN.y, 1); push(KILN.x + .7f, KILN.y - .9f, 1.7f); push(KILN.x + 2.9f, KILN.y + .7f, 1);
         foreach (var s in new[] { -1.2f, 1.2f }) push(HB.x + s, HB.y - .6f, 1.6f);
         foreach (var s in new[] { -1.2f, 0, 1.2f }) push(GEM.x + s, GEM.y - 1.2f, 1.6f); push(GEM.x - 1, GEM.y + .3f, .9f); push(GEM.x + 1, GEM.y + .3f, .9f);
-        for (int i = 0; i < houses.Count; i++) if (i < S.houses) push(houses[i].x, houses[i].z, 3.2f);
+        for (int i = 0; i < houses.Count; i++) if (i < S.houses) push(houses[i].x, houses[i].z, 2.9f);
         push(CARVE.x, CARVE.y - .8f, 1.9f); push(CUT.x, CUT.y - 1.2f, 1.7f); push(CUT.x + .5f, CUT.y + .9f, .9f);
         push(14, 8.8f, 2.2f); push(16.9f, 9, 1.6f); push(-14, 7.6f, 2.2f); push(12, -28.8f, 2.4f); push(12, -26, 1.1f);
     }
