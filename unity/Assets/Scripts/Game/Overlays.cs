@@ -159,7 +159,8 @@ public static class Overlay
     static Texture2D menuBg; static bool menuBgTried;
     public static void OpenStart() { back = null; Show("start"); openFrame = Time.frameCount; }
     public static void OpenPause() { back = null; Show("pause"); openFrame = Time.frameCount; Game.S.Save(); }
-    public static void Resume() { if (open == "pause") open = null; }
+    // Esc in the pause menu; ignored on the frame the menu opened (the same key press opened it)
+    public static void EscPause() { if (open == "pause" && Time.frameCount != openFrame) open = null; }
     static void QuitGame()
     {
         Game.S.Save();
@@ -203,8 +204,7 @@ public static class Overlay
     }
     static void PausePanel(Event e)
     {
-        if (e.type == EventType.KeyDown && e.keyCode == KeyCode.Escape && Time.frameCount != openFrame) { open = null; e.Use(); return; }
-        Box(new Rect(0, 0, W, H), Hex("#00000099"));
+        Box(new Rect(0, 0, W, H), Hex("#00000099")); // Esc is read once per frame in Game.Inputs, so the key never closes and reopens it
         float w = Mathf.Min(340, W * .9f), h = 372, x = (W - w) / 2, y = Mathf.Max(10, (H - h) / 2);
         Panel(new Rect(x, y, w, h), Hex("#1a140d"), Hex("#ffffff28"), 16, 1);
         Text(new Rect(x, y + 18, w, 36), "Paused", 28, cream, true, TextAnchor.MiddleCenter, false, true);
