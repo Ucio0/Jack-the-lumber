@@ -443,11 +443,11 @@ public partial class Game : MonoBehaviour
         if (me.insp > 0) { me.insp -= dt; if (me.swing > 0 || hook != null) me.insp = 0; }
         float l = Mathf.Max(1, hypot(f, s)), sp = (4.6f + S.up["boots"] * .45f) * (1 + S.pk["feet"] * .05f) * (1 + Rules.Ab("walk") + Rules.GearWalk() + Rules.BonusWalk()) * (me.rootT > 0 ? .35f : 1) * (Rules.Buff("coffee") ? 1.6f : 1) * (Key(KeyCode.LeftShift) || Key(KeyCode.RightShift) ? 1.45f : 1);
         float sin = Mathf.Sin(me.yaw), cos = Mathf.Cos(me.yaw), k = ease(f != 0 || s != 0 ? 8 : 11, dt);
-        if (hook != null && !hook.pull) k = 0; else if (fling && me.y > 0) k *= .1f; // the hook and its swing own your speed
+        if (hook != null) k = 0; else if (fling && me.y > 0) k *= .1f; // the hook and its swing own your speed
         me.vx += ((-sin * f + cos * s) / l * sp - me.vx) * k; me.vz += ((-cos * f - sin * s) / l * sp - me.vz) * k;
         if (hook != null) HookStep(dt);
         float ox = me.x, oz = me.z; me.x += me.vx * dt; me.z += me.vz * dt;
-        if ((hook == null || hook.pull) && (me.y > 0 || me.vy > 0)) { me.vy -= 24 * dt; me.y = Mathf.Max(0, me.y + me.vy * dt); if (me.y == 0) { me.vy = 0; fling = false; } }
+        if (hook == null && (me.y > 0 || me.vy > 0)) { me.vy -= 24 * dt; me.y = Mathf.Max(0, me.y + me.vy * dt); if (me.y == 0) { me.vy = 0; fling = false; } }
         System.Action<float, float, float> push = (cx, cz, r) => { float dx = me.x - cx, dz = me.z - cz, d = hypot(dx, dz); if (d < r && d > 0) { me.x = cx + dx / d * r; me.z = cz + dz / d * r; } };
         if (realm == "wood") foreach (var t in wld.trees) if (t.state == "up") push(t.x, t.z, .85f * t.s);
         if (realm == "mine") foreach (var t in wld.rocks) if (t.state == "up") push(t.x, t.z, 1.35f);

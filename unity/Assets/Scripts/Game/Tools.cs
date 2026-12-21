@@ -6,8 +6,8 @@ using static Data;
 // Throwing the tool (G) and the grappling hook (3) from index.html.
 public partial class Game
 {
-    // x, y, z: where the hook is; fly/flyT: the throw out; taut: rope sag (0 slack, 1 tight); pull: drag a pet or worker to you
-    public class Hook { public float x, y, z, stand, t, fly, flyT, taut, rs, d0, size; public bool boss, pull; public Helper hb; public PetBody pb; }
+    // x, y, z: where the hook bit; fly/flyT: the throw out; taut: rope sag (0 slack, 1 tight); hb/pb: a worker or pet it follows
+    public class Hook { public float x, y, z, stand, t, fly, flyT, taut, rs, d0; public bool boss; public Helper hb; public PetBody pb; }
     class Thrown { public Transform g, inner; public Vector3 v; public float life, spin; public bool pick, back; }
     public static Hook hook; public static float hookCD, hookMax = 3, throwCD, throwMax = 1.1f; float hookBoss;
     readonly List<Thrown> thrown = new List<Thrown>();
@@ -17,6 +17,18 @@ public partial class Game
     Vector3 camP; Quaternion camQ = Quaternion.identity;
     Vector3 CamDir() { return camQ * Vector3.back; }
 
+    // distance along a ray (d normalised) to an upright cylinder or a sphere, or -1 when missed or inside
+    static float RayCyl(Vector3 o, Vector3 d, float cx, float cz, float r, float y0, float y1)
+    {
+        float ox = o.x - cx, oz = o.z - cz, a = d.x * d.x + d.z * d.z, b = ox * d.x + oz * d.z, c = ox * ox + oz * oz - r * r;
+        if (c <= 0 || a < 1e-6f) return -1; float disc = b * b - a * c; if (disc < 0) return -1;
+        float t = (-b - Mathf.Sqrt(disc)) / a, y = o.y + d.y * t; return t > 0 && y >= y0 && y <= y1 ? t : -1;
+    }
+    static float RaySph(Vector3 o, Vector3 d, Vector3 c, float r)
+    {
+        var oc = o - c; float b = Vector3.Dot(oc, d), q = oc.sqrMagnitude - r * r; if (q <= 0) return -1;
+        float disc = b * b - q; if (disc < 0) return -1; float t = -b - Mathf.Sqrt(disc); return t > 0 ? t : -1;
+    }
     float HookRange() { return 22 + S.up["grapr"] * 5; }
     float HookCool() { return Mathf.Max(1, 3 - S.up["grapcd"] * .35f); }
 
@@ -36,23 +48,23 @@ public partial class Game
     {
         if (menu || cine != null || me.stun > 0 || hook != null) return; ToolsInit();
         if (hookCD > 0) { Sfx("deny"); return; }
-        Vector3 d = CamDir(), o = camP; float R_ = HookRange(), ba = .2f; Hook best = null;
-        // size: how wide the target is, so big buildings are easy to hit
-        System.Func<float, float, float, float, Hook> cand = (x, y, z, size) =>
+        // the hook goes exactly where the crosshair ray first touches something
+        Vector3 d = CamDir(), o = camP; float R_ = HookRange(), bt = R_; Hook best = null;
+        System.Func<float, float, Hook> take = (t, stand) =>
         {
-            var v = V(x - o.x, y - o.y, z - o.z); float l = v.magnitude; if (l > R_ || l < 2) return null;
-            float a = Mathf.Max(0, Vector3.Angle(v / l, d) * Mathf.Deg2Rad - Mathf.Atan(size / l)); if (a >= ba) return null;
-            ba = a; return best = new Hook { x = x, y = y, z = z, size = size, stand = 1.6f };
+            if (t < 1.5f || t >= bt) return null; bt = t; var p = o + d * t;
+            return best = new Hook { x = p.x, y = p.y, z = p.z, stand = stand };
         };
         Hook h;
-        if (bs != null && !bs.dead && (h = cand(bs.x, bs.hy * .8f, bs.z, 0)) != null) { h.boss = true; h.stand = bs.r + 1.2f; }
-        if (realm != "base") foreach (var t in realm == "wood" ? wld.trees : wld.rocks) if (t.state == "up" && t.g.gameObject.activeSelf && Open(t.d) && Allowed(t.x, t.z)) cand(t.x, t.rock ? 1.4f : 4, t.z, 0);
+        if (bs != null && !bs.dead && (h = take(RayCyl(o, d, bs.x, bs.z, bs.r, 0, bs.hy * 1.5f), 1.2f)) != null) h.boss = true;
+        if (realm == "wood") foreach (var t in wld.trees) { if (t.state == "up" && t.g.gameObject.activeSelf && Open(t.d) && Allowed(t.x, t.z)) take(RayCyl(o, d, t.x, t.z, .55f * t.s, 0, 10 * t.s), .9f); }
+        if (realm == "mine") foreach (var t in wld.rocks) { if (t.state == "up" && t.g.gameObject.activeSelf && Open(t.d) && Allowed(t.x, t.z)) take(RaySph(o, d, V(t.x, .7f, t.z), 1.35f), .9f); }
         // buildings: the village in the base, the camp and depot elsewhere (same shapes the player bumps into)
-        System.Action<float, float, float> bld = (cx, cz, r) => { if ((h = cand(cx, 2.2f, cz, r * .8f)) != null) h.stand = r + .7f; };
+        System.Action<float, float, float> bld = (cx, cz, r) => take(RayCyl(o, d, cx, cz, r, 0, r > 2 ? 5 : 3), .8f);
         if (realm == "base") vil.Collide(bld); else { foreach (var x in new[] { -1.8f, 0, 1.8f }) bld(x, -3.8f, 1.3f); }
-        // pets and workers get pulled to you instead
-        if (pet != null && (h = cand(pet.x, .5f, pet.z, .4f)) != null) { h.pull = true; h.pb = pet; }
-        foreach (var b in helpers) if (b.g.gameObject.activeInHierarchy && (h = cand(b.x, 1.1f, b.z, .4f)) != null) { h.pull = true; h.hb = b; }
+        // pets and workers: the hook sticks to them and you fly to them, following if they move
+        if (pet != null && (h = take(RaySph(o, d, V(pet.x, .45f, pet.z), .55f), 1.2f)) != null) h.pb = pet;
+        foreach (var b in helpers) if (b.g.gameObject.activeInHierarchy && (h = take(RayCyl(o, d, b.x, b.z, .45f, 0, 2), 1.2f)) != null) h.hb = b;
         if (best == null && d.y < -.05f) { float l = o.y / -d.y; if (l <= R_ && l > 3) { float gx = o.x + d.x * l, gz = o.z + d.z * l; if (Allowed(gx, gz)) best = new Hook { x = gx, y = 0, z = gz, stand = .3f }; } }
         if (best == null) { hookCD = .5f; hookMax = .5f; HUD.Toast("Nothing to hook onto in range", 1.5f); Sfx("deny"); return; }
         best.flyT = Mathf.Clamp(Vector3.Distance(o, V(best.x, best.y, best.z)) / 60, .1f, .35f);
@@ -90,7 +102,11 @@ public partial class Game
         }
         h.taut = Mathf.Min(1, h.taut + dt * 7); if ((h.rs -= dt) <= 0) { h.rs = .11f; Sfx("reel"); }
         h.t += dt;
-        if (h.pull) { PullStep(h, dt); if (hook != null) HookVis(h, 1); return; }
+        if (h.pb != null || h.hb != null)
+        {   // stuck to a pet or worker: the hook rides along with them
+            if ((h.pb != null && h.pb != pet) || (h.hb != null && (!helpers.Contains(h.hb) || !h.hb.g.gameObject.activeInHierarchy))) { hook = null; return; }
+            float nx = h.pb != null ? h.pb.x : h.hb.x, nz = h.pb != null ? h.pb.z : h.hb.z; h.d0 += hypot(nx - h.x, nz - h.z); h.x = nx; h.z = nz;
+        }
         HookVis(h, 1);
         float tx = h.x, tz = h.z, ty = Mathf.Max(0, Mathf.Min(8, h.y - 1.5f)), dx = tx - me.x, dz = tz - me.z, dh = hypot(dx, dz);
         if (h.d0 == 0) h.d0 = Mathf.Max(1, dh);
@@ -106,22 +122,6 @@ public partial class Game
         if (!Allowed(me.x + me.vx * dt, me.z + me.vz * dt)) { hook = null; me.vx = me.vz = 0; me.vy = Mathf.Min(me.vy, 0); return; }
         me.y = Mathf.Max(0, me.y + me.vy * dt); me.fovK = Mathf.Max(me.fovK, 2);
     }
-    // drag a pet or worker along the ground to your feet
-    void PullStep(Hook h, float dt)
-    {
-        if ((h.pb != null && h.pb != pet) || (h.hb != null && (!helpers.Contains(h.hb) || !h.hb.g.gameObject.activeInHierarchy))) { hook = null; return; }
-        float x = h.pb != null ? h.pb.x : h.hb.x, z = h.pb != null ? h.pb.z : h.hb.z, dx = me.x - x, dz = me.z - z, d = hypot(dx, dz);
-        me.vx *= .8f; me.vz *= .8f;
-        if (d < 1.6f || h.t > 2.5f)
-        {
-            hook = null; if (h.pb != null) { h.pb.vy = 3.5f; Sfx("collect"); } else { h.hb.face = Mathf.Atan2(dx, dz); Sfx("step"); }
-            return;
-        }
-        float st = Mathf.Min(d - 1.4f, Mathf.Min(22, 6 + 40 * h.t) * dt); x += dx / d * st; z += dz / d * st;
-        if (h.pb != null) { h.pb.x = x; h.pb.z = z; h.pb.yaw = Mathf.Atan2(-dx, -dz); } else { h.hb.x = x; h.hb.z = z; h.hb.face = Mathf.Atan2(-dx, -dz); }
-        h.x = x; h.z = z;
-    }
-
     public void ThrowTool()
     {
         if (menu || cine != null || realm == "base") return; ToolsInit();

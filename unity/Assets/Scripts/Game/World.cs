@@ -57,7 +57,7 @@ public class World
         var go = new GameObject("World (three.js space)");
         root = go.transform; root.localScale = new Vector3(1, 1, -1); Sc.Root = root;
         Tex.Build();
-        Sky(); Ground(); Foliage(); Trees(); Rocks(); GrassAndPebbles(); Materials(); Depots(); Portals(); Districts();
+        Sky(); Ground(); Foliage(); Trees(); Rocks(); GrassAndPebbles(); Materials(); Depots(); Props(); Portals(); Districts();
         weather = new Weather();
     }
 
@@ -347,6 +347,7 @@ public class World
         float sz = rnd(.7f, 1.5f), sy = sz * rnd(.65f, 1.3f);
         var sh = Sc.Group(0, 0, 0, t.body); sh.Sc3(sz * rnd(.85f, 1.2f), sy, sz * rnd(.85f, 1.2f));
         var b = Sc.Mesh(rockVar[UnityEngine.Random.Range(0, rockVar.Length)], distRock[d], sh); b.At(0, .5f, 0).Sc3(1.1f, .85f, 1);
+        var rm = Models.Rocks(); if (rm.Count > 0) { b.GetComponent<MeshFilter>().sharedMesh = rm[UnityEngine.Random.Range(0, rm.Count)]; b.Rot(0, rnd(0, TAU), 0); }
         if (k > 0) Sc.Mesh(veinGeo, D.vein >= 0 ? HotVein(D.vein) : veinMats[k], sh);
         Contact(t.g, 3.4f * sz);
         t.rubble = Sc.Group(0, 0, 0, t.g);
@@ -475,6 +476,25 @@ public class World
         });
     }
 
+    // ---------- free Poly Haven props (only when downloaded): stumps and dead trunks in the forest edge,
+    // barrels, crates, buckets and lanterns at the camp, the depot and the village counter
+    void Props()
+    {
+        System.Action<string, float, float, float, float> put = (id, h, x, y, z) => { var p = Models.Prop(id, h, root); if (p != null) { p.At(x, y, z); p.RotY(rnd(0, TAU)); } };
+        Slice(dWood, () =>
+        {
+            for (int i = 0; i < 24; i++) { float a = i / 24f * TAU + rnd(-.1f, .1f), r = rnd(67, 74); put(new[] { "tree_stump_01", "tree_stump_02", "dead_tree_trunk" }[i % 3], i % 3 == 2 ? .9f : rnd(.5f, .8f), Mathf.Cos(a) * r, 0, Mathf.Sin(a) * r); }
+            put("Barrel_01", 1, 5.4f, 0, -4.6f); put("Barrel_01", .95f, 6, 0, -3.9f); put("wooden_crate_01", .7f, -2.6f, 0, -2.4f);
+            put("wooden_lantern_01", .45f, 1.4f, .95f, -3.3f); put("wooden_bucket_01", .4f, -1.9f, 0, -2.2f);
+        });
+        Slice(dMine, () =>
+        {
+            put("wooden_crate_02", .7f, 5.2f, 0, -4.8f); put("wooden_crate_01", .6f, 5.9f, 0, -5.6f); put("Barrel_01", 1, -2.4f, 0, -2.3f);
+            put("wooden_lantern_01", .45f, 1.4f, .95f, -3.3f); put("wooden_bucket_01", .4f, 2.2f, 0, -2.2f);
+        });
+        Slice(baseObjs, () => { put("Barrel_01", 1, 2.6f, 0, -4.6f); put("wooden_crate_02", .7f, -2.6f, 0, -4.6f); put("wooden_crate_01", .5f, -2.6f, .7f, -4.6f); });
+    }
+
     // ---------- portals
     Portal MakePortal(float x, float z, string col, string label, string to)
     {
@@ -504,6 +524,7 @@ public class World
             for (int i = 0; i < 90; i++)
             {
                 float a = i / 90f * TAU + rnd(-.03f, .03f), r = rnd(70, 92); var m = Sc.Mesh(boulder, rockMats[i % 3], root);
+                var rm = Models.Rocks(); if (rm.Count > 0) m.GetComponent<MeshFilter>().sharedMesh = rm[i % rm.Count];
                 m.At(Mathf.Cos(a) * r, 1, Mathf.Sin(a) * r); m.Sc1(rnd(3, 8)); m.RotY(rnd(0, TAU));
             }
         });

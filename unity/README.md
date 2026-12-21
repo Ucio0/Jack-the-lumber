@@ -50,9 +50,10 @@ The editor script in `Assets/Editor` switches the project to Linear colour on fi
 Nothing from v0.1 is left; the next step is testing in the editor.
 
 Controls: WASD move, Shift run, Space jump, mouse look (click to lock), 1/2 or wheel switch tools,
-F inspect the tool, G throw, 3 grapple (Space lets go mid-air; hook pets and workers to pull them to you, or buildings to fly to them), E sell or use a station, Tab Workshop, Esc close or free the mouse.
+F inspect the tool, G throw, 3 grapple (aims exactly at the crosshair; Space lets go mid-air; works on trees, rocks, buildings, pets and workers), E sell or use a station, Tab Workshop, Esc close or free the mouse.
 
 ## Free assets
 On first open, `Assets/Editor/FreeAssets.cs` downloads a few CC0 photo textures from [Poly Haven](https://polyhaven.com)
-(ground, bark, rock, dirt, planks) into `Assets/Resources/Photo` (git-ignored). Menu: Timber > Download free textures.
-Without them the game keeps its painted textures.
+(ground, bark, rock, dirt, planks) into `Assets/Resources/Photo`, and CC0 models (6 rocks, stumps, a dead trunk, barrels,
+crates, a lantern and a bucket) into `Assets/Resources/Models` (both git-ignored). Menu: Timber > Download free textures and models.
+Rock scans are rebuilt at startup as light meshes (`Models.Simplify`). Without the downloads the game keeps its own shapes and textures.
