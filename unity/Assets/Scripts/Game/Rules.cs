@@ -63,11 +63,15 @@ public static partial class Data
         {"roof",("House roofs",new[]{new CosItem{id="terra",n="Terracotta",cost=0,col=0xffffff},new CosItem{id="slate",n="Slate grey",cost=5000,col=0x8a94a8},new CosItem{id="moss",n="Mossy green",cost=12000,col=0x7aa860},new CosItem{id="royal",n="Royal blue",cost=30000,col=0x5a78d8}})},
         {"lamp",("Lantern glow",new[]{new CosItem{id="warm",n="Warm amber",cost=0,col=0xff9a2a,col2=0xc89050},new CosItem{id="moon",n="Moonlight",cost=4000,col=0x70a8ff,col2=0x90b0d8},new CosItem{id="jade",n="Jade",cost=10000,col=0x40e080,col2=0x70c890},new CosItem{id="rose",n="Rose",cost=25000,col=0xff70a8,col2=0xd890a8}})}};
     public static readonly Dictionary<string, (float dmg, float spd)> TOOLB = new Dictionary<string, (float, float)> { { "bronze", (.05f, 0) }, { "gilded", (.05f, .05f) }, { "ruby", (.1f, .05f) }, { "frost", (.1f, .1f) } };
+    // one carving for every pet, plus three more animals; each one gives a different passive
     public static readonly Carving[] ART = {
-        new Carving{k="totem",n="Lucky totem",pl=6,g=200,d="+5% lucky hits",bk="luck",bv=.05f},
-        new Carving{k="fox",n="Fox statue",pl=8,g=300,d="+4% walk speed",bk="walk",bv=.04f},
-        new Carving{k="bear",n="Bear idol",pl=12,g=600,d="+6% damage",bk="dmg",bv=.06f},
-        new Carving{k="owl",n="Owl carving",pl=15,g=900,d="+6% helper speed",bk="help",bv=.06f}};
+        new Carving{k="dog",n="Dog carving",pl=6,g=200,d="+4% walk speed",bk="walk",bv=.04f},
+        new Carving{k="cat",n="Cat carving",pl=8,g=300,d="+6% helper speed",bk="help",bv=.06f},
+        new Carving{k="boar",n="Boar carving",pl=12,g=600,d="+6% damage",bk="dmg",bv=.06f},
+        new Carving{k="salamander",n="Salamander carving",pl=15,g=900,d="+5% lucky hits",bk="luck",bv=.05f},
+        new Carving{k="eagle",n="Eagle carving",pl=18,g=1200,d="+5% coins from sales",bk="sell",bv=.05f},
+        new Carving{k="stag",n="Stag carving",pl=22,g=1600,d="+8% max health",bk="hp",bv=.08f},
+        new Carving{k="turtle",n="Turtle carving",pl=26,g=2200,d="+10% backpack space",bk="bag",bv=.10f}};
     public static readonly int[] PSEQ = { 1, 3, 8, 15, 28, 40 };
     public static readonly Dictionary<string, Pet> PETS = new Dictionary<string, Pet> {
         {"dog",new Pet{n="Dog",i="dog",c=800,d="Thumps trees down with its tail in the Forest and carries the logs to the depot."}},
@@ -96,7 +100,7 @@ public static partial class Data
         {"elf",("Elf","+7% walk speed, +5% swing speed",new Dictionary<string,float>{{"walk",.07f},{"swing",.05f}})}};
     public static readonly Dictionary<string, string> UIC = new Dictionary<string, string> {
         {"axe","axe"},{"pick","pick"},{"swing","bolt"},{"luck","target"},{"bonus","gem"},{"bag","bag"},{"boots","boots"},{"reach","magnet"},{"luckorb","clover"},{"grapcd","hook"},{"grapr","chain"},
-        {"long","hourglass"},{"sickle","sickle"},{"press","herb"},{"compost","seeds"},{"satchel","bag"},{"saw","saw"},{"cart","cart"},{"smelt","flame"},{"seeds","seeds"},{"geo","compass"},{"beaver","beard"},{"mole","worker"},{"train","scroll"},{"thrdmg","sword"},{"thrcd","hourglass"},{"boom","burst"},{"crewpay","coin"},{"crewstr","worker"}};
+        {"long","hourglass"},{"sickle","sickle"},{"press","herb"},{"compost","seeds"},{"satchel","bag"},{"saw","saw"},{"cart","cart"},{"smelt","flame"},{"seeds","seeds"},{"geo","compass"},{"beaver","beard"},{"mole","worker"},{"train","scroll"},{"thrdmg","sword"},{"thrcd","hourglass"},{"boom","burst"},{"crewpay","coin"},{"crewstr","worker"},{"carry","crate"}};
     public const int HOUSEMAX = 8, HCMAX = 6, WMAX = 16, SMAX = 12;
     public static readonly int[] FIB = { 0, 1, 1, 2, 3, 5, 8, 13, 21, 34, 55, 89, 144, 233, 377, 610, 987, 1597, 2584, 4181, 6765 };
 
@@ -167,12 +171,12 @@ public static partial class Rules
     public static float FgX(string rl) { return F(rl).x; }
     static bool Any(string sl) { return GOn("lj", sl) || GOn("mn", sl) || GOn("bt", sl); }
     public static float Lk(string rl) { return F(rl).luck + (Any("hat") ? .03f : 0) + Pot("p_luck", .2f); }
-    public static int GearHp() { return (Any("shirt") ? 12 : 0) + (Sea() == 3 ? 10 : 0); }
+    public static int GearHp() { return (Any("shirt") ? 12 : 0) + (Sea() == 3 ? 10 : 0) + Mathf.RoundToInt(ArtB("hp") * 100); }
     public static float GearWalk() { return (Any("shoes") ? .05f : 0) + (Sea() == 0 ? .05f : 0) + Pot("p_swift", .3f); }
     public static bool CanCorrupt(string rl) { return Fg(rl) >= 6; }
     public static float Hs() { return 1 + .35f * S.rebirths; }
     public static int AchN() { return S.ach.Count; }
-    public static float Boost() { return (Sea() == 2 ? 1.05f : 1) * (1 + S.pk["gold"] * .15f) * (1 + AchN() * .02f) * (1 + Ab("sell")); }
+    public static float Boost() { return (Sea() == 2 ? 1.05f : 1) * (1 + ArtB("sell")) * (1 + S.pk["gold"] * .15f) * (1 + AchN() * .02f) * (1 + Ab("sell")); }
     public static int Pending() { return (int)Math.Floor(Math.Sqrt(S.run / 100.0)); }
     public static int Cl() { return S.lv["wood"] + S.lv["mine"] + S.lv["herb"]; }
     public static int Staff() { return S.wk.Count; }
