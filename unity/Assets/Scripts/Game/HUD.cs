@@ -257,19 +257,20 @@ public class HUD : MonoBehaviour
     // ---------- power-ups
     static void Buffs(State S)
     {
-        float x = 8, y = 170, maxX = W - 140;
+        // compact chips stacked down the left edge, clear of the screen centre
+        float x = 8, y = 170, h = 22, maxY = H - 170;
         foreach (var kv in Rules.buffs)
         {
-            var b = BUFFS[kv.Key]; string t1 = b.n + " · " + Mathf.CeilToInt(kv.Value) + "s";
-            float w = 10 + 22 + 7 + Mathf.Max(TextW(t1, 13, true), TextW(b.d, 11, true)) + 10, h = 42; if (x + w > maxX && x > 8) { x = 8; y += h + 6; }
+            var b = BUFFS[kv.Key]; string t1 = Mathf.CeilToInt(kv.Value) + "s";
+            float w = 6 + 16 + 4 + TextW(t1, 11, true) + 8;
+            if (y + h > maxY && y > 170) { y = 170; x += 70; }
             var r = new Rect(x, y, w, h); var c = Painter.Hex(b.c);
-            Box(new Rect(r.x - 4, r.y - 4, r.width + 8, r.height + 8), A(c, .18f), 16);
-            Box(r, Hex("#1a140df0"), 12); Border(r, c, 2, 12);
-            Icon(new Rect(x + 10, y + 8, 22, 22), b.i);
-            Text(new Rect(x + 39, y + 5, w, 16), t1, 13, Color.white, true); Text(new Rect(x + 39, y + 20, w, 14), b.d, 11, mute, true);
+            Box(r, Hex("#1a140de6"), 8); Border(r, c, 1, 8);
+            Icon(new Rect(x + 6, y + 3, 16, 16), b.i);
+            Text(new Rect(x + 26, y + 2, w, 16), t1, 11, Color.white, true);
             float frac = Mathf.Min(1, kv.Value / (b.t * (1 + S.up["long"] * .15f)));
-            Box(new Rect(x + 2, y + h - 6, (w - 4) * frac, 4), c, 2);
-            x += w + 6;
+            Box(new Rect(x + 2, y + h - 3, (w - 4) * frac, 2), c, 1);
+            y += h + 3;
         }
     }
 
