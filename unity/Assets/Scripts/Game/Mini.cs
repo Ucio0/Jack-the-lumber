@@ -198,8 +198,9 @@ public static class Mini
     }
     static float Clean { get { return excessCells > 0 ? removedExcess / (float)excessCells : 1; } }
     static int LiveQ { get { if (mode == 2) return fin ? quality : BuildQ(bScore.Count); return Mathf.Clamp(Mathf.RoundToInt(100 * Clean * (1 - 1.5f * crackedN / (float)shapeCells)), 0, 100); } }
-    // half comes from the stone, half from the hits: each part is worth 50 / Steps, and three perfect hits in a row add 5
-    static int BuildQ(int parts) { float sum = 0; for (int i = 0; i < parts; i++) sum += bScore[i]; return Mathf.Min(100, Mathf.RoundToInt(gemQ / 2f + sum * 50 / Steps) + (bestStreak >= 3 ? 5 : 0)); }
+    // four fifths come from the hits (each part is worth 80 / Steps), one fifth from the stone, and three perfect hits in a row add 5.
+    // Perfect hits on any stone reach two stars, and on a decent stone three
+    static int BuildQ(int parts) { float sum = 0; for (int i = 0; i < parts; i++) sum += bScore[i]; return Mathf.Min(100, Mathf.RoundToInt(gemQ * .2f + sum * 80 / Steps) + (bestStreak >= 3 ? 5 : 0)); }
     static void FinishChip()
     {
         fin = true; quality = Mathf.Max(3, LiveQ); t0 = Time.unscaledTime;
@@ -310,13 +311,13 @@ public static class Mini
             var z = new Rect(bar.x + (zc - zw / 2) * inner, by, zw * inner, 22); Box(z, Hex("#55c878aa"), 5);
             float travel = (Time.unscaledTime - stepT) * speed, m = Mathf.PingPong(travel, 1);
             if (e.type == EventType.Repaint && Mathf.Floor(travel) > lastTick) { lastTick = Mathf.Floor(travel); Game.I.Sfx("tick"); }
-            Box(new Rect(bar.x + (zc - zw * .15f) * inner, by, zw * .3f * inner, 22), goldT, 4); // the perfect middle
+            Box(new Rect(bar.x + (zc - zw * .25f) * inner, by, zw * .5f * inner, 22), goldT, 4); // the perfect middle
             Box(new Rect(bar.x + m * inner - 3, by - 4, 6, 30), Color.white, 3);
             string label = step == arcs ? "Set the stone" : "Place part " + (step + 1) + " of " + arcs;
             bool space = e.type == EventType.KeyDown && e.keyCode == KeyCode.Space; if (space) e.Use();
             if (Btn(new Rect(x + 18, y + h - 58, inner, 40), label, accent, Hex("#1a1008"), 15, true, 8, null, true) || space)
             {
-                float d = Mathf.Abs(m - zc), s = d <= zw * .15f ? 1 : Mathf.Clamp01(1 - d / (zw * 1.5f)); bool perfect = s >= 1;
+                float d = Mathf.Abs(m - zc), s = d <= zw * .25f ? 1 : Mathf.Clamp01(1 - d / (zw * 1.5f)); bool perfect = s >= 1;
                 streak = perfect ? streak + 1 : 0; bestStreak = Mathf.Max(bestStreak, streak);
                 bScore.Add(s); step++;
                 Spark(new Vector2(cx, by - 14), perfect ? (streak > 1 ? "Perfect x" + streak + "!" : "Perfect!") : s > .6f ? "Good" : s > .25f ? "Sloppy" : "Missed!", perfect ? goldT : s > .6f ? cream : Hex("#ff8a7a"));
@@ -332,7 +333,7 @@ public static class Mini
                 else NewStep();
             }
             Flying(); QBar(new Rect(x + 40, y + 304, inner - 44, 14), LiveQ);
-            return label + " · " + QName(gemQ) + " stone, best " + Mathf.Min(100, Mathf.RoundToInt(gemQ / 2f + 55)) + "%";
+            return label + " · " + QName(gemQ) + " stone, best " + Mathf.Min(100, Mathf.RoundToInt(gemQ * .2f + 85)) + "%";
         }
         Flying(); QBar(new Rect(x + 40, y + 304, inner - 44, 14), quality); Banner(cx, y + 270);
         return "A " + QName(quality) + " " + gem + " " + piece + " (quality " + quality + "%)";
