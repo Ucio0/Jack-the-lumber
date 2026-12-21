@@ -654,7 +654,8 @@ public partial class Game : MonoBehaviour
         var cp = V(me.x + Mathf.Sin(clock * 71) * q * .6f, 1.7f * HeroH() + me.y - (me.stun > 0 ? Mathf.Min(1, me.stun * 1.5f) * .9f : 0) + Mathf.Sin(me.bob * 2) * .045f * amt + Mathf.Sin(clock * 89) * q * .6f, me.z);
         var cr = EulerYXZ(me.pitch + me.kick * .022f * Mathf.Cos(me.kick * 5), me.yaw, Mathf.Sin(me.bob) * .006f * amt + Mathf.Sin(clock * 53) * q * .12f);
         eyeP = cp;
-        if (cine != null) { cp = cine.camPos; cr = cine.camRot; eyeP = cp; }
+        if (fishing != null && cine == null) { cp = fishCamP; cr = fishCamQ; eyeP = cp; }
+        else if (cine != null) { cp = cine.camPos; cr = cine.camRot; eyeP = cp; }
         else if (third)
         {   // behind and a little above and to the right, so the crosshair still shows what the hook and throw will hit
             cp += cr * Vector3.forward * 3.4f + cr * Vector3.up * .3f + cr * Vector3.right * .6f; cp.y = Mathf.Max(.35f, cp.y);
@@ -664,7 +665,7 @@ public partial class Game : MonoBehaviour
     // the visible hero while in third person: walks, swings the tool, looks where you look
     void TpTick(float dt)
     {
-        bool on = third && cine == null && Overlay.open != "creator" && Overlay.open != "mirror" && !me.ko;
+        bool on = third && cine == null && fishing == null && Overlay.open != "creator" && Overlay.open != "mirror" && !me.ko;
         if (tpRig == null) return;
         tpRig.root.Vis(on); if (!on) return;
         var r = tpRig; float v = hypot(me.vx, me.vz), amt = Mathf.Min(1, v / 5), air = me.y > .05f ? 1 : 0;
@@ -691,7 +692,7 @@ public partial class Game : MonoBehaviour
         float amt = hook != null ? 0 : Mathf.Min(1, hypot(me.vx, me.vz) / 5);
         me.kick *= Mathf.Exp(-9 * dt);
         PoseCam(); var cp = camP; var cr = camQ;
-        hands.cam.enabled = cine == null && !third;
+        hands.cam.enabled = cine == null && fishing == null && !third;
         cam.transform.SetPositionAndRotation(R.W(cp), R.W(cr));
         float fov = 72 - me.fovK * 2.6f; if (Mathf.Abs(cam.fieldOfView - fov) > .1f) cam.fieldOfView += (fov - cam.fieldOfView) * ease(12, dt);
         World.I.sky.localPosition = cp;
