@@ -22,7 +22,7 @@ public class Node
 }
 
 // Builds the world exactly like the top of start() in index.html.
-public class World
+public partial class World
 {
     public static World I;
     public Transform root;
@@ -502,8 +502,18 @@ public class World
         float k = em / .64f; go.transform.localScale = new Vector3(k, k, -k);
         var t = go.AddComponent<TextMesh>(); t.text = s; t.fontSize = 64; t.characterSize = .1f; t.anchor = TextAnchor.MiddleCenter; t.alignment = TextAlignment.Center;
         t.font = Font(); t.fontStyle = bold ? FontStyle.Bold : FontStyle.Normal; t.color = c;
-        go.GetComponent<MeshRenderer>().sharedMaterial = t.font.material;
+        go.GetComponent<MeshRenderer>().sharedMaterial = SignText(t.font);
         return t;
+    }
+    static Material signText;
+    static Material SignText(Font f)
+    {
+        if (signText == null)
+        {
+            signText = new Material(M.Sh("TT/Text")) { mainTexture = f.material.mainTexture };
+            UnityEngine.Font.textureRebuilt += r => { if (r == f) signText.mainTexture = f.material.mainTexture; }; // the font atlas is replaced as it grows
+        }
+        return signText;
     }
     static Font font;
     public static Font Font() { if (font == null) font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf"); return font; }
@@ -519,34 +529,56 @@ public class World
         var b = Text(o, "", 0, (80 - 128 + 14) * k, .041f, 38 * k, Painter.Hex("#ffd23f"));
         return (o, a, b);
     }
-    void Shed(float px, float pz, float w, float d, Material roofM)
-    {
-        foreach (var sx in new[] { -1, 1 }) foreach (var sz in new[] { -1, 1 }) Sc.Cyl(.1f, .12f, 2.6f, beam, px + sx * w / 2, 1.3f, pz + sz * d / 2);
-        foreach (var s in new[] { -1, 1 }) { var r = Sc.Box(w / 2 + .5f, .09f, d + .7f, roofM, px + s * (w / 4 + .1f), 2.95f, pz); r.Rot(0, 0, -s * .36f); }
-        Sc.Box(w + .2f, .14f, .14f, beam, px, 2.62f, pz + d / 2);
-    }
-
-    // ---------- depots in the Forest and the Mine
+    // ---------- depots in the Forest and the Mine (the sellers themselves are made and animated by Village)
     void Depots()
     {
         Slice(dWood, () =>
         {
-            Shed(0, -3.8f, 4.6f, 2.4f, slate); Sc.Box(3.6f, .9f, .9f, plank, 0, .45f, -3.3f); Sc.Box(3.2f, .08f, .8f, beam, 0, .95f, -3.3f);
-            for (int i = 0; i < 7; i++) Sc.Cyl(.2f, .2f, 2.6f, i % 2 == 1 ? beam : barkMats[0], -4.2f + (i % 4) * .46f, .22f + (i / 4) * .4f, -6.4f + (i / 4) * .1f, root, 10).Rot(0, 0, Mathf.PI / 2);
-            CampProps(); if (Models.Load("crate") == null) for (int i = 0; i < 3; i++) Sc.Box(.7f, .6f, .7f, plank, 3.2f + i * .8f, .3f, -3.4f);
-            else { for (int i = 0; i < 3; i++) Models.Place("crate", 3.1f + i * 1.05f, 0, -3.4f, 1.2f, rnd(-.2f, .2f)); Models.Place("crate", 3.6f, .42f, -3.4f, 1.1f, rnd(-.4f, .4f)); }
-            Sign("LUMBER CAMP", 0, 3.5f, -1.6f, false).sub.text = "Sell your logs here";
-            Villager(0, -4.6f, 0, plaidGreen, "cap");
+            var g = Sc.Group(0, 0, -3.8f); var roof = Kit.Shingle("#2f7f80");
+            // a timber lodge: heavy posts and braces, plank back wall and a stepped teal roof
+            for (float z = -1.5f; z <= 1f; z += .29f) Kit.Box(g, 5f, .08f, .27f, plank, 0, .04f, z);
+            foreach (var sx in new[] { -1, 1 })
+            {
+                foreach (var z in new[] { -1.4f, .9f }) { Kit.Box(g, .3f, 2.7f, .3f, beam, sx * 2.2f, 1.35f, z); Kit.Box(g, .42f, .24f, .42f, stoneWall, sx * 2.2f, .14f, z); }
+                Kit.Box(g, .14f, 1f, .14f, beam, sx * 1.82f, 2.3f, .9f).Rot(0, 0, sx * .8f);
+                Kit.Box(g, .22f, .22f, 2.6f, beam, sx * 2.2f, 2.72f, -.25f);
+            }
+            for (float x = -1.9f; x <= 1.95f; x += .42f) Kit.Box(g, .38f, 1.9f, .09f, plank, x, 1f + rnd(-.05f, .05f), -1.45f);
+            Kit.Gable(g, 0, 2.8f, -.25f, 2.9f, 4.8f, 1.15f, roof, 0x8a6238, true);
+            Kit.Box(g, 3.6f, .14f, .9f, plank, 0, .9f, .5f); foreach (var sx in new[] { -1, 1 }) Kit.Box(g, .2f, .85f, .7f, beam, sx * 1.6f, .43f, .5f);
+            Kit.LogPile(g, -3.6f, -1.8f, 4, 2.4f); Kit.Planks(g, 3.4f, 0, -1.4f, 9); Kit.Stump(g, 2.9f, 1.3f);
+            foreach (var k in new[] { -1, 1 }) Kit.Box(g, .09f, .9f, .09f, beam, -3.2f, .4f, 1f + k * .15f).Rot(k * .5f, 0, 0);
+            Kit.Box(g, 1.3f, .3f, .025f, iron, -3.2f, 1f, 1f).Rot(0, 0, .12f);
+            CampProps();
+            var s = Kit.Board(g, "LUMBER CAMP", 0, 2.3f, 1.65f); s.text = "Sell your logs here";
+            Kit.Emblem(g, "saw", 0, 3.45f, 1.55f);
         });
         Slice(dMine, () =>
         {
-            Shed(0, -3.8f, 4.6f, 2.4f, stoneWall); Sc.Box(3.6f, .9f, .9f, stoneWall, 0, .45f, -3.3f); Sc.Box(3.2f, .08f, .8f, iron, 0, .95f, -3.3f);
-            var cart = Sc.Group(-4, 0, -4.4f); Sc.Box(1.7f, .7f, 1, iron, 0, .7f, 0, cart);
+            var g = Sc.Group(0, 0, -3.8f); var yellow = Kit.Shingle("#c9952a");
+            // a mine head built into the rock: tunnel mouth, scaffold decks, ladder and a winch
+            Kit.Outcrop(g, 0, -2.9f, 6.5f, 4.6f);
+            Kit.Box(g, 1.5f, 1.8f, .1f, black, -.9f, .9f, -1.7f);
+            foreach (var sx in new[] { -1, 1 }) Kit.Box(g, .22f, 2f, .22f, beam, -.9f + sx * .85f, 1f, -1.6f); Kit.Box(g, 2.1f, .24f, .26f, beam, -.9f, 2.05f, -1.6f);
+            foreach (var sx in new[] { -1, 1 }) foreach (var z in new[] { -1.2f, .9f }) Kit.Box(g, .2f, 2.6f, .2f, beam, sx * 2.1f, 1.3f, z);
+            Kit.Box(g, 4.5f, .12f, .2f, beam, 0, 2.55f, .9f);
+            foreach (var sx in new[] { -1, 1 }) Kit.Box(g, .1f, 1.3f, .1f, beam, sx * 1.65f, 2.1f, .9f).Rot(0, 0, sx * .8f);
+            Kit.Box(g, 4.8f, .12f, 1.5f, yellow, 0, 2.72f, .4f).Rot(.24f, 0, 0);
+            Kit.Box(g, 2.6f, .1f, 1.2f, plank, .6f, 3.25f, -.8f);
+            foreach (var x in new[] { -.6f, .6f, 1.8f }) Kit.Box(g, .09f, .6f, .09f, beam, x, 3.55f, -.25f); Kit.Box(g, 2.6f, .08f, .08f, beam, .6f, 3.85f, -.25f);
+            Kit.Box(g, 1.9f, .1f, 1.3f, yellow, -.3f, 4.25f, -1.2f).Rot(.3f, 0, 0);
+            foreach (var k in new[] { -1, 1 }) Kit.Box(g, .07f, 3.2f, .07f, beam, 2.55f + k * .22f, 1.55f, .8f).Rot(-.2f, 0, 0);
+            for (int i = 0; i < 9; i++) Kit.Box(g, .44f, .05f, .05f, beam, 2.55f, .2f + i * .33f, 1.11f - i * .067f);
+            Kit.Box(g, .18f, .18f, 2.6f, beam, -2.5f, 3.4f, -.1f).Rot(-.35f, 0, 0); Kit.Box(g, .03f, 1.4f, .03f, black, -2.5f, 3.1f, 1.1f); Kit.Box(g, .5f, .35f, .5f, iron, -2.5f, 2.3f, 1.1f);
+            Kit.Cog(g, .4f, -2.3f, 1.5f, .9f);
+            Kit.Box(g, 3.6f, .9f, .9f, stoneWall, 0, .45f, .5f); Kit.Box(g, 3.8f, .1f, 1f, plank, 0, .95f, .5f);
+            var cart = Sc.Group(-4, 0, -.6f, g); Sc.Box(1.7f, .7f, 1, iron, 0, .7f, 0, cart);
             foreach (var sx in new[] { -1, 1 }) foreach (var sz in new[] { -1, 1 }) Sc.Cyl(.22f, .22f, .12f, black, sx * .6f, .25f, sz * .5f, cart, 14).Rot(Mathf.PI / 2, 0, 0);
             for (int i = 0; i < 7; i++) { var c = Sc.Mesh(chunk, rockMats[i % 3], cart); c.At(rnd(-.6f, .6f), 1.1f + rnd(0, .1f), rnd(-.3f, .3f)); c.Sc1(rnd(1, 1.5f)); }
             for (int i = 0; i < 6; i++) { var c = Sc.Mesh(chunk, rockMats[i % 2], root); c.At(3.4f + rnd(-.5f, .9f), .22f, -3.6f + rnd(-.5f, .5f)); c.Sc1(rnd(1.4f, 2.6f)); }
-            CampProps(); Sign("ORE DEPOT", 0, 3.5f, -1.6f, false).sub.text = "Sell your ore here";
-            Villager(0, -4.6f, 0, linen, "helmet");
+            CampProps();
+            var s = Kit.Board(g, "ORE DEPOT", 0, 2.25f, 1.35f); s.text = "Sell your ore here";
+            Kit.Emblem(g, "kiln", 1.6f, 3.3f, .7f);
         });
     }
 

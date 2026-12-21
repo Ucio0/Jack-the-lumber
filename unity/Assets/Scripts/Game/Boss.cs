@@ -286,15 +286,18 @@ public partial class Game
         }
     }
 
+    // a finished district waits for the player, standing in it, to call its guardian
+    bool BossReady { get { return bs == null && cine == null && realm != "base" && S.level < NR && S.prog >= DIST[Off() + S.level].goal && hypot(me.x, me.z) > 26.6f && World.SectorOf(me.x, me.z) == S.level; } }
+
     // ---------- the boss loop
     void BossTick(float dt)
     {
         CorruptTick(dt);
         if (cine != null && bs != null && !menu) { me.inv = 1; me.swing = 0; me.vx = me.vz = 0; }
         { string lk = S.lv["wood"] + "," + S.lv["mine"] + realm; if (lk != lockKey) { lockKey = lk; ApplyLocks(); } }
+        HUD.bossPrompt = BossReady && !menu ? "press L to spawn the boss" : null;
         if (menu) return;
         if (bs != null && !bs.cine && cine == null) AbilityTick(dt);
-        if (bs == null && realm != "base" && S.level < NR && S.prog >= DIST[Off() + S.level].goal) SpawnBoss();
         me.hpMax = HpMax(); if (me.inv > 0) me.inv -= dt; me.hurtT += dt; if (me.rootT > 0) me.rootT -= dt;
         if (me.hp < me.hpMax && me.hurtT > 5) me.hp = Mathf.Min(me.hpMax, me.hp + (bs != null ? 4 : 20) * dt);
         for (int i = teles.Count - 1; i >= 0; i--)
