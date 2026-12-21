@@ -252,6 +252,11 @@ public partial class Game
             if (b.rest != null && b.rest.phase == "sit") { l0 = l1 = -1.35f; a1 = 0; y = -.32f; }
             float lean = b.gait * .08f, az = .08f, az0 = -.08f;
             if (working && b.w.c == "botanist") { lean = .42f; a1 = -1.15f + Mathf.Sin(clock * 8) * .3f; az = .08f + Mathf.Cos(clock * 8) * .5f; a0 = -.8f; } // digging round the root
+            else if (working && b.w.c == "miner")
+            { // two-handed pickaxe swing: heave it up, then strike as the shards fly (when tap wraps)
+                float u = Mathf.Clamp01(b.tap / .9f), up = u < .7f ? Mathf.SmoothStep(0, 1, u / .7f) : 1 - Mathf.Pow((u - .7f) / .3f, 2);
+                a1 = Mathf.Lerp(-.4f, -2.6f, up); a0 = a1 * .9f; az = -.1f; az0 = .25f; lean = Mathf.Lerp(.45f, -.05f, up);
+            }
             if (b.pick > 0)
             {
                 float u = 1 - b.pick / PICK, bend = Mathf.Sin(Mathf.Clamp01(u / .6f) * Mathf.PI);
