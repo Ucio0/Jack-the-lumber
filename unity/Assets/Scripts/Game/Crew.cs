@@ -181,7 +181,7 @@ public partial class Game
                 }
                 b.move = 0;
                 if (b.pick > 0) { w.st = "Packing the bag"; PickTick(b, dt); continue; }
-                bool waiting = ri == S.level && S.level < Cnt() && S.prog >= DIST[Off() + ri].goal - 1;
+                bool waiting = bs != null && bs.state == "up" && bs.d == Off() + ri; // they only flee while a guardian has really been called in their district
                 if (b.load != null && (b.slots >= CarryCap() || w.en <= 0 || waiting)) b.haul = true;
                 if (b.rest != null)
                 {
