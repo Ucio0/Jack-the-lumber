@@ -102,8 +102,8 @@ public static class Tex
             ring = Make(g);
         }
 
-        oakLeaf = Cluster(new[] { "#1d3514", "#2a471a", "#3a5a20", "#4f7028", "#6c8a34" }, 520, 17, 9);
-        birchLeaf = Cluster(new[] { "#55701f", "#728a26", "#91a232", "#b2b440", "#cbc254" }, 430, 13, 9);
+        oakLeaf = Cluster("oakleaf", new[] { "#1d3514", "#2a471a", "#3a5a20", "#4f7028", "#6c8a34" }, 520, 17, 9);
+        birchLeaf = Cluster("birchleaf", new[] { "#55701f", "#728a26", "#91a232", "#b2b440", "#cbc254" }, 430, 13, 9);
         {
             var g = P(512, 512);
             var nc = new[] { "#16301f", "#213f27", "#2e5230", "#426536", "#1b3822" };
@@ -118,7 +118,7 @@ public static class Tex
             };
             sprig(256, 20, Mathf.PI / 2, 450);
             for (int y = 40; y < 430; y += 34) { float len = 50 + y * .36f; sprig(256, y, .7f + rnd(-.15f, .15f), len); sprig(256, y, Mathf.PI - .7f + rnd(-.15f, .15f), len); }
-            needle = Make(g);
+            needle = Leaf(g, "needle");
         }
 
         wallP = P(512, 512);
@@ -202,7 +202,7 @@ public static class Tex
         var a0 = T(-l, 0); var a1 = T(l, 0);
         g.Line(a0.x, a0.y, a1.x, a1.y, 1, Painter.Hex("#ffffff30"));
     }
-    static Texture2D Cluster(string[] cols, int n, float l, float w)
+    static Texture2D Cluster(string name, string[] cols, int n, float l, float w)
     {
         var g = P(512, 512);
         for (int i = 0; i < 14; i++)
@@ -216,7 +216,13 @@ public static class Tex
             float a = rnd(0, TAU), r = Mathf.Pow(UnityEngine.Random.value, .6f) * 225;
             LeafShape(g, 256 + Mathf.Cos(a) * r, 256 + Mathf.Sin(a) * r, rnd(0, TAU), rnd(l * .7f, l), rnd(w * .7f, w), H(cols[(int)Mathf.Floor(i / (float)n * cols.Length)]));
         }
-        return Make(g);
+        return Leaf(g, name);
+    }
+    // photo leaves when they are there, the painted card otherwise
+    static Texture2D Leaf(Painter painted, string name)
+    {
+        var t = Models.Matched(name, painted); if (t == null) return Make(painted);
+        t.wrapMode = TextureWrapMode.Clamp; return t;
     }
     public static Painter Grain(string bas, string dark, string light)
     {
