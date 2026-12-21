@@ -21,7 +21,7 @@ public static class Menu
         if (station != null) return;
         work = open; if (open) { Cursor.lockState = CursorLockMode.None; scroll = 0; }
     }
-    public static void OpenStation(string id) { if (id == "mirror") { Overlay.OpenMirror(); return; } station = id; stScroll = 0; Cursor.lockState = CursorLockMode.None; }
+    public static void OpenStation(string id) { if (id == "mirror") { Overlay.OpenMirror(); return; } if ((id == "gear" || id == "forge") && !Game.I.AtBench(id)) return; station = id; stScroll = 0; Cursor.lockState = CursorLockMode.None; }
     public static void CloseStation() { station = null; Mini.Reset(); forgeHits = 0; forgeDone = null; }
     static void Done() { S.Save(); Village.I.Refresh(); }
 

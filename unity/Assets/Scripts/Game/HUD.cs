@@ -74,7 +74,7 @@ public class HUD : MonoBehaviour
             var r = new Rect(40, H - 140 - 28, W - 80, 28);
             Text(new Rect(r.x, r.y + 2, r.width, r.height), prompt, 20, new Color(0, 0, 0, .9f), true, TextAnchor.MiddleCenter);
             Text(r, prompt, 20, gold, true, TextAnchor.MiddleCenter);
-            float tw = TextW(prompt, 20, true); if (Click(new Rect(W / 2 - tw / 2, r.y, tw, r.height))) g.Interact();
+            float tw = TextW(prompt, 20, true); if (Click(new Rect(W / 2 - tw / 2, r.y, tw, r.height)) && !g.BenchPrompt) g.Interact(); // benches need the E key
         }
         if (toastA > 0 && toast != null) Text(new Rect(40, H - 100 - 26, W - 80, 26), toast, 18, A(Color.white, toastA), true, TextAnchor.MiddleCenter, false, false, true);
         Text(new Rect(12, H - 74 - 20, W - 24, 20), PackInfo(S), 14, Color.white, true, TextAnchor.MiddleCenter, false, false, true);
