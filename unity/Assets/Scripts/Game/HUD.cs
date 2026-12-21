@@ -306,8 +306,10 @@ public class HUD : MonoBehaviour
             if (on) Box(new Rect(r.x - 4, r.y - 4, r.width + 8, r.height + 8), Hex("#ffc43b33"), 12);
             Box(r, on ? Hex("#3a2a10e6") : Hex("#14100bcc"), 8); Border(r, on ? Hex("#ffd66b") : Hex("#ffffff30"), 2, 8);
             Text(new Rect(r.x + 5, r.y + 2, 20, 14), keys[i], 11, Hex("#ffd66b"), true);
-            Icon(new Rect(r.x + 14, r.y + 8, 30, 30), ic[i]);
-            Text(new Rect(r.x, r.y + 40, w, 14), names[i], 10, Color.white, false, TextAnchor.MiddleCenter);
+            Icon(new Rect(r.x + 17, r.y + 6, 24, 24), ic[i]);
+            int tier = Mathf.Clamp(Game.S.fg[i == 0 ? "a" : "p"], 0, Data.FG.Length - 1); var F = Data.FG[tier]; // what the tool is made of
+            Text(new Rect(r.x, r.y + 31, w, 13), F.n.Replace("Runed ", ""), 10, Painter.Hex(F.col), true, TextAnchor.MiddleCenter);
+            Text(new Rect(r.x, r.y + 44, w, 13), names[i], 10, Color.white, false, TextAnchor.MiddleCenter);
             if (Click(r) && !Menu.Open) Game.I.Select(i);
         }
     }

@@ -83,7 +83,7 @@ public partial class Game
     float HpMax() { return 100 + 8 * Rules.Cl() + Rules.GearHp(); }
     void StartCine()
     {
-        cine = new Cine { a0 = Mathf.Atan2(me.x - bs.x, me.z - bs.z) + .55f };
+        cine = new Cine { a0 = Mathf.Atan2(-bs.x, -bs.z) + .42f };
         Sfx("creak"); me.swing = 0; me.vx = me.vz = 0;
     }
     void EndCine() { cine = null; foreach (var o in bits) Del(o.m); bits.Clear(); }
@@ -118,7 +118,10 @@ public partial class Game
         if (!c.hit && c.t > 2.55f) { c.hit = true; Sfx("crash"); fx.Flare(B.x, B.hy * .6f, B.z, B.rock ? 0xfff0c8 : 0xd8ffb0, 8, .5f); fx.Wave(B.x, B.z, 0xffffff, B.r + 7); fx.Dust(B.x, .5f, B.z, 14, 0xb09a7a, 2, 2.5f); c.ttlT = 0; }
         if (c.ttlT >= 0) c.ttlT += dt;
         float R0 = B.r * 5.2f + 7, R1 = B.r * 2.7f + 3.5f, rr = R0 + (R1 - R0) * e, ang = c.a0 - u * .85f, cy = 2 + (B.hy * .5f - 2) * e + Mathf.Sin(u * 3) * .3f, shake = .05f * u * (u < .8f ? 1 : 0), ty = Mathf.Max(1, B.hy * .55f * Mathf.Min(1, gs));
-        CamLook(V(B.x + Mathf.Sin(ang) * rr + Mathf.Sin(c.t * 53) * shake, Mathf.Max(1, cy) + Mathf.Sin(c.t * 61) * shake, B.z + Mathf.Cos(ang) * rr), V(B.x, ty, B.z));
+        // the camera never leaves the boss's district (the ones beside it are hidden in fog)
+        float px = B.x + Mathf.Sin(ang) * rr, pz = B.z + Mathf.Cos(ang) * rr, pr = clamp(hypot(px, pz), 29, Data.ROUT - 3);
+        float mid = World.GateAngle(B.D.ri), room = (Data.SEC / 2 - 2) * Mathf.Deg2Rad, pa = mid + clamp(Mathf.DeltaAngle(mid * Mathf.Rad2Deg, Mathf.Atan2(px, pz) * Mathf.Rad2Deg) * Mathf.Deg2Rad, -room, room);
+        CamLook(V(Mathf.Sin(pa) * pr + Mathf.Sin(c.t * 53) * shake, Mathf.Max(1, cy) + Mathf.Sin(c.t * 61) * shake, Mathf.Cos(pa) * pr), V(B.x, ty, B.z));
         {
             float R = B.r + 24, kk = Mathf.Max(0, 1 - Mathf.Max(0, u - .05f) / .7f);
             if (c.near == null) { c.near = new List<Node>(); foreach (var l in new[] { wld.trees, wld.rocks }) foreach (var t in l) if (t.state == "up" && t.g.gameObject.activeSelf && hypot(t.x - B.x, t.z - B.z) < R) c.near.Add(t); }
