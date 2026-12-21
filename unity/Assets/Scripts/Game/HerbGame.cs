@@ -100,6 +100,7 @@ public partial class Game
         int col = t.Kd.col; float hx = t.x - dx / l * .3f, hz = t.z - dz / l * .3f;
         fx.Flare(hx, .8f, hz, lucky ? 0xffd23f : col, lucky ? 1.4f : .8f, .18f); fx.Wave(hx, hz, col, lucky ? 1.5f : .9f);
         fx.Burst(hx, .9f, hz, fx.leafFall[0], lucky ? 18 : 10, 2.6f); fx.Dust(hx, .7f, hz, 2, col, .4f, .1f);
+        for (int i = 0; i < 6; i++) fx.Dust(t.x + Mathf.Cos(i * 1.047f) * .45f, .12f, t.z + Mathf.Sin(i * 1.047f) * .45f, 2, 0x6a4c30, .45f, .12f); // turned earth round the root
     }
     public void HerbCut(Node t, bool own = false, bool carried = false)
     {
