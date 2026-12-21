@@ -127,8 +127,24 @@ public static class Mini
     {
         float cs = r.width / G;
         for (int j = 0; j < G; j++) for (int i = 0; i < G; i++)
-            if (InShape(k, (i + .5f) / G * 2 - 1, (j + .5f) / G * 2 - 1)) Box(new Rect(r.x + i * cs, r.y + j * cs, cs + .6f, cs + .6f), Color.Lerp(c * 1.12f, c * .72f, (i + j) / (2f * G)).WithA(1));
+            if (InShape(k, (i + .5f) / G * 2 - 1, (j + .5f) / G * 2 - 1)) Box(new Rect(r.x + i * cs, r.y + j * cs, cs + .6f, cs + .6f), Cell(k, i, j, c));
     }
+    // eyes, nose and bands, so a carving reads as that animal
+    public static Color? Detail(string k, int i, int j)
+    {
+        float u = Mathf.Abs((i + .5f) / G * 2 - 1), v = (j + .5f) / G * 2 - 1;
+        Color dark = Hex("#2a1a10"), light = Hex("#f4e6c8");
+        bool At(float cu, float cv, float ru, float rv) { return Mathf.Abs(u - cu) <= ru && Mathf.Abs(v - cv) <= rv; }
+        switch (k)
+        {
+            case "fox": if (At(.3f, -.05f, .1f, .1f)) return dark; if (At(0, .72f, .13f, .13f)) return dark; if (v > .2f) return light; return null;
+            case "bear": if (At(.28f, -.02f, .1f, .1f)) return dark; if (At(0, .25f, .13f, .1f)) return dark; if (u * u / .1f + (v - .4f) * (v - .4f) / .07f <= 1) return light; return null;
+            case "owl": if (At(.3f, -.3f, .07f, .07f)) return dark; if (At(.3f, -.3f, .2f, .2f)) return light; if (At(0, -.05f, .07f, .13f)) return Hex("#f2b230"); return null;
+            case "totem": if (At(.18f, -.55f, .07f, .07f) || At(.18f, .25f, .07f, .07f) || At(0, -.32f, .2f, .07f) || At(0, .5f, .25f, .07f)) return dark; if (At(0, -.05f, .9f, .1f)) return light; return null;
+            default: return null;
+        }
+    }
+    static Color Cell(string k, int i, int j, Color c) { return Detail(k, i, j) ?? Color.Lerp(c * 1.12f, c * .72f, (i + j) / (2f * G)).WithA(1); }
     static Color WithA(this Color c, float a) { c.a = a; return c; }
     static float Hs(int i, int j) { return Mathf.Abs(Mathf.Sin(i * 12.9898f + j * 78.233f) * 43758.55f) % 1f; }
     static void ChipStart(string key, int md)
@@ -173,13 +189,14 @@ public static class Mini
     {
         fin = true; quality = Mathf.Max(3, LiveQ); t0 = Time.unscaledTime;
         if (mode == 1) { S.cut[gem]++; S.cq[gem] = State.Get(S.cq, gem) + quality; }
-        else { S.art[art.k] = 1; S.cq["art_" + art.k] = quality; HUD.ArtFly(art.k); HUD.Floater(art.n, goldT, HUD.vw / 2, HUD.vh * .55f, 28, -40, 3200); }
+        else { S.art[art.k] = 1; Village.I.Refresh(); S.cq["art_" + art.k] = quality; HUD.ArtFly(art.k); HUD.Floater(art.n, goldT, HUD.vw / 2, HUD.vh * .55f, 28, -40, 3200); }
         Pay(); S.Save(); FinishFx();
     }
     static string ChipDraw(float x, float y, float w, float h, float cx, Color gc)
     {
         float jolt = Mathf.Max(0, 1 - (Time.unscaledTime - shakeAt) / .18f) * shakeK;
-        var gr = new Rect(cx - G * CS / 2 + Mathf.Sin(Time.unscaledTime * 90) * jolt, y + 72 + Mathf.Cos(Time.unscaledTime * 77) * jolt, G * CS, G * CS); var mp = Event.current.mousePosition; int hx = -1, hy = -1;
+        float left = mode == 3 ? x + w - 24 - G * CS : cx - G * CS / 2; // carving: the picture to copy sits on the left
+        var gr = new Rect(left + Mathf.Sin(Time.unscaledTime * 90) * jolt, y + 72 + Mathf.Cos(Time.unscaledTime * 77) * jolt, G * CS, G * CS); var mp = Event.current.mousePosition; int hx = -1, hy = -1;
         if (!fin && gr.Contains(mp)) { hx = (int)((mp.x - gr.x) / CS); hy = (int)((mp.y - gr.y) / CS); }
         if (!fin && hx >= 0 && strikes > 0 && Click(gr)) Strike(hx, hy, gr);
         Box(new Rect(gr.x - 6, gr.y - 6, gr.width + 12, gr.height + 12), Hex("#0d0906"), 10);
@@ -192,12 +209,31 @@ public static class Mini
                 if (mode == 3) { float gn = .86f + .14f * Mathf.Sin(j * 1.9f + hs * 3); c = new Color(.55f * gn, .37f * gn, .2f * gn); }
                 else { float g = .36f + .13f * hs; c = new Color(g, g * .97f, g * .92f); }
                 if (edge) c = Color.Lerp(c, Color.white, .16f);
-                if (shape[i, j]) c = Color.Lerp(c, gc, .2f); // the hidden shape shows faintly through the block
+                if (shape[i, j]) c = Color.Lerp(c, mode == 3 ? Hex("#ffe7a8") : gc, mode == 3 ? .38f : .2f); // the hidden shape shows through the block
             }
             else if (cracked[i, j]) c = Hex("#5a2a22");
+            else if (shape[i, j] && mode == 3) c = Cell(art.k, i, j, gc);
             else if (shape[i, j]) { c = Color.Lerp(gc * 1.12f, gc * .72f, (i + j) / (2f * G)); if ((i + j) % 5 == 0) c = Color.Lerp(c, Color.white, .15f); c.a = 1; }
             else c = Hex("#16100b");
             Box(cr, c);
+        }
+        if (mode == 3)
+        {
+            // a bright line round the part to keep
+            var line = A(Hex("#ffd23f"), .75f + .25f * Mathf.Sin(Time.unscaledTime * 4));
+            for (int j = 0; j < G; j++) for (int i = 0; i < G; i++)
+            {
+                if (!shape[i, j]) continue; float px = gr.x + i * CS, py = gr.y + j * CS;
+                if (i == 0 || !shape[i - 1, j]) Box(new Rect(px - 1, py - 1, 2, CS + 2), line);
+                if (i == G - 1 || !shape[i + 1, j]) Box(new Rect(px + CS - 1, py - 1, 2, CS + 2), line);
+                if (j == 0 || !shape[i, j - 1]) Box(new Rect(px - 1, py - 1, CS + 2, 2), line);
+                if (j == G - 1 || !shape[i, j + 1]) Box(new Rect(px - 1, py + CS - 1, CS + 2, 2), line);
+            }
+            var pv = new Rect(x + 18, y + 72 - 6, gr.x - x - 36, gr.height + 12);
+            Panel(pv, Hex("#ffffff0c"), Hex("#ffd23f55"), 10);
+            Text(new Rect(pv.x, pv.y + 10, pv.width, 20), "Carve this", 14, goldT, true, TextAnchor.MiddleCenter);
+            float side = pv.width - 20; DrawShape(new Rect(pv.x + 10, pv.y + 40, side, side), art.k, gc);
+            Text(new Rect(pv.x + 8, pv.y + 48 + side, pv.width - 16, pv.height - side - 52), "Cut away everything outside the gold line.", 12, mute2, false, TextAnchor.UpperCenter, true);
         }
         float fa = 1 - (Time.unscaledTime - flashAt) / .25f; if (fa > 0 && flashC.a > 0) Border(new Rect(gr.x - 8, gr.y - 8, gr.width + 16, gr.height + 16), A(flashC, fa), 5, 10);
         if (hx >= 0 && strikes > 0) { int r = fine ? 0 : 1; Border(new Rect(gr.x + (hx - r) * CS, gr.y + (hy - r) * CS, (2 * r + 1) * CS, (2 * r + 1) * CS), A(Color.white, .8f), 2); }

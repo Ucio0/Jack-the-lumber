@@ -42,11 +42,14 @@ public class Hands
             pickHead.Vis(false);
             // from level 2 up: a polished edge, two bands of the metal on the handle and a glint
             trim = M.Std(0xffffff, metal: .7f, rough: .08f, emissive: 0x222222);
-            var es = new Shape2().MoveTo(.135f, -.11f).QuadTo(.19f, 0, .135f, .11f).QuadTo(.16f, 0, .135f, -.11f);
-            var e1 = Sc.Mesh(Geo.Extrude(es, .048f, .004f, .004f, 2).Translate(0, 0, -.024f), trim, axeHead, false); e1.At(0, .45f, 0); e1.Rot(0, Mathf.PI / 2, 0);
-            var ps = new Shape2().MoveTo(-.245f, -.09f).QuadTo(-.12f, .06f, 0, .065f).QuadTo(.12f, .06f, .245f, -.09f).QuadTo(.12f, .035f, 0, .042f).QuadTo(-.12f, .035f, -.245f, -.09f);
-            var e2 = Sc.Mesh(Geo.Extrude(ps, .048f, .004f, .004f, 2).Translate(0, 0, -.024f), trim, pickHead, false); e2.At(0, .46f, 0); e2.Rot(0, Mathf.PI / 2, 0);
-            edges = new[] { e1, e2 };
+            var es = new Shape2().MoveTo(.095f, -.072f).LineTo(.142f, -.116f).QuadTo(.198f, 0, .142f, .116f).LineTo(.095f, .072f).QuadTo(.128f, 0, .095f, -.072f);
+            var e1 = Sc.Mesh(Geo.Extrude(es, .046f, .007f, .007f, 2).Translate(0, 0, -.023f), trim, axeHead, false); e1.At(0, .45f, 0); e1.Rot(0, Mathf.PI / 2, 0);
+            edges = new Transform[3]; edges[0] = e1; int n = 1;
+            foreach (var s in new[] { -1, 1 }) // the outer third of each pick arm
+            {
+                var ps = new Shape2().MoveTo(s * .125f, .036f).QuadTo(s * .2f, -.005f, s * .252f, -.096f).QuadTo(s * .18f, -.028f, s * .112f, -.004f).LineTo(s * .125f, .036f);
+                var e2 = Sc.Mesh(Geo.Extrude(ps, .046f, .007f, .007f, 2).Translate(0, 0, -.023f), trim, pickHead, false); e2.At(0, .46f, 0); e2.Rot(0, Mathf.PI / 2, 0); edges[n++] = e2;
+            }
             bands = new[] { Sc.Mesh(Geo.Cylinder(.028f, .028f, .03f, 14), head, axe, false), Sc.Mesh(Geo.Cylinder(.032f, .032f, .03f, 14), head, axe, false) };
             bands[0].At(0, .36f, 0); bands[1].At(0, -.19f, 0);
             glint = Sc.Group(0, 0, 0, axe); var gl = M.Basic(new Color(1, 1, 1, .9f), transparent: true);
@@ -78,8 +81,9 @@ public class Hands
         SetLayer(root);
     }
     // forge tier look: head colour, emissive and the gem set into tiers 3 and up
-    Material gemM; Transform[] gems, edges, bands; Material trim; Transform glint;
-    public void Look(int tier, Color col, int em, int gem, bool showGem)
+    Material gemM; Transform[] gems, edges, bands; Transform glint;
+    public Material trim; public bool tipped; // the glazed tip
+    public void Look(int tier, Color col, int em, int gem, bool showGem, Color? finish)
     {
         if (gemM == null)
         {
@@ -89,8 +93,10 @@ public class Hands
         // higher levels are smoother and glow a little in their own colour
         head.SetColor("_Color", col); head.SetColor("_EmissionColor", C(em) + col * (tier > 0 ? .06f + .025f * tier : 0));
         head.SetFloat("_Glossiness", Mathf.Min(.95f, .7f + .05f * tier));
-        trim.SetColor("_Color", Color.Lerp(col, Color.white, .6f)); trim.SetColor("_EmissionColor", col * .35f);
-        foreach (var e in edges) e.Vis(tier > 0); foreach (var b in bands) b.Vis(tier > 0 && handle.gameObject.activeSelf);
+        // a bought finish glazes the tip in its own colour and the rest stays the forged metal
+        var tip = finish ?? Color.Lerp(col, Color.white, .6f); tipped = finish.HasValue || tier > 0;
+        trim.SetColor("_Color", tip); trim.SetColor("_EmissionColor", tip * (finish.HasValue ? .22f : .35f)); trim.SetFloat("_Glossiness", .93f);
+        foreach (var e in edges) e.Vis(tipped); foreach (var b in bands) b.Vis(tier > 0 && handle.gameObject.activeSelf);
         float cycle = Game.clock % 2.2f, k = tier > 0 && handle.gameObject.activeSelf && cycle < .35f ? Mathf.Sin(cycle / .35f * Mathf.PI) : 0;
         glint.Vis(k > 0); glint.Sc1(Mathf.Max(.001f, k)); glint.localPosition = axeHead.gameObject.activeSelf ? new Vector3(0, .5f, -.16f) : new Vector3(0, .42f, -.2f);
         gemM.SetColor("_Color", C(gem)); gemM.SetColor("_EmissionColor", C(gem) * 1.6f);

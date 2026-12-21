@@ -137,10 +137,14 @@ public partial class Game
             foreach (var side in new[] { 1, -1 }) // front and back arm, each drooping into a sharp point
             {
                 Sc.Box(.07f, .085f, .3f, metal, 0, .43f, side * .2f, inner).Rot(side * .2f, 0, 0);
-                Sc.Mesh(Geo.Cone(.042f, .2f, 8), metal, inner).At(0, .375f, side * .435f).Rot(side * (Mathf.PI / 2 + .25f), 0, 0);
+                Sc.Mesh(Geo.Cone(.042f, .2f, 8), hands.tipped ? hands.trim : metal, inner).At(0, .375f, side * .435f).Rot(side * (Mathf.PI / 2 + .25f), 0, 0);
             }
         }
-        else Sc.Box(.05f, .34f, .4f, metal, 0, .34f, .2f, inner);
+        else
+        {
+            Sc.Box(.05f, .34f, .4f, metal, 0, .34f, .2f, inner);
+            if (hands.tipped) Sc.Box(.058f, .36f, .09f, hands.trim, 0, .34f, .38f, inner);
+        }
         var d = CamDir(); var p = camP + d * .9f; p.y -= .22f; g.localPosition = p;
         thrown.Add(new Thrown { g = g, inner = inner, v = d * 30, life = 2, pick = pick });
         throwCD = 1.1f / (1 + S.up["swing"] * .1f) / (1 + S.up["thrcd"] * .08f) / (Rules.Buff("coffee") ? 1.6f : 1); throwMax = throwCD; me.equip = -.35f; me.kick = 1; Sfx("chop");

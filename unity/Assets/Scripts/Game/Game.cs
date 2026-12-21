@@ -330,10 +330,10 @@ public partial class Game : MonoBehaviour
         Rules.Pays(F.c); S.fg[k] = tier + 1;
         HUD.Toast("Forged: " + F.n + " " + (k == "a" ? "Axe" : "Pickaxe") + "!" + (tier + 1 == 6 ? " Corrupted districts are open to you." : ""), 5); Sfx("power"); HUD.Flash(.7f); S.Save();
     }
-    Color toolCol = Painter.Hex(0xaab2b8);
+    Color? finish; // tool finish from Cosmetics, shown on the tip only
     public void CosApply()
     {
-        toolCol = Painter.Hex(Rules.CosNow("tool").col);
+        finish = Rules.CosEq("tool") == "steel" ? (Color?)null : Painter.Hex(Rules.CosNow("tool").col);
         hands.glove.SetColor("_Color", C(Rules.CosNow("glove").col)); wld.thatch.SetColor("_Color", C(Rules.CosNow("roof").col));
         var l = Rules.CosNow("lamp"); wld.glow.SetColor("_EmissionColor", C(l.col) * .65f); wld.glow.SetColor("_Color", C(l.col2));
     }
@@ -603,7 +603,7 @@ public partial class Game : MonoBehaviour
         World.I.sun.transform.rotation = Quaternion.LookRotation(R.W(target - sunPos));
         World.I.grass.Draw();
         hands.Pose(dt, tool, amt);
-        { int ti = tool == 0 ? S.fg["a"] : tool == 1 ? S.fg["p"] : 0; var F = FG[Mathf.Clamp(ti, 0, FG.Length - 1)]; hands.Look(ti, Rules.Buff("axe") ? Painter.Hex(0xffc93c) : ti > 0 ? Painter.Hex(F.col) : toolCol, F.em, F.gem, ti >= 3); }
+        { int ti = tool == 0 ? S.fg["a"] : tool == 1 ? S.fg["p"] : 0; var F = FG[Mathf.Clamp(ti, 0, FG.Length - 1)]; hands.Look(ti, Rules.Buff("axe") ? Painter.Hex(0xffc93c) : Painter.Hex(F.col), F.em, F.gem, ti >= 3, finish); }
         if (rt == null || rt.width != Screen.width || rt.height != Screen.height)
         {
             if (rt != null) { cam.targetTexture = null; hands.cam.targetTexture = null; rt.Release(); }
