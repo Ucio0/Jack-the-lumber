@@ -157,6 +157,14 @@ nav.tabs{display:flex;gap:4px;padding:3px;border-radius:99px;background:#ffffff0
 #class .cards button{display:flex;flex-direction:column;gap:6px;align-items:center;text-align:center;padding:18px 14px;border-radius:16px;border:1px solid #ffffff22;background:linear-gradient(#ffffff10,#ffffff05)}
 #class .cards button:hover{border-color:#eca352;transform:translateY(-2px)}
 #class .e{font-size:46px}#class b{font:700 20px Georgia,serif;color:#ffe19a}#class small{color:#d8cbb0}#class i{font-style:normal;color:#8ee86a;font-size:13px}
+#fishgame{position:absolute;inset:0;z-index:6;display:flex;align-items:center;justify-content:flex-end;padding-right:12%;touch-action:none;user-select:none;-webkit-user-select:none;cursor:pointer}#fishgame[hidden]{display:none}
+#fishgame .fgtop{position:absolute;top:13%;left:0;right:0;text-align:center;color:#fff;text-shadow:0 2px 8px #000;pointer-events:none}#fishgame .fgtop b{display:block;font:700 clamp(22px,4.5vw,36px) Georgia,serif}#fishgame .fgtop small{display:block;margin-top:6px;font-size:clamp(14px,2.2vw,18px);color:#ffe9bd}
+#fishgame .fgbox{display:flex;gap:10px;height:min(330px,52vh);padding:10px;border-radius:16px;background:#000a;border:3px solid var(--fc,#fff);box-shadow:0 0 24px var(--fc,#fff)}#fishgame .fgbox.off{visibility:hidden}
+#fgtrack{position:relative;width:56px;height:100%;border-radius:9px;overflow:hidden;background:linear-gradient(#1c4a6a,#0a2236)}
+#fgzone{position:absolute;left:0;right:0;background:#3fe06aaa;border-top:3px solid #b6ffc8;border-bottom:3px solid #b6ffc8;display:flex;align-items:center;justify-content:center;font-size:22px;box-sizing:border-box}
+#fgcur{position:absolute;left:-3px;right:-3px;height:14px;border-radius:5px;background:#fff;box-shadow:0 0 12px #fff,0 0 4px #000}
+#fishgame .fgp{width:16px;border-radius:8px;background:#0009;position:relative;overflow:hidden}#fgprog{position:absolute;left:0;right:0;bottom:0;height:30%;background:linear-gradient(#ffd23f,#ff8a2f)}
+#fgx{position:absolute;bottom:9%;left:50%;transform:translateX(-50%);padding:8px 18px;border-radius:99px;background:#000a;border:1px solid #fff4;color:#fff;text-align:center}
 .note{margin-top:14px;padding:10px 14px;border-radius:12px;background:#ffffff0c;border:1px solid #ffffff18;color:#d8cbb0;font-size:13px}
 #bulk,#close{border-radius:99px;text-align:center;font-weight:700;padding:7px 14px}#close{background:#eca352;color:#25170a;border:0}
 #open{position:absolute;right:8px;top:136px;padding:5px 12px;background:#1a140dcc;color:#fff;border:0;font-size:13px}
@@ -169,7 +177,7 @@ button b{color:var(--accent)}
 <main>
 <h1>Timber trail</h1>
 <div class="bar"><span>Coins <b id="coins">0</b></span><span>Backpack <b id="bag">0/10</b></span><span>Trees felled <b id="total">0</b></span><span>Rocks broken <b id="mined">0</b></span><span>Per minute <b id="pm">0</b></span><span>Bonus <b id="acorns">+0%</b></span></div>
-<div id="view"><div id="cine" hidden><div class="bar t"></div><div class="bar b"></div><div class="ttl"><small></small><b></b></div></div>
+<div id="view"><div id="fishgame" hidden><div class="fgtop"><b id="fgtitle">Fishing</b><small id="fgmsg"></small></div><div class="fgbox off" id="fgbox"><div id="fgtrack"><div id="fgzone">🐟</div><div id="fgcur"></div></div><div class="fgp"><div id="fgprog"></div></div></div><button id="fgx">Stop (Esc)</button></div><div id="cine" hidden><div class="bar t"></div><div class="bar b"></div><div class="ttl"><small></small><b></b></div></div>
  <div class="hud" id="flash"></div><div class="hud" id="fx"></div>
  <div class="hud" id="hurt"></div><div class="hud" id="boss" hidden><b></b><i><s></s><u></u></i></div><div class="hud" id="php" hidden><b>HP</b><i><u></u></i></div><div class="hud" id="wallet"><span class="chip" id="wGold"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><defs><radialGradient id="gc" cx="35%" cy="30%"><stop offset="0" stop-color="#fff3a8"/><stop offset=".55" stop-color="#ffc928"/><stop offset="1" stop-color="#b8780a"/></radialGradient></defs><circle cx="12" cy="12" r="10.5" fill="url(#gc)" stroke="#7a4a05" stroke-width="1.5"/><circle cx="12" cy="12" r="7" fill="none" stroke="#b8780a" stroke-width="1.2"/><path d="M12 7.5v9M9.6 9.6c0-1.3 4.8-1.3 4.8 0 0 1.5-4.8 1.1-4.8 2.8 0 1.4 4.8 1.4 4.8 0" fill="none" stroke="#8a5606" stroke-width="1.3" stroke-linecap="round"/></svg><b id="vcoins">0</b></span><span class="chip" id="wBag"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M7 8a5 5 0 0 1 10 0v1H7z" fill="#7a4a24"/><rect x="4.5" y="8.5" width="15" height="12.5" rx="4" fill="#c27a3a" stroke="#4a2a10" stroke-width="1.4"/><rect x="8" y="13.5" width="8" height="5" rx="1.6" fill="#e9a65e" stroke="#4a2a10" stroke-width="1.1"/><path d="M12 13.5v2.6" stroke="#4a2a10" stroke-width="1.2"/></svg><b id="vbag">0/10</b></span><span class="chip" id="wPet"></span><span class="chip" id="wSea"><em>☀️</em><b>Summer</b></span></div><div class="hud" id="goal"></div><div id="realms"></div><div class="hud" id="buffs"></div><canvas class="hud" id="map" width="240" height="240" aria-label="Map"></canvas>
  <div class="hud" id="cross"></div><div class="hud" id="target"></div><div class="hud" id="prompt" hidden></div><div class="hud" id="toast" aria-live="polite">Loading the forest…</div>
@@ -196,7 +204,7 @@ button b{color:var(--accent)}
 <div id="class" hidden><div class="ci"><h3>Choose your trade</h3><p>You can visit both realms later. Each realm has its own levels, helpers and skill tree, and your Base ties them together.</p><div class="cards"><button id="clsW"><span class="e">🪓</span><b>Lumberjack</b><small>Fell trees in the Forest realm</small><i>Axe damage +15% · wood sells for 10% more</i></button><button id="clsM"><span class="e">⛏️</span><b>Miner</b><small>Break rocks in the Mine realm</small><i>Pickaxe damage +15% · ore sells for 10% more</i></button><button class="soon" disabled><span class="e">🦌</span><b>Skinner</b><small>Hunt beasts for pelts</small><i>Coming soon</i></button><button class="soon" disabled><span class="e">🌿</span><b>Botanist</b><small>Grow and gather rare herbs</small><i>Coming soon</i></button><button class="soon" disabled><span class="e">🗺️</span><b>Treasure finder</b><small>Dig up buried loot</small><i>Coming soon</i></button></div><button id="clsX" class="sclose" hidden>Cancel</button></div></div>
  <div id="menu" hidden role="dialog" aria-label="Workshop"><header><div class="in"><h2>Workshop</h2><nav class="tabs"><button class="tab on" id="tabUp">⬆️ Upgrades</button><button class="tab" id="tabCo">🎨 Cosmetics</button><button class="tab" id="tabCr">👥 Crew <span id="tabCn"></span></button><button class="tab" id="tabGr">⚒️ Gear &amp; Forge</button><button class="tab" id="tabRl">🏺 Relics <span id="tabRn"></span></button><button class="tab" id="tabPr">🌰 Prestige <span id="tabAc"></span></button></nav><span class="chip"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="7" fill="#ffd66b"/><circle cx="8" cy="8" r="4.6" fill="none" stroke="#c98a1e" stroke-width="1.4"/></svg><b id="mcoins" style="color:#ffe9a8">0</b></span><button id="bulk">Buy ×1</button><button id="close">Close · Tab</button></div></header><div class="wrap"><div id="vUp"><div id="shop"></div><div class="sec">Achievements <em id="achn"></em></div><div class="grid" id="ach"></div></div><div id="vCr" hidden><div id="crbanner" class="note">Hire, assign and train your crew at your Base.</div><div class="hire"><button class="up" id="hireL"></button><button class="up" id="hireM"></button></div><div id="crew"></div></div><div id="vGr" hidden><div id="grnote" class="note"></div><div class="sec">Gear sets</div><div id="grSets"></div><div class="sec">Stockpile</div><div id="grMat" class="chips"></div><div class="sec">Forge</div><div id="grForge"></div><div class="sec">Companions</div><div id="grPets"></div></div><div id="vRl" hidden><div id="rlsum" class="note"></div><div class="sec">Forest guardians</div><div class="grid" id="rlW"></div><div class="sec">Mine guardians</div><div class="grid" id="rlM"></div></div><div id="vCo" hidden><div id="cbanner" class="note">Cosmetics are bought and equipped at your Base.</div><div id="cos"></div></div><div id="vPr" hidden><div id="pbanner" class="note">Acorns can only be spent at your Base. Open the Realms bar and go home.</div><div id="rebirth"><span class="ic">🌰</span><div class="tx"><b>Rebirth</b><span class="d" id="rbtxt"></span></div><button id="rbbtn"></button></div><div class="sec">Acorn tree <em id="acn"></em></div><div class="tree" id="tree"></div></div></div></div>
 </div>
-<p id="hint">Pick a trade, then travel with the Realms buttons or by walking into a portal. The <b>Forest</b> holds only trees and the <b>Mine</b> only rocks, and each has its own districts, levels and helpers. Sell at the depot in the middle of each realm. Your <b>Base</b> turns every sale into houses, bricks and jewellery, and it is the only place to spend golden acorns or buy cosmetics. <b>Computer:</b> click the view to look with the mouse (Esc frees it), WASD to walk (all keys can be changed in Settings), Shift to run, <b>Tab</b> for the Workshop, <b>1</b> and <b>2</b> for axe and pickaxe, <b>G</b> or right-click to throw your tool, <b>Space</b> to jump, <b>3</b> for the grappling hook, <b>F</b> to inspect your tool, <b>E</b> to sell at the depot. <b>Phone:</b> drag on the left to walk and on the right to look. M mutes. On the map, round dots are trees and small squares are rocks.</p>
+<p id="hint">Pick a trade, then travel with the Realms buttons or by walking into a portal. The <b>Forest</b> holds only trees and the <b>Mine</b> only rocks, and each has its own districts, levels and helpers. Sell at the depot in the middle of each realm. Your <b>Base</b> turns every sale into houses, bricks and jewellery, and it is the only place to spend golden acorns or buy cosmetics. <b>Computer:</b> click the view to look with the mouse (Esc frees it), WASD to walk (all keys can be changed in Settings), Shift to run, <b>Tab</b> for the Workshop, <b>1</b> and <b>2</b> for axe and pickaxe, <b>G</b> or right-click to throw your tool, <b>Space</b> to jump, <b>3</b> for the grappling hook, <b>F</b> to inspect your tool, <b>E</b> to sell at the depot or to fish at the lake pier in your Base (hold the mouse or Space to keep the cursor on the green zone). <b>Phone:</b> drag on the left to walk and on the right to look. M mutes. On the map, round dots are trees and small squares are rocks.</p>
 <p><button id="wipe">Erase save</button></p>
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -295,12 +303,12 @@ const gearDmg=rock=>setOn(rock?"mn":"lj")?.10:0,fgDmg=rock=>FG[rock?S.fg.p:S.fg.
  lk=rock=>FG[rock?S.fg.p:S.fg.a].luck+((gOn("lj","hat")||gOn("mn","hat"))?.03:0),
  gearHp=()=>(gOn("lj","shirt")||gOn("mn","shirt")?12:0),gearWalk=()=>(gOn("lj","shoes")||gOn("mn","shoes")?.05:0),canCorrupt=rock=>(rock?S.fg.p:S.fg.a)>=6;
 const stock=inv=>{for(const k in inv)S.mat[k]=(S.mat[k]||0)+inv[k]};
-const fresh=()=>{const o=fresh0();o.gear={};o.geq={};o.mat={};o.fg={a:0,p:0};o.wk=[];o.bk={};o.ch=null;o.pets={};o.pet=null;o.pt=0;delete o.level;delete o.prog;o.lv={wood:0,mine:0};o.pg={wood:0,mine:0};o.cls="";o.rl="base";o.cos={own:{},eq:{}};
+const fresh=()=>{const o=fresh0();o.gear={};o.geq={};o.mat={};o.fg={a:0,p:0};o.wk=[];o.bk={};o.ch=null;o.pets={};o.pet=null;o.pt=0;o.fish={bag:[],dex:{},n:0};delete o.level;delete o.prog;o.lv={wood:0,mine:0};o.pg={wood:0,mine:0};o.cls="";o.rl="base";o.cos={own:{},eq:{}};
  for(const[k,f]of[["level","lv"],["prog","pg"]])Object.defineProperty(o,k,{get(){return this[f][realm==="mine"?"mine":"wood"]},set(v){this[f][realm==="mine"?"mine":"wood"]=v},enumerable:false,configurable:true});return o};
 let S=fresh();
 try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&d.up){S=Object.assign(fresh(),d,{up:Object.assign(fresh().up,d.up),pk:Object.assign(fresh().pk,d.pk),inv:Object.assign(fresh().inv,d.inv),made:Object.assign(fresh().made,d.made)});if(d.worth){S.coins+=d.worth;delete S.worth;delete S.bag}
  if(!d.lv){S.lv={wood:Math.min(NR,Math.ceil((d.level||0)/2)),mine:Math.min(NR,Math.floor((d.level||0)/2))};S.pg={wood:0,mine:0}}
- if(d.houses==null)S.houses=Math.min(8,Math.floor(((d.made&&d.made.wood)||0)/20));S.cut=Object.assign({emerald:0,diamond:0},d.cut);S.art=d.art||{};S.acc=Array.isArray(d.acc)?d.acc:[];S.cos=Object.assign({own:{},eq:{}},d.cos);S.bk=d.bk&&typeof d.bk==="object"?d.bk:{};S.gear=d.gear||{};S.geq=d.geq||{};S.mat=d.mat||{};S.fg=Object.assign({a:0,p:0},d.fg);S.ch=d.ch&&typeof d.ch==="object"&&RACES[d.ch.race]?d.ch:null;S.pets=d.pets&&typeof d.pets==="object"?d.pets:{};S.pet=PETS[d.pet]?d.pet:null;S.pt=d.pt||0;
+ if(d.houses==null)S.houses=Math.min(8,Math.floor(((d.made&&d.made.wood)||0)/20));S.cut=Object.assign({emerald:0,diamond:0},d.cut);S.art=d.art||{};S.acc=Array.isArray(d.acc)?d.acc:[];S.cos=Object.assign({own:{},eq:{}},d.cos);S.bk=d.bk&&typeof d.bk==="object"?d.bk:{};S.gear=d.gear||{};S.geq=d.geq||{};S.mat=d.mat||{};S.fg=Object.assign({a:0,p:0},d.fg);S.ch=d.ch&&typeof d.ch==="object"&&RACES[d.ch.race]?d.ch:null;S.pets=d.pets&&typeof d.pets==="object"?d.pets:{};S.pet=PETS[d.pet]?d.pet:null;S.pt=d.pt||0;{const f=d.fish||{};S.fish={bag:Array.isArray(f.bag)?f.bag.filter(q=>Array.isArray(q)&&q[0]>=0&&q[0]<15&&q[1]>0).slice(0,60):[],dex:f.dex&&typeof f.dex==='object'?f.dex:{},n:f.n|0}}
  if(!Array.isArray(d.wk)){S.wk=[];for(let i=0;i<Math.min(8,d.up.beaver||0);i++)S.wk.push(mkW("lumberjack",S.lv.wood));for(let i=0;i<Math.min(8,d.up.mole||0);i++)S.wk.push(mkW("miner",S.lv.mine))}
  S.wk=S.wk.filter(w=>w&&w.c);S.wk.forEach(w=>{w.bed=false;w.px=w.px||{};if(!Number.isFinite(w.en))w.en=100;w.d=Math.max(0,Math.min(w.d|0,NR-1))});
  for(const q of PERKS)if(!Number.isFinite(S.pk[q.k]))S.pk[q.k]=0;
@@ -544,10 +552,61 @@ function stPaint(){if(!stId)return;const el=$("stbody");el.textContent="";
   for(const p of S.acc){const r=document.createElement("div");r.className="r";const h=document.createElement("div");const who=p.on==="me"?"worn by you":p.on?"worn by "+((S.wk.find(w=>w.id===p.on)||{}).n||"a helper"):"unworn";h.innerHTML="<b></b>";h.firstChild.textContent=(p.s==="emerald"?"💚 ":"💎 ")+p.s+" "+p.t+" · "+who;const box=document.createElement("div");box.style.cssText="display:flex;gap:6px";
    const me2=document.createElement("button");me2.textContent=p.on==="me"?"Take off":"Wear";me2.onclick=()=>{if(p.on==="me")p.on=null;else{const lim=p.t==="necklace"?1:2,on=S.acc.filter(q=>q.on==="me"&&q.t===p.t&&q!==p);if(on.length>=lim)on[0].on=null;p.on="me"}sfx.buy();save();stPaint()};
    const sel=document.createElement("select");sel.innerHTML="<option value=''>Give to…</option>"+S.wk.map(w=>"<option value="+w.id+">"+w.n.replace(/</g,"")+"</option>").join("");sel.onchange=()=>{if(!sel.value)return;const id=+sel.value;S.acc.forEach(q=>{if(q.on===id)q.on=null});p.on=id;sfx.buy();save();stPaint()};
-   box.append(me2,sel);r.append(h,box);el.append(r)}}}
+   box.append(me2,sel);r.append(h,box);el.append(r)}}
+ else if(stId==="fsell")fishSellUI(el)}
 function openStation(id){stId=id;$("station").hidden=false;window.GAME&&GAME.setMenu(true);document.exitPointerLock&&document.exitPointerLock();stPaint()}
 function closeStation(){stId=null;$("station").hidden=true;window.GAME&&GAME.setMenu(false)}
 $("stx").onclick=closeStation;addEventListener("keydown",e=>{if(stId&&(e.code==="Escape"||e.code==="KeyE")&&!e.repeat){e.preventDefault();closeStation()}},true);
+// ---- fishing: species, mini game and the fisherman's shop
+const RAR=[{n:"Common",c:"#c9d2da",rate:8,p:58,z:.30,sp:.55,gain:.30,loss:.12},{n:"Uncommon",c:"#6fe58f",rate:14,p:26,z:.25,sp:.75,gain:.26,loss:.14},{n:"Rare",c:"#58b4ff",rate:28,p:11,z:.20,sp:1,gain:.22,loss:.16},{n:"Epic",c:"#c07bff",rate:60,p:4.2,z:.16,sp:1.3,gain:.19,loss:.18},{n:"Legendary",c:"#ffb52e",rate:140,p:.8,z:.125,sp:1.65,gain:.17,loss:.2}];
+const FISH=[
+ {n:"Minnow",r:0,w:[.05,.3],len:.24,hh:.26,top:"#7f8d76",bel:"#dfe2cf",fin:"#cdbb9a",pat:"stripe",mk:"#4b5a4455"},
+ {n:"Perch",r:0,w:[.2,1.2],len:.36,hh:.34,top:"#6f8a3a",bel:"#e8dca2",fin:"#d8662a",pat:"bands",mk:"#2b3912aa",ext:"spike"},
+ {n:"Roach",r:0,w:[.2,1],len:.34,hh:.3,top:"#8da0ad",bel:"#f0f3f1",fin:"#e0553a",pat:"scales",mk:"#ffffff40"},
+ {n:"Trout",r:1,w:[.8,3.5],len:.56,hh:.24,top:"#8a8f5a",bel:"#f2e9c9",fin:"#bba46a",pat:"spots",mk:"#2a1d12",mk2:"#d83a2a"},
+ {n:"Bream",r:1,w:[1,4],len:.5,hh:.48,top:"#a5895a",bel:"#f2e2b4",fin:"#6a5538",pat:"scales",mk:"#3a2c1a55"},
+ {n:"Golden Carp",r:1,w:[2,8],len:.66,hh:.34,top:"#c8902c",bel:"#f6dc90",fin:"#e8b04a",pat:"scales",mk:"#7a521655",ext:"whisk"},
+ {n:"Pike",r:2,w:[4,14],len:.98,hh:.2,top:"#4e6d2c",bel:"#dedca0",fin:"#6c7d3c",pat:"bands",mk:"#d8d27a88",ext:"snout"},
+ {n:"Salmon",r:2,w:[3,12],len:.88,hh:.27,top:"#7d8fa0",bel:"#f4c4b0",fin:"#c27b64",pat:"spots",mk:"#1a1a22"},
+ {n:"Catfish",r:2,w:[5,18],len:.92,hh:.28,top:"#4d4a46",bel:"#a9a090",fin:"#3a3835",pat:"spots",mk:"#2a2825",ext:"whisk"},
+ {n:"Golden Koi",r:3,w:[6,20],len:.94,hh:.32,top:"#ffa22b",bel:"#fff0d8",fin:"#ffd08a",pat:"patches",mk:"#e8382a",mk2:"#ffffff"},
+ {n:"Electric Eel",r:3,w:[7,22],len:1.45,hh:.1,top:"#27463a",bel:"#e2a42c",fin:"#4ad8ff",pat:"glowlines",mk:"#4af0ffcc",ext:"glow"},
+ {n:"Armoured Sturgeon",r:3,w:[20,45],len:1.35,hh:.2,top:"#56667a",bel:"#dcd8c8",fin:"#8a96a4",pat:"scales",mk:"#00000033",ext:"spike,snout,whisk"},
+ {n:"Dragon Koi",r:4,w:[30,70],len:1.5,hh:.3,top:"#d8221a",bel:"#ffcf70",fin:"#ff8a3a",pat:"patches",mk:"#ffb02a",mk2:"#fff3c8",ext:"whisk,horn,crown,glow"},
+ {n:"Abyss Angler",r:4,w:[40,100],len:1.3,hh:.5,top:"#10183a",bel:"#3a2a6a",fin:"#6a3ad8",pat:"spots",mk:"#6ae8ff",ext:"lure,spike,glow"},
+ {n:"Aurora Leviathan",r:4,w:[60,120],len:1.7,hh:.28,top:"#27c8d8",bel:"#d8a0ff",fin:"#8af0ff",pat:"glowlines",mk:"#ffffffaa",ext:"crown,whisk,glow"}];
+const FBAG=40,fmtKg=w=>(w<10?w.toFixed(2):w.toFixed(1))+" kg",fprice=(i,w)=>Math.max(1,Math.round(w*RAR[FISH[i].r].rate*boost()));
+function rollFish(){let x=Math.random()*100,r=0;for(;r<4;r++){x-=RAR[r].p;if(x<0)break}const L=FISH.map((f,i)=>i).filter(i=>FISH[i].r===r),i=L[Math.random()*L.length|0],f=FISH[i],w=f.w[0]+(f.w[1]-f.w[0])*Math.pow(Math.random(),1.6);return{i,w:Math.round(w*(w<10?100:10))/(w<10?100:10)}}
+sfx.splash=()=>{hiss(1500,.28,.3,"bandpass",0,1.2);tone(320,.12,.12,"sine",110)};
+let fg=null;const fgEl=$("fishgame");
+const fgHold=v=>{if(fg)fg.hold=v};
+function startFishing(){if(fg||!window.GAME)return;if(S.fish.bag.length>=FBAG){toast("Your fish bucket is full. Sell your fish to the fisherman first.",3);sfx.deny();return}
+ GAME.setMenu(true);document.exitPointerLock&&document.exitPointerLock();fg={ph:"wait",t:rnd(1.6,4),hold:false,last:performance.now(),n:0};
+ fgEl.hidden=false;$("fgbox").classList.add("off");$("fgtitle").textContent="Fishing";$("fgmsg").textContent="Waiting for a bite...";GAME.fishState("cast");requestAnimationFrame(fgLoop)}
+function stopFishing(res){if(!fg)return;const g=fg;fg=null;fgEl.hidden=true;GAME.setMenu(false);GAME.fishState("off");
+ if(res==="win"){const F=S.fish;F.bag.push([g.i,g.w]);F.n++;const d=F.dex[g.i]||[0,0];F.dex[g.i]=[d[0]+1,Math.max(d[1],g.w)];hud();save();GAME.fishCine(g.i,g.w)}
+ else if(res==="lose"){toast("The fish got away...",2.5);sfx.deny()}}
+function fgLoop(now){if(!fg)return;const dt=Math.min(.05,(now-fg.last)/1000);fg.last=now;
+ if(fg.ph==="wait"){fg.t-=dt;$("fgmsg").textContent="Waiting for a bite"+".".repeat(1+(now/400|0)%3);if(fg.t<=0){const q=rollFish(),R=RAR[FISH[q.i].r];Object.assign(fg,q,{ph:"play",R,pos:.15,vel:0,zh:R.z,zc:.5,zt:.5,rt:0,prog:.3,age:0});
+   $("fishgame").style.setProperty("--fc",R.c);$("fgbox").classList.remove("off");$("fgtitle").textContent="A bite!";$("fgmsg").textContent="Hold the mouse or Space to raise the cursor. Keep it on the green zone!";$("fgzone").style.height=R.z*100+"%";GAME.fishState("bite");sfx.power()}}
+ else{const R=fg.R;fg.age+=dt;
+  fg.vel+=(fg.hold?3.6:-2.7)*dt;fg.vel=clamp(fg.vel,-1.5,1.7);fg.pos+=fg.vel*dt;if(fg.pos<0){fg.pos=0;fg.vel=Math.max(0,-fg.vel*.3)}if(fg.pos>1){fg.pos=1;fg.vel=Math.min(0,-fg.vel*.3)}
+  fg.rt-=dt;if(fg.rt<=0){fg.zt=rnd(fg.zh/2,1-fg.zh/2);fg.rt=rnd(.45,1.3)/R.sp}const mv=.42*R.sp*dt,df=fg.zt-fg.zc;fg.zc+=Math.abs(df)<mv?df:Math.sign(df)*mv;
+  const on=Math.abs(fg.pos-fg.zc)<=fg.zh/2;fg.prog=clamp(fg.prog+(on?R.gain:-R.loss)*dt,0,1);
+  $("fgzone").style.bottom=(fg.zc-fg.zh/2)*100+"%";$("fgcur").style.bottom="calc("+fg.pos*100+"% - "+fg.pos*14+"px)";$("fgprog").style.height=fg.prog*100+"%";$("fgzone").style.background=on?"#3fe06acc":"#3fe06a66";
+  if(fg.prog>=1){stopFishing("win");return}if(fg.prog<=0&&fg.age>.8){stopFishing("lose");return}}
+ requestAnimationFrame(fgLoop)}
+fgEl.addEventListener("pointerdown",e=>{if(e.target.closest("button"))return;e.preventDefault();fgHold(true)});
+addEventListener("pointerup",()=>fgHold(false));addEventListener("pointercancel",()=>fgHold(false));$("fgx").onclick=()=>stopFishing("stop");
+addEventListener("keydown",e=>{if(!fg)return;if(e.code==="Space"){e.preventDefault();e.stopImmediatePropagation();fgHold(true)}else if(e.code==="Escape"||e.code==="Tab"||e.code==="KeyE"){e.preventDefault();e.stopImmediatePropagation();if(e.code!=="KeyE"&&!e.repeat)stopFishing("stop")}},true);
+addEventListener("keyup",e=>{if(fg&&e.code==="Space")fgHold(false)},true);
+function sellFish(r){const F=S.fish;let c=0,n=0;F.bag=F.bag.filter(([i,w])=>{if(r>=0&&FISH[i].r!==r)return true;c+=fprice(i,w);n++;return false});if(!n)return;earn(c);toast("Sold "+n+(n===1?" fish":" fish")+" for "+c.toLocaleString("en-US")+" gold",3);sfx.sell(n);coins(c)}
+function fishSellUI(el){$("sth").textContent="Fisherman";const F=S.fish,d0=document.createElement("div");d0.innerHTML="<small>Fish bucket "+F.bag.length+"/"+FBAG+" · fish caught "+F.n+" · species found "+Object.keys(F.dex).length+"/"+FISH.length+". Heavier fish are worth more gold. Catch them from the pier by the lake.</small>";el.append(d0);
+ const tot=[0,0,0,0,0],cnt=[0,0,0,0,0],kg=[0,0,0,0,0];let all=0;for(const[i,w]of F.bag){const r=FISH[i].r,v=fprice(i,w);tot[r]+=v;cnt[r]++;kg[r]+=w;all+=v}
+ for(let r=4;r>=0;r--)if(cnt[r]){const row=stRow(el,RAR[r].n+" fish x"+cnt[r],kg[r].toFixed(1)+" kg in total · worth "+tot[r].toLocaleString("en-US")+" gold",null,()=>sellFish(r),"Sell");row.firstChild.firstChild.style.color=RAR[r].c}
+ if(F.bag.length>1)stRow(el,"Sell all fish","All "+F.bag.length+" fish for "+all.toLocaleString("en-US")+" gold",null,()=>sellFish(-1),"Sell all");
+ if(!F.bag.length){const d=document.createElement("div");d.className="r";d.textContent="Your bucket is empty. Walk to the pier and press E to fish.";el.append(d)}
+ const h=document.createElement("div");h.className="r";h.innerHTML="<b>Fish log</b>";const small=document.createElement("small");small.style.cssText="display:block;line-height:1.7";FISH.forEach((f,i)=>{const d=F.dex[i],sp=document.createElement("span");sp.style.cssText="display:block;color:"+(d?RAR[f.r].c:"#777");sp.textContent=d?f.n+" ("+RAR[f.r].n+") · caught "+d[0]+" · biggest "+fmtKg(d[1]):"??? ("+RAR[f.r].n+")";small.append(sp)});h.append(small);el.append(h)}
 $("cfg").onclick=()=>cfgOpen(true);$("cfgx").onclick=()=>cfgOpen(false);
 // floating rewards
 function floater(text,color,x,y,size,dy,dur=900,dx=0){const box=$("fx");if(box.childElementCount>50)box.firstChild.remove();const e=document.createElement("span");e.textContent=text;e.style.color=color;e.style.fontSize=size+"px";box.append(e);
@@ -821,9 +880,89 @@ sign("CARVE BENCH",CARVE.x,3.5,CARVE.z+1.2,false);
 shed(CUT.x,CUT.z,3.2,2,std({map:cloth("#2a4a40")}));box(2.4,.12,.9,plank,CUT.x,.9,CUT.z+.4);for(const s of[-1,1])box(.12,.9,.7,beam,CUT.x+s*1,.45,CUT.z+.4);
 for(const[dx,c]of[[-.5,0x2fe07a],[.5,0xdff6ff]]){const m=mesh(new T.OctahedronGeometry(.16,0),std({color:c,emissive:c,emissiveIntensity:.5,metalness:.2,roughness:.1,flatShading:true}),scene);m.position.set(CUT.x+dx,1.15,CUT.z+.4)}
 sign("GEM CUTTER",CUT.x,3.5,CUT.z+1.2,false);
-const STATIONS=[{id:"saw",x:SAW.x,z:SAW.z+2.6,r:3.4,n:"Sawmill and house-maker"},{id:"kiln",x:KILN.x,z:KILN.z+2.6,r:3.4,n:"Brickworks"},{id:"gem",x:GEM.x,z:GEM.z+2,r:3.2,n:"Jeweller"},{id:"carve",x:CARVE.x,z:CARVE.z+1.8,r:3,n:"Carve bench"},{id:"cut",x:CUT.x,z:CUT.z+1.8,r:3,n:"Gem cutter"}];let nearSt=null;
+// ---- fishing: fish models, lake, pier and fisherman
+const fishTexC={};
+function fishTex(sp){return fishTexC[sp.n]||(fishTexC[sp.n]=tex(512,256,(g,w,h)=>{
+ const gr=g.createLinearGradient(0,0,0,h);gr.addColorStop(0,sp.top);gr.addColorStop(.52,sp.top);gr.addColorStop(.8,sp.bel);gr.addColorStop(1,sp.bel);g.fillStyle=gr;g.fillRect(0,0,w,h);
+ const mk=sp.mk||"#00000066",P=sp.pat;
+ if(P==="bands"){g.fillStyle=mk;for(let x=0;x<w;x+=w/20)g.fillRect(x,0,w/52,h*.64)}
+ else if(P==="spots"){for(let i=0;i<110;i++){g.fillStyle=i%5?mk:(sp.mk2||mk);g.beginPath();g.arc(rnd(0,w),rnd(0,h*.7),rnd(2,6),0,TAU);g.fill()}}
+ else if(P==="scales"){g.strokeStyle=mk;g.lineWidth=2;for(let y=0;y<h*.8;y+=18)for(let x=(y/18%2)*12;x<w;x+=24){g.beginPath();g.arc(x,y,12,0,Math.PI);g.stroke()}}
+ else if(P==="patches"){for(let i=0;i<26;i++){g.fillStyle=i%3?mk:(sp.mk2||"#fff");g.beginPath();g.ellipse(rnd(0,w),rnd(0,h*.65),rnd(14,42),rnd(10,26),rnd(0,3),0,TAU);g.fill()}}
+ else if(P==="stripe"){g.fillStyle=mk;g.fillRect(0,h*.45,w,h*.07);g.fillStyle=sp.mk2||mk;for(let x=0;x<w;x+=28)g.fillRect(x,h*.3,8,h*.1)}
+ else if(P==="glowlines"){g.fillStyle=mk;for(let x=0;x<w;x+=w/16)g.fillRect(x,h*.2,w/64,h*.5)}
+ mottle(g,w,h,[16,64],.22)}))}
+function mkFish(sp,wt){
+ const t=sp.w[1]>sp.w[0]?clamp((wt-sp.w[0])/(sp.w[1]-sp.w[0]),0,1):.5,L=sp.len*(.72+.56*t),H=L*sp.hh,W=Math.max(H*.55,.035),g=new T.Group(),ex=sp.ext||"";
+ const tx=fishTex(sp),bm=ex.includes("glow")?std({map:tx,emissiveMap:tx,emissive:0xffffff,emissiveIntensity:.42,roughness:.3,metalness:.1}):std({map:tx,roughness:.34,metalness:.14});
+ const body=mesh(new T.SphereGeometry(.5,28,18),bm,g,false);body.scale.set(L,H,W);
+ const fm=std({color:sp.fin,roughness:.55,side:T.DoubleSide,transparent:true,opacity:.93});
+ const tail=new T.Group();tail.position.x=-L*.45;g.add(tail);
+ const tc=mesh(new T.ConeGeometry(Math.max(H*.72,.03),L*.32,3),fm,tail,false);tc.rotation.z=-Math.PI/2;tc.position.x=-L*.14;tc.scale.z=.2;
+ const df=mesh(new T.ConeGeometry(Math.max(H*.3,.02),H*.55,4),fm,g,false);df.position.set(-L*.04,H*.55,0);df.scale.z=.16;
+ for(const s of[-1,1]){const pf=mesh(new T.SphereGeometry(1,10,8),fm,g,false);pf.scale.set(L*.1,H*.04,H*.2);pf.position.set(L*.2,-H*.16,s*W*.52);pf.rotation.set(s*.5,0,-.35)}
+ const ew=std({color:0xffffff,roughness:.2}),ep=std({color:0x050505,roughness:.2}),er=Math.max(H*.09,.011);
+ for(const s of[-1,1]){const e=mesh(new T.SphereGeometry(er,10,8),ew,g,false);e.position.set(L*.35,H*.1,s*W*.36);const p=mesh(new T.SphereGeometry(er*.6,8,6),ep,g,false);p.position.set(L*.36,H*.1,s*(W*.36+er*.55))}
+ if(ex.includes("whisk"))for(const s of[-1,1])for(const k of[0,1]){const c=mesh(new T.CylinderGeometry(.005,.003,L*.24,5),fm,g,false);c.rotation.set(s*.7,0,Math.PI/2+(k?.3:-.1));c.position.set(L*.52,-H*.12-k*H*.08,s*W*.22)}
+ if(ex.includes("horn")){const h=mesh(new T.ConeGeometry(Math.max(H*.09,.012),L*.2,6),fm,g,false);h.rotation.z=-1.15;h.position.set(L*.42,H*.5,0)}
+ if(ex.includes("crown"))for(let i=0;i<5;i++){const c=mesh(new T.ConeGeometry(Math.max(H*.05,.01),H*.3,5),gold,g,false);c.position.set(L*.3,H*.5+(2-Math.abs(i-2))*H*.04,(i-2)*W*.14)}
+ if(ex.includes("snout")){const n=mesh(new T.ConeGeometry(H*.26,L*.2,8),std({color:sp.top,roughness:.4}),g,false);n.rotation.z=-Math.PI/2;n.position.set(L*.58,-H*.04,0);n.scale.z=.8}
+ if(ex.includes("spike"))for(let i=0;i<8;i++){const x=L*(.32-i*.085),y=H*.5*Math.sqrt(Math.max(.05,1-Math.pow(x/(L*.5),2)));const c=mesh(new T.ConeGeometry(Math.max(H*.06,.01),H*.3,5),std({color:sp.fin,roughness:.5}),g,false);c.position.set(x,y,0);c.rotation.z=.25}
+ if(ex.includes("lure")){const c=mesh(new T.CylinderGeometry(.006,.006,L*.34,5),ep,g,false);c.position.set(L*.38,H*.7,0);c.rotation.z=-.9;const b=mesh(new T.SphereGeometry(Math.max(H*.08,.015),10,8),std({color:0xfff2a0,emissive:0xffe070,emissiveIntensity:1}),g,false);b.position.set(L*.52,H*.9,0)}
+ return{g,tail,L,H,W}}
+const LAKE={x:27.5,z:10,r:8},FM={x:14.2,z:15.5},BOB={x:LAKE.x-3.4,z:LAKE.z+.5};
+const lakeSand=mesh(new T.CircleGeometry(LAKE.r+1.7,56).rotateX(-Math.PI/2),std({color:0xffffff,map:cloth("#b3996a")}),scene,false);lakeSand.position.set(LAKE.x,.03,LAKE.z);
+const rippleTex=tex(256,256,(g,w,h)=>{g.fillStyle="#3b8fbd";g.fillRect(0,0,w,h);g.strokeStyle="#bfe8ff";g.lineWidth=1.5;for(let i=0;i<46;i++){g.globalAlpha=rnd(.12,.4);g.beginPath();g.ellipse(rnd(0,w),rnd(0,h),rnd(8,24),rnd(2,6),0,0,TAU);g.stroke()}mottle(g,w,h,[16,64],.2)},[3,3]);
+const lakeWater=mesh(new T.CircleGeometry(LAKE.r,56).rotateX(-Math.PI/2),std({color:0xffffff,map:rippleTex,roughness:.1,metalness:.25,transparent:true,opacity:.9,emissive:0x0a3350,emissiveIntensity:.4}),scene,false);lakeWater.position.set(LAKE.x,.07,LAKE.z);
+for(let i=0;i<30;i++){const a=i/30*TAU+rnd(-.08,.08),r=LAKE.r+rnd(.1,.9),m=mesh(new T.DodecahedronGeometry(1,0),stoneWall,scene);m.scale.set(rnd(.25,.6),rnd(.18,.4),rnd(.25,.55));m.position.set(LAKE.x+Math.cos(a)*r,.12,LAKE.z+Math.sin(a)*r);m.rotation.set(rnd(0,3),rnd(0,3),0)}
+const reedM=std({color:0x4d7a30}),catM=std({color:0x5a3a22});
+for(let i=0;i<34;i++){const a=rnd(0,TAU);if(Math.abs(Math.atan2(Math.sin(a-Math.PI),Math.cos(a-Math.PI)))<.4)continue;const r=LAKE.r+rnd(-.5,.7),x=LAKE.x+Math.cos(a)*r,z=LAKE.z+Math.sin(a)*r;for(let k=0;k<3;k++){const h=rnd(.9,1.6),c=cyl(.012,.02,h,reedM,x+rnd(-.2,.2),h/2,z+rnd(-.2,.2));c.rotation.set(rnd(-.12,.12),0,rnd(-.12,.12));if(k===0)cyl(.03,.03,.22,catM,c.position.x,h+.02,c.position.z,scene,6)}}
+for(let i=0;i<14;i++){const a=rnd(0,TAU),r=rnd(1,LAKE.r-1.2);if(Math.abs(Math.atan2(Math.sin(a-Math.PI),Math.cos(a-Math.PI)))<.5&&r>LAKE.r-3.5)continue;const x=LAKE.x+Math.cos(a)*r,z=LAKE.z+Math.sin(a)*r;cyl(.32,.32,.012,std({color:0x3f7a34}),x,.085,z,scene,14);if(i%3===0)ball(.07,std({color:0xff9ab8,roughness:.5}),x+.05,.12,z,scene)}
+// pier
+{const px=LAKE.x-LAKE.r+1.8;box(5.4,.1,1.7,plank,px,.2,LAKE.z);for(const dz of[-.75,.75])for(const dx of[-2.4,-.8,.8,2.4])cyl(.07,.08,.5,beam,px+dx,.02,LAKE.z+dz,scene,8);
+ for(const dz of[-.82,.82]){box(5.4,.06,.06,beam,px,.85,LAKE.z+dz);for(const dx of[-2.6,0,2.6])cyl(.05,.05,.7,beam,px+dx,.55,LAKE.z+dz,scene,8)}
+ cyl(.06,.07,1.7,beam,px+2.7,1.0,LAKE.z-.8);box(.2,.26,.2,glow,px+2.7,1.95,LAKE.z-.8);cyl(.02,.18,.12,black,px+2.7,2.14,LAKE.z-.8)}
+const bobber=group(BOB.x,.09,BOB.z);ball(.1,std({color:0xf4f0e6,roughness:.4}),0,0,0,bobber);ball(.075,std({color:0xd8321f,roughness:.4}),0,.05,0,bobber);cyl(.008,.008,.2,black,0,.2,0,bobber,5);bobber.visible=false;
+// fisherman's hut
+{shed(FM.x,FM.z,3.4,2.2,std({map:cloth("#2b5a6e")}));box(2.8,.12,.9,plank,FM.x,.95,FM.z+.5);for(const s of[-1,1])box(.14,.95,.8,beam,FM.x+s*1.3,.47,FM.z+.5);
+ cyl(.015,.01,2.4,beam,FM.x-1.55,1.2,FM.z+.2).rotation.z=.18;box(3,.03,.03,beam,FM.x,2.25,FM.z-.9);
+ [[0,0],[6,.7],[7,1.2],[2,.3],[3,.45]].forEach(([i,t],k)=>{const sp=FISH[i],f=mkFish(sp,sp.w[0]+(sp.w[1]-sp.w[0])*t);f.g.rotation.z=-Math.PI/2;f.g.position.set(FM.x-1.2+k*.6,2.0-f.L*.5,FM.z-.9);scene.add(f.g)});
+ for(const s of[-1,1])cyl(.25,.22,.42,beam,FM.x+s*1.7,.21,FM.z+.9,scene,12);
+ villager(FM.x+.2,FM.z-.1,0,std({map:cloth("#2f5d78")}),"cap",null,1.5);
+ sign("FISHERMAN",FM.x,3.5,FM.z+1.2,false)("Buys your catch")}
+// lake life: shimmering water, bobber, jumping fish
+const jumpers=[],jumpSp=[0,1,3,5];let jumpT=4,bobMode="off",bobT=0,bobW=0;
+function lakeTick(dt){rippleTex.offset.x+=dt*.012;rippleTex.offset.y+=dt*.007;const base=realm==="base";
+ bobber.visible=base&&bobMode!=="off";
+ if(bobber.visible){bobT+=dt;bobW-=dt;const bite=bobMode==="bite";bobber.position.y=.09+Math.sin(clock*2.4)*.012-(bite?.04+Math.abs(Math.sin(bobT*13))*.07:0);if(bobW<=0){bobW=bite?.45:1.7;wave(BOB.x,BOB.z,0xcfeaff,bite?1.1:.7)}}
+ if(!base){while(jumpers.length)scene.remove(jumpers.pop().f.g);return}
+ if(!menu&&!cine&&Math.hypot(me.x-LAKE.x,me.z-LAKE.z)<40){jumpT-=dt;if(jumpT<=0){jumpT=rnd(3.5,9);const sp=FISH[jumpSp[Math.random()*4|0]],f=mkFish(sp,sp.w[0]+(sp.w[1]-sp.w[0])*Math.random()),a=rnd(0,TAU),r=rnd(0,LAKE.r-3.2),da=rnd(0,TAU);scene.add(f.g);jumpers.push({f,t:0,x:LAKE.x+Math.cos(a)*r,z:LAKE.z+Math.sin(a)*r,dx:Math.cos(da)*2.4,dz:Math.sin(da)*2.4,yaw:-da});wave(LAKE.x+Math.cos(a)*r,LAKE.z+Math.sin(a)*r,0xffffff,1.3);sfx.splash()}}
+ for(let i=jumpers.length-1;i>=0;i--){const j=jumpers[i];j.t+=dt/1.15;const u=Math.min(1,j.t),g=j.f.g;g.position.set(j.x+j.dx*u,.1+Math.sin(u*Math.PI)*1.15,j.z+j.dz*u);g.rotation.set(0,j.yaw,.85*Math.cos(u*Math.PI));j.f.tail.rotation.y=Math.sin(j.t*30)*.5;if(j.t>=1){wave(j.x+j.dx,j.z+j.dz,0xffffff,1.5);sfx.splash();scene.remove(g);jumpers.splice(i,1)}}}
+function fishState(m){if(m==="cast"||m==="bite"){if(bobMode==="off"||m==="bite")bobT=0;bobW=0;bobMode=m;if(m==="cast")me.yaw=Math.atan2(-(BOB.x-me.x),-(BOB.z-me.z)),me.pitch=-.2;sfx.splash()}else bobMode="off"}
+// catch cinematic: the camera swings round to a close-up of you holding the fish
+function fishCine(idx,w){const sp=FISH[idx],R=RAR[sp.r];if(cine)return;
+ const f=new T.Vector3(-Math.sin(me.yaw),0,-Math.cos(me.yaw)),av=person(std({map:cloth("#2f5d78")}),"cap");
+ av.g.position.set(me.x,0,me.z);av.g.rotation.y=Math.atan2(f.x,f.z);av.g.traverse(o=>{if(o.isMesh&&o.material===skin)o.material=heroSkin});
+ av.arms[0].rotation.set(-2.2,0,0);av.arms[1].rotation.set(-2.2,0,0);av.g.visible=false;
+ const fm=mkFish(sp,w);fm.g.position.set(0,1.88,.64);fm.g.scale.setScalar(Math.min(1,1.3/fm.L)*.01);av.g.add(fm.g);
+ const eye=new T.Vector3(me.x,1.7*(S.ch?S.ch.hh:1)+me.y,me.z),look0=eye.clone().add(new T.Vector3(f.x*4,-Math.tan(me.pitch||0)*0+Math.sin(me.pitch||0)*4,f.z*4));
+ cine={fish:true,t:0,dur:5.6,f,av,fm,sp,R,w,eye,look0,ax:me.x,az:me.z,a0:Math.atan2(-f.x,-f.z),fs:Math.min(1,1.3/fm.L),pop:false};
+ view.classList.add("cin");const ce=$("cine");ce.hidden=false;ce.querySelector(".ttl").classList.remove("on");const sm=ce.querySelector("small");sm.textContent=R.n+" catch";sm.style.color=R.c;ce.querySelector("b").textContent=sp.n+" · "+fmtKg(w);
+ hands.visible=false;for(const k in keys)keys[k]=false;sfx.splash();sfx.creak(.6)}
+function fishEnd(){const c=cine;if(!c||!c.fish)return;scene.remove(c.av.g);$("cine").querySelector("small").style.color=""}
+function fishTick(dt){const c=cine;if(!c||!c.fish||menu)return;c.t+=dt;me.inv=1;me.vx=me.vz=0;
+ const u=Math.min(1,c.t/c.dur),e0=Math.min(1,c.t/2.3),e=e0*e0*(3-2*e0),ph=e*Math.PI+(c.t>2.3?Math.sin((c.t-2.3)*.9)*.22:0),a=c.a0+ph,rr=.1+(1.85-.12*Math.min(1,Math.max(0,c.t-2.3)/3))*e,cy=1.7+(1.6-1.7)*e,shake=c.t>1.55&&c.t<1.9?.03:0;
+ c.av.g.visible=c.t>.25;
+ const fp=Math.min(1,Math.max(0,(c.t-.55)/.9)),pk=fp*fp*(3-2*fp);c.fm.g.scale.setScalar(Math.max(.01,c.fs*(pk+Math.sin(pk*Math.PI)*.18)));c.fm.g.rotation.z=Math.sin(c.t*7)*.1*(1-u*.6);c.fm.g.position.y=1.88+Math.sin(c.t*3)*.025;c.fm.tail.rotation.y=Math.sin(c.t*15)*.55*(1-u*.7);
+ c.av.arms[0].rotation.x=c.av.arms[1].rotation.x=-2.2+Math.sin(c.t*3)*.04;
+ if(!c.pop&&c.t>1.5){c.pop=true;const px=c.ax+c.f.x*.64,pz=c.az+c.f.z*.64,col=parseInt(c.R.c.slice(1),16);sfx.power();flare(px,1.9,pz,col,5+c.sp.r*1.6,.5);wave(c.ax,c.az,col,2.5+c.sp.r);burst(px,1.9,pz,sparkMat,10+c.sp.r*6,3);dust(c.ax,.3,c.az,6,0xcfe4f0,1.2,1.2);$("cine").querySelector(".ttl").classList.add("on");flash(.35)}
+ if(c.pop&&Math.random()<dt*(4+c.sp.r*3)){burst(c.ax+c.f.x*.64+rnd(-.5,.5),1.9+rnd(-.3,.5),c.az+c.f.z*.64+rnd(-.5,.5),sparkMat,2,1.2)}
+ const k=e,tx=c.look0.x+(c.ax+c.f.x*.3-c.look0.x)*k,ty=c.look0.y+(1.72-c.look0.y)*k,tz=c.look0.z+(c.az+c.f.z*.3-c.look0.z)*k;
+ cam.position.set(c.ax+Math.sin(a)*rr+Math.sin(c.t*53)*shake,cy+Math.sin(c.t*61)*shake,c.az+Math.cos(a)*rr);cam.lookAt(tx,ty,tz);
+ if(c.t>=c.dur){endCine();me.inv=.5;toast("Caught a "+c.sp.n+"! "+fmtKg(c.w)+" - sell it to the fisherman",4)}}
+const STATIONS=[{id:"saw",x:SAW.x,z:SAW.z+2.6,r:3.4,n:"Sawmill and house-maker"},{id:"kiln",x:KILN.x,z:KILN.z+2.6,r:3.4,n:"Brickworks"},{id:"gem",x:GEM.x,z:GEM.z+2,r:3.2,n:"Jeweller"},{id:"carve",x:CARVE.x,z:CARVE.z+1.8,r:3,n:"Carve bench"},{id:"cut",x:CUT.x,z:CUT.z+1.8,r:3,n:"Gem cutter"},{id:"fish",x:LAKE.x-LAKE.r-1.5,z:LAKE.z,r:2.4,n:"Fish in the lake"},{id:"fsell",x:FM.x,z:FM.z+1.9,r:3,n:"Fisherman: sell your fish"}];let nearSt=null;
 for(const q of STATIONS){const r=mesh(new T.RingGeometry(1.1,1.3,40),new T.MeshBasicMaterial({color:lin(0xffd23f),transparent:true,opacity:.55}),scene,false);r.rotation.x=-Math.PI/2;r.position.set(q.x,.05,q.z)}
-const STICON={saw:"🪵",kiln:"🧱",gem:"💎",carve:"🗿",cut:"✨"};
+const STICON={saw:"🪵",kiln:"🧱",gem:"💎",carve:"🗿",cut:"✨",fish:"🎣",fsell:"🐟"};
 for(const q of STATIONS){const c=document.createElement("canvas");c.width=c.height=128;const g=c.getContext("2d");g.fillStyle="#000a";g.beginPath();g.arc(64,64,58,0,7);g.fill();g.strokeStyle="#ffd23f";g.lineWidth=5;g.stroke();g.font="68px serif";g.textAlign="center";g.textBaseline="middle";g.fillText(STICON[q.id],64,70);const tx=new T.CanvasTexture(c),sp=new T.Sprite(new T.SpriteMaterial({map:tx,depthWrite:false,fog:false}));sp.scale.set(1.6,1.6,1);sp.position.set(q.x,4.2,q.z);scene.add(sp)}
 // lanterns
 for(const[px,pz]of[[-3.6,-1],[3.6,-1],[-4,-8],[4,-8]]){cyl(.06,.08,2.2,beam,px,1.1,pz);box(.22,.28,.22,glow,px,2.3,pz);cyl(.02,.2,.14,black,px,2.52,pz)}
@@ -852,6 +991,7 @@ function deliver(inv,from){let d=0;for(const[item,n]of Object.entries(inv))for(l
  const ore=ITEMS[item].ore,m=mesh(ore?chunk:logGeo,ore?itemMat[item]:logMat,scene,false);if(!ore)m.scale.setScalar(.6);m.visible=false;flights.push({m,kind,a:V(from.x,1,from.z),b:V(to.x,1.2,to.z),t:-(d++)*.11})}}
 function rebuild(){flights.forEach(f=>scene.remove(f.m));flights.length=0;for(const k in shown)shown[k]=S.made[k]||0;refresh()}
 function village(dt){
+ lakeTick(dt);
  houses.forEach(h=>{h.swing=Math.max(0,h.swing-dt);h.door.rotation.y+=((h.swing>0?-1.7:0)-h.door.rotation.y)*ease(7,dt);h.zzz.visible=h.sleepers>0;h.zzz.position.y=7+Math.sin(clock*2)*.3});
  blade.rotation.z-=dt*9;const c=(clock*.35)%1;rideLog.visible=realm==="base"&&c<.5;ridePlank.visible=realm==="base"&&c>=.5;rideLog.position.set(SAW.x-1.5+c*3.4,1.12,SAW.z);ridePlank.position.set(SAW.x+.2+(c-.5)*2.8,.96,SAW.z);
  fire.scale.y=1+Math.sin(clock*13)*.08+Math.sin(clock*7)*.06;
@@ -862,7 +1002,7 @@ function village(dt){
  for(let i=pops3.length-1;i>=0;i--){const q=pops3[i];q.t+=dt*2.6;const p=Math.min(1,q.t),k=1+Math.sin(p*Math.PI)*.35;q.o.scale.copy(q.s).multiplyScalar(p<1?Math.min(1,p*2)*k:1);if(p>=1)pops3.splice(i,1)}}
 function blockHouses(b){const p=b.g.position;houses.forEach((h,i)=>{if(!(i<S.houses))return;const dx=p.x-h.x,dz=p.z-h.z,hx=2.75,hz=3.1,ox=hx-Math.abs(dx),oz=hz-Math.abs(dz);if(ox>0&&oz>0){if(ox<oz)p.x=h.x+Math.sign(dx||1)*hx;else p.z=h.z+Math.sign(dz||1)*hz}})}
 function collideVillage(push){if(realm!=="base"){for(const x of[-1.8,0,1.8])push(x,-3.8,1.3);push(-1.6,10,.55);push(1.6,10,.55);return}
- push(0,-3.4,1.6);push(SAW.x,SAW.z,2.3);push(SAW.x-2.6,SAW.z,1.1);push(KILN.x+.4,KILN.z-.8,1.6);push(KILN.x-1.6,KILN.z,.9);push(KILN.x,KILN.z+1.5,1);push(KILN.x+1.2,KILN.z+1.5,1);for(const s of[-1.2,0,1.2])push(GEM.x+s,GEM.z,1.4);houses.forEach((h,i)=>{if(i<S.houses)push(h.x,h.z,3.2)});push(CARVE.x,CARVE.z,1.7);push(CUT.x,CUT.z,1.7)}
+ push(0,-3.4,1.6);push(SAW.x,SAW.z,2.3);push(SAW.x-2.6,SAW.z,1.1);push(KILN.x+.4,KILN.z-.8,1.6);push(KILN.x-1.6,KILN.z,.9);push(KILN.x,KILN.z+1.5,1);push(KILN.x+1.2,KILN.z+1.5,1);for(const s of[-1.2,0,1.2])push(GEM.x+s,GEM.z,1.4);houses.forEach((h,i)=>{if(i<S.houses)push(h.x,h.z,3.2)});push(CARVE.x,CARVE.z,1.7);push(CUT.x,CUT.z,1.7);push(LAKE.x,LAKE.z,LAKE.r-.2);push(FM.x,FM.z,1.8)}
 // axe and hands, drawn on top
 let gloveMat=null,toolCol=0xaab2b8;const hands=new T.Scene(),hcam=new T.PerspectiveCamera(55,1,.02,10);
 hands.add(new T.HemisphereLight(lin(0xb8ccf0),lin(0x4a3822),1.1));const hl=new T.DirectionalLight(lin(0xffcc90),1.7);hl.position.set(.4,1,.6);hands.add(hl);
@@ -1010,7 +1150,7 @@ view.addEventListener("pointerup",lift);view.addEventListener("pointercancel",li
 if(!view.requestFullscreen)$("full").hidden=true;
 $("full").onclick=()=>{try{const p=document.fullscreenElement?document.exitFullscreen():view.requestFullscreen();p&&p.catch(()=>toast("Full screen is not available here"))}catch(_){}};
 function resetWorld(){bossClear();liveOf.clear();[...trees,...rocks].forEach(t=>t.wantM=undefined);lockKey="";queue={};buffs={};[...beavers,...moles].forEach(b=>scene.remove(b.g));beavers=[];moles=[];logs.forEach(l=>scene.remove(l.m));logs=[];trees.forEach(t=>grow(t));rocks.forEach(r=>{r.max=Math.round(ROCKS[r.k].hp*DIST[r.d].hp*hs());revive(r)});rebuild();paintGates();houses.forEach(h=>{h.sleepers=0;h.swing=0});me.x=0;me.z=7;me.yaw=0;me.pitch=0;streak=0;save();hud()}
-function rebirth(){const g=pending();if(cl()<3||g<1)return;S=Object.assign(fresh(),{cls:S.cls,cos:S.cos,acorns:S.acorns+g,pk:S.pk,ach:S.ach,rebirths:S.rebirths+1,bk:S.bk,ch:S.ch,pets:S.pets,pet:S.pet,pt:S.pt,gear:S.gear,geq:S.geq,fg:S.fg,life:S.life,total:S.total,mined:S.mined,art:S.art,cut:S.cut,acc:S.acc.map(p=>({...p,on:p.on==="me"?"me":null}))});S.coins=50*S.rebirths+150*S.pk.head;resetWorld();toggle(false);travel("base",true);
+function rebirth(){const g=pending();if(cl()<3||g<1)return;S=Object.assign(fresh(),{cls:S.cls,cos:S.cos,acorns:S.acorns+g,pk:S.pk,ach:S.ach,rebirths:S.rebirths+1,bk:S.bk,ch:S.ch,pets:S.pets,pet:S.pet,pt:S.pt,fish:S.fish,gear:S.gear,geq:S.geq,fg:S.fg,life:S.life,total:S.total,mined:S.mined,art:S.art,cut:S.cut,acc:S.acc.map(p=>({...p,on:p.on==="me"?"me":null}))});S.coins=50*S.rebirths+150*S.pk.head;resetWorld();toggle(false);travel("base",true);
  toast("Reborn! +"+g+" golden acorns. You are stronger, and the valley is tougher",7);flash(1);sfx.power();sfx.buy();coins(80);floater("REBIRTH "+S.rebirths,"#ffd23f",vw()/2,vh()*.4,50,-60,2400)}
 rebirthFn=rebirth;
 let armed;$("wipe").onclick=()=>{if(armed){S=fresh();resetWorld();travel("base",true);openCreator(true);armed=clearTimeout(armed);$("wipe").textContent="Erase save"}else{$("wipe").textContent="Press again to erase";armed=setTimeout(()=>{armed=0;$("wipe").textContent="Erase save"},3000)}};
@@ -1094,7 +1234,7 @@ function update(dt){if(me.ko){me.ko=false;doKO()}if(!Number.isFinite(me.x+me.z+m
    if(dist(b,t)>(t.rock?1.45:1.15)){w.st="Walking to "+dn;go(t.x,t.z)}else{w.st=(t.rock?"Mining in ":"Chopping in ")+dn;b.face=Math.atan2(t.x-b.x,t.z-b.z);w.en-=dt*100/((50+w.end*8)*(w.tr===1?1.3:1));b.work+=dt*quick*(1+.14*(w.str-1))*(1+.07*prof)*(w.en<20?.6:1);if((b.tap=(b.tap||0)+dt)>.9){b.tap=0;if(t.rock){t.sqV+=1.4;shards(t.x,.9,t.z,t.mat,2,2,.03,.08)}else{const dx=t.x-b.x,dz=t.z-b.z,l=Math.hypot(dx,dz)||1;t.axis=V(dz/l,0,-dx/l).applyAxisAngle(V(0,1,0),-t.g.rotation.y);t.bendV+=.5;burst(t.x-dx/l*.3,1.1,t.z-dz/l*.3,chipMat,5,2)}}
     if(b.work>1+Math.min(t.max,60)*.22){b.work=0;const K=info(t);b.load={[K.item]:K.drops};b.extra=ITEMS[K.item].v*K.drops*(DIST[t.d].val*(1+.06*prof)*(1+.04*(w.str-1))-1);t.rock?shatter(t,true):(fell(t),t.carried=true);
      const was=prof;w.px[ri]=(w.px[ri]||0)+(w.tr===2?1.5:1);w.tot=(w.tot||0)+1;if(profLv(w,ri)>was){toast(w.n+" reached proficiency "+profLv(w,ri)+" in "+dn,4);sfx.power()}}}}}
- particles(dt);realmTick(dt);bossTick(dt);throwTick(dt);seasonTick(dt);petTick(dt);
+ particles(dt);realmTick(dt);bossTick(dt);fishTick(dt);throwTick(dt);seasonTick(dt);petTick(dt);
  for(const b of[...beavers,...moles]){tagTick(b);const turn=Math.atan2(Math.sin((b.face||0)-b.g.rotation.y),Math.cos((b.face||0)-b.g.rotation.y));b.g.rotation.y+=turn*ease(9,dt);b.gait=(b.gait||0)+(b.move-(b.gait||0))*ease(8,dt);const w=Math.sin(clock*9)*.6*b.gait,working=!b.load&&b.goal&&b.goal.state==="up"&&!b.move;
   b.p.legs[0].rotation.x=w;b.p.legs[1].rotation.x=-w;b.p.arms[0].rotation.x=-w*.8;b.p.arms[1].rotation.x=working?-1.25+Math.sin(clock*7)*.85:w*.8;b.g.position.y=Math.abs(w)*.04;if(b.rest&&b.rest.phase==="sit"){b.p.legs[0].rotation.x=b.p.legs[1].rotation.x=-1.35;b.p.arms[1].rotation.x=0;b.g.position.y=-.32}}
  village(dt)}
@@ -1298,7 +1438,7 @@ function spawnBoss(){if(bs||realm==="base"||S.level>NR-1)return;const di=off()+S
  g.position.set(c.x,0,c.z);bs={g,D,di,k,rock,boss:true,mat,d:di,x:c.x,z:c.z,sx:c.x,sz:c.z,r,hy,max,hp:max,state:"up",age:0,att:null,cd:3,arms,eyes,face:0,sq:0,sqV:0,enraged:false,minionCd:5,jumpCd:7,dead:false,name:BNAME[rock?1:0][k],walk:0,s:sz,rm:1+D.ri*.1};{const A=ABIL[rock?"mine":"wood"][D.ri];bs.ab={n:A[0],fx:A[2]};setTimeout(()=>toast("Guardian ability: "+A[0]+" - "+A[1],5),600)}
  me.hpMax=100+8*cl()+gearHp();me.hp=me.hpMax;bs.cine=true;g.scale.setScalar(.02);startCine();paintGates()}
 function startCine(){const D=bs.D;cine={t:0,dur:3.4,a0:Math.atan2(me.x-bs.x,me.z-bs.z)+.55,acc:0};view.classList.add("cin");$("cine").hidden=false;$("cine").querySelector(".ttl").classList.remove("on");$("cine").querySelector("small").textContent="District "+(D.ri+1)+" guardian · "+D.n;$("cine").querySelector("b").textContent=bs.name;hands.visible=false;sfx.creak(1);for(const k in keys)keys[k]=false}
-function endCine(){cine=null;bits.forEach(o=>scene.remove(o.m));bits=[];view.classList.remove("cin");$("cine").hidden=true;hands.visible=true}
+function endCine(){if(cine&&cine.fish)fishEnd();cine=null;bits.forEach(o=>scene.remove(o.m));bits=[];view.classList.remove("cin");$("cine").hidden=true;hands.visible=true}
 function cineTick(dt){const c=cine,B=bs;c.t+=dt;const u=Math.min(1,c.t/c.dur),e=u*u*(3-2*u);
  c.acc+=dt*(30+60*u);while(c.acc>=1&&bits.length<110){c.acc--;const a=rnd(0,TAU),rad=B.r+rnd(5,17),m=new T.Mesh(rockShot,B.rock?B.mat:Math.random()<.45?leafFor(B.D):barkMats[B.k]);const sc=rnd(.18,.55);m.scale.setScalar(sc);m.castShadow=false;scene.add(m);bits.push({m,sx:B.x+Math.cos(a)*rad,sz:B.z+Math.sin(a)*rad,ex:B.x+rnd(-B.r,B.r)*.5,ez:B.z+rnd(-B.r,B.r)*.5,ey:rnd(.6,B.hy*.55),t:0,dur:rnd(.7,1.3),arc:rnd(.8,3),sc})}c.acc=Math.min(c.acc,1);
  for(let i=bits.length-1;i>=0;i--){const o=bits[i];o.t+=dt;const q=Math.min(1,o.t/o.dur),k=q*q;o.m.position.set(o.sx+(o.ex-o.sx)*k,.2+(o.ey-.2)*k+Math.sin(q*Math.PI)*o.arc,o.sz+(o.ez-o.sz)*k);o.m.rotation.x+=dt*7;o.m.rotation.y+=dt*5;o.m.scale.setScalar(o.sc*(1-q*.7));if(q>=1){scene.remove(o.m);bits.splice(i,1)}}
@@ -1374,7 +1514,7 @@ h.t+=dt;const tx=h.x,tz=h.z,ty=Math.max(0,Math.min(8,h.y-1.5)),dx=tx-me.x,dz=tz-
  const sp=34,st=Math.min(1,sp*dt/len);me.vx=dx/(dh||1)*Math.min(sp,dh/dt);me.vz=dz/(dh||1)*Math.min(sp,dh/dt);if(dh<h.stand){me.vx=me.vz=0}me.y=Math.max(0,me.y+dy*st);me.vy=0;me.pitch+=0;me.fovK=Math.max(me.fovK,2)}
 let sellReady=false;
 function sellAll(){if(!sellReady||!bag())return false;const c=pay(S.inv,S.extra),n=bag();stock(S.inv);S.extra=0;earn(c);toast("Sold "+n+(n===1?" item":" items"));sfx.sell(n);coins(c);flash(.6);floater("+"+c+" coins","#ffd23f",vw()/2,vh()*.55,44,-90,1600);deliver(S.inv,me);for(const k in S.inv)S.inv[k]=0;save();return true}
-function interact(){if(sellAll())return;if(nearSt&&!menu&&!cine){openStation(nearSt.id);return}petIt()}
+function interact(){if(sellAll())return;if(nearSt&&!menu&&!cine){if(nearSt.id==="fish")startFishing();else openStation(nearSt.id);return}petIt()}
 let throwCD=0,thrown=[];const metal=std({color:0xc9d0d6,metalness:.85,roughness:.3});
 function throwTool(){if(menu||cine||realm==="base")return;if(throwCD>0||me.equip<.5){if(throwCD>0)sfx.deny();return}me.insp=0;
  const pick=tool===1,g=new T.Group(),inner=new T.Group();g.add(inner);cyl(.03,.035,.9,beam,0,0,0,inner,8);
@@ -1530,7 +1670,7 @@ function realmTick(dt){portals.forEach(q=>{if(q.g.visible)q.disc.rotation.z+=dt*
 seaIdx=seasonNow();applySeason(true);applyHero();
 rebuild();paintGates();
 $("prompt").addEventListener("pointerdown",e=>{e.stopPropagation();e.preventDefault();interact()});
-window.GAME={paintKeys,refreshVillage:()=>refresh(),houseBuilt:i=>{const h=houses[i];if(!h)return;h.parts.forEach((o,j)=>{o.visible=false;setTimeout(()=>popIn(o),j*60)});sfx.power()},interact,inspect,jump,grapple,petIt,get pet(){return pet},petTick,applyHero,showClass,changeClass,SET:()=>SET,setSea:v=>{SET.season=v},addOrb,power,setMenu:v=>{menu=v;for(const k in keys)keys[k]=false},applyLocks,get cine(){return cine},throwTool,liveOf,get thrown(){return thrown},get boss(){return bs},spawnBoss,bossDie,hurt,flights,get queue(){return queue},travel,get realm(){return realm},paintGates,houses,beavers,moles,deliver,shown,me,trees,rocks,logs,power,addOrb,toggle,select,use,sfx,audio,get tool(){return tool}};
+window.GAME={fishState,fishCine,paintKeys,refreshVillage:()=>refresh(),houseBuilt:i=>{const h=houses[i];if(!h)return;h.parts.forEach((o,j)=>{o.visible=false;setTimeout(()=>popIn(o),j*60)});sfx.power()},interact,inspect,jump,grapple,petIt,get pet(){return pet},petTick,applyHero,showClass,changeClass,SET:()=>SET,setSea:v=>{SET.season=v},addOrb,power,setMenu:v=>{menu=v;for(const k in keys)keys[k]=false},applyLocks,get cine(){return cine},throwTool,liveOf,get thrown(){return thrown},get boss(){return bs},spawnBoss,bossDie,hurt,flights,get queue(){return queue},travel,get realm(){return realm},paintGates,houses,beavers,moles,deliver,shown,me,trees,rocks,logs,power,addOrb,toggle,select,use,sfx,audio,get tool(){return tool}};
 travel(S.rl||"base",true);if(!S.ch)openCreator(true);else showClass();
 live=true;hud();{const back=S.t?away((Date.now()-S.t)/1000):0;toast(back?"Welcome back! Your workers earned "+back.c.toLocaleString("en-US")+" coins in "+Math.round(back.sec/60)+" min":"Sell at the depot in the middle of the realm. Your base turns sales into a village",back?8:6);if(back)hud()}
 {let hiddenAt=0;document.addEventListener("visibilitychange",()=>{if(document.hidden)hiddenAt=Date.now();else if(hiddenAt){const b=away((Date.now()-hiddenAt)/1000);hiddenAt=0;if(b){toast("Welcome back! Your workers earned "+b.c.toLocaleString("en-US")+" coins in "+Math.round(b.sec/60)+" min",8);sfx.sell(6);hud()}}})}
