@@ -8,7 +8,7 @@ public partial class Game
 {
     // x, y, z: where the hook is; fly/flyT: the throw out; taut: rope sag (0 slack, 1 tight); hb/pb: the worker or pet it is stuck to
     public class Hook { public float x, y, z, stand, t, fly, flyT, taut, rs, d0, size; public bool boss; public Helper hb; public PetBody pb; }
-    class Thrown { public Transform g, inner; public Vector3 v; public float life, spin; public bool pick, back; }
+    class Thrown { public Transform g, inner; public Vector3 v; public float life, spin; public bool pick, back; public int tool; }
     public static Hook hook; public static float hookCD, hookMax = 3, throwCD, throwMax = 1.1f; float hookBoss;
     readonly List<Thrown> thrown = new List<Thrown>();
     public static bool fling; // after a hook release you keep your momentum until you land
@@ -55,8 +55,9 @@ public partial class Game
         };
         Hook h;
         if (bs != null && !bs.dead && (h = cand(bs.x, bs.z, bs.r, 0, bs.hy * 1.4f)) != null) { h.boss = true; h.stand = 1.2f; }
-        if (realm != "base") foreach (var t in realm == "wood" ? wld.trees : wld.rocks) if (t.state == "up" && t.g.gameObject.activeSelf && Open(t.d) && Allowed(t.x, t.z))
+        if (realm != "base") foreach (var t in realm == "wood" ? wld.trees : realm == "herb" ? wld.herbs : wld.rocks) if (t.state == "up" && t.g.gameObject.activeSelf && Open(t.d) && Allowed(t.x, t.z))
         {
+            if (t.herb) { cand(t.x, t.z, .4f * t.s, 0, 1.4f * t.s); continue; }
             if (t.rock) { var b = t.bodyBounds(); cand(t.x, t.z, Mathf.Min(b.extents.x, b.extents.z), 0, b.max.y); continue; }
             cand(t.x, t.z, new[] { .32f, .55f, .22f }[t.k] * t.s, 0, 6 * t.s); // trunk
             if (t.leaves.gameObject.activeSelf) cand(t.x, t.z, new[] { 1f, 2.2f, 1.1f }[t.k] * t.s, new[] { 3.4f, 4f, 4.4f }[t.k] * t.s, new[] { 8f, 7f, 8f }[t.k] * t.s); // crown
@@ -129,7 +130,7 @@ public partial class Game
     {
         if (menu || cine != null || realm == "base") return; ToolsInit();
         if (throwCD > 0 || me.equip < .5f) { if (throwCD > 0) Sfx("deny"); return; }
-        me.insp = 0; bool pick = tool == 1; var g = Sc.Group(); var inner = Sc.Group(0, 0, 0, g);
+        me.insp = 0; bool pick = tool == 1, sickle = tool == SICKLE; var g = Sc.Group(); var inner = Sc.Group(0, 0, 0, g);
         Sc.Cyl(.03f, .035f, .9f, wld.beam, 0, 0, 0, inner, 8);
         var metal = hands.head; // the thrown tool is the same metal as the one in your hand
         if (pick)
@@ -141,13 +142,18 @@ public partial class Game
                 Sc.Mesh(Geo.Cone(.042f, .2f, 8), hands.tipped ? hands.trim : metal, inner).At(0, .375f, side * .435f).Rot(side * (Mathf.PI / 2 + .25f), 0, 0);
             }
         }
+        else if (sickle)
+        {
+            var at = new Vector3(0, .42f, 0); // a crescent of short bars curving off the top of the handle
+            for (int i = 1; i <= 8; i++) { float a = i * .36f; var to = new Vector3(0, .42f + Mathf.Sin(a) * .24f, .2f - Mathf.Cos(a) * .2f); var mid = (at + to) / 2; var dv = to - at; Sc.Box(.035f, .085f - i * .007f, dv.magnitude + .02f, i % 2 == 0 && hands.tipped ? hands.trim : metal, mid.x, mid.y, mid.z, inner).Rot(-Mathf.Atan2(dv.y, dv.z), 0, 0); at = to; }
+        }
         else
         {
             Sc.Box(.05f, .34f, .4f, metal, 0, .34f, .2f, inner);
             if (hands.tipped) Sc.Box(.058f, .36f, .09f, hands.trim, 0, .34f, .38f, inner);
         }
         var d = CamDir(); var p = camP + d * .9f; p.y -= .22f; g.localPosition = p;
-        thrown.Add(new Thrown { g = g, inner = inner, v = d * 30, life = 2, pick = pick });
+        thrown.Add(new Thrown { g = g, inner = inner, v = d * 30, life = 2, pick = pick, tool = tool == SICKLE ? SICKLE : pick ? 1 : 0 });
         throwCD = 1.1f / (1 + S.up["swing"] * .1f) / (1 + S.up["thrcd"] * .08f) / (Rules.Buff("coffee") ? 1.6f : 1); throwMax = throwCD; me.equip = -.35f; me.kick = 1; Sfx("chop");
     }
 
@@ -159,20 +165,21 @@ public partial class Game
         {
             var o = thrown[i]; var pos = o.g.localPosition; var prev = pos; o.life -= dt; o.v.y -= 7 * dt; if (o.back) { var to = new Vector3(me.x, 1.2f, me.z) - pos; o.v = to.normalized * 30; } pos += o.v * dt; o.g.localPosition = pos;
             if (o.v.sqrMagnitude > 1e-6f) o.g.localRotation = Quaternion.LookRotation(o.v); o.spin += dt * 22; o.inner.localRotation = EulerXYZ(o.spin, 0, 0);
-            bool rock = o.pick; float dmg = Damage(rock, false) * 2.2f * (1 + S.up["thrdmg"] * .15f); bool hit = false; int n = Mathf.Max(1, Mathf.CeilToInt(Vector3.Distance(prev, pos) / .6f));
+            float dmg = Damage(o.tool == SICKLE ? "herb" : o.pick ? "mine" : "wood", false) * 2.2f * (1 + S.up["thrdmg"] * .15f); bool hit = false; int n = Mathf.Max(1, Mathf.CeilToInt(Vector3.Distance(prev, pos) / .6f));
             for (int k = 1; k <= n && !hit; k++)
             {
                 var q = Vector3.Lerp(prev, pos, k / (float)n);
-                if (bs != null && !bs.dead && bs.rock == o.pick && hypot(q.x - bs.x, q.z - bs.z) < bs.r + .4f && q.y < bs.hy * 1.5f && q.y > 0)
+                if (bs != null && !bs.dead && ToolOf(bs) == o.tool && hypot(q.x - bs.x, q.z - bs.z) < bs.r + .4f && q.y < bs.hy * 1.5f && q.y > 0)
                 { hit = true; bs.hp -= dmg; BossHit(bs, false); HUD.Floater(Mathf.Round(dmg).ToString(), Painter.Hex("#ffe08a"), HUD.vw / 2, HUD.vh * .4f, 30, -50, 700); if (bs.hp <= 0) BossDie(); break; }
                 foreach (var m in minions) if (hypot(q.x - m.x, q.z - m.z) < 1 && q.y < 1.4f) { hit = true; MinionDie(m); break; }
                 if (hit) break;
-                var list = realm == "wood" ? wld.trees : realm == "mine" ? wld.rocks : null; if (list == null) continue;
+                var list = realm == "wood" ? wld.trees : realm == "mine" ? wld.rocks : realm == "herb" ? wld.herbs : null; if (list == null) continue;
                 foreach (var t in list)
-                    if (t.rock == o.pick && t.state == "up" && t.g.gameObject.activeSelf && Open(t.d) && !Blocked(t) && hypot(t.x - q.x, t.z - q.z) < (t.rock ? 1.3f : .8f * t.s) && q.y < (t.rock ? 1.8f : 6))
+                    if (ToolOf(t) == o.tool && t.state == "up" && t.g.gameObject.activeSelf && Open(t.d) && !Blocked(t) && hypot(t.x - q.x, t.z - q.z) < (t.rock ? 1.3f : .8f * t.s) && q.y < (t.rock ? 1.8f : t.herb ? 2.2f : 6))
                     {
-                        hit = true; t.hp -= dmg * .5f; Sfx(t.rock ? "pick" : "chop"); Strike(t, false, q.x, q.z); // a throw is 1.1x a swing on trees and rocks, 2.2x on enemies
-                        if (t.hp <= 0) { if (t.rock) Shatter(t); else Fell(t, true); }
+                        hit = true; t.hp -= dmg * .5f; Sfx(t.rock ? "pick" : t.herb ? "snip" : "chop"); // a throw is 1.1x a swing on trees, rocks and herbs, 2.2x on enemies
+                        if (t.herb) { HerbStrike(t, false); if (t.hp <= 0) HerbCut(t, true); }
+                        else { Strike(t, false, q.x, q.z); if (t.hp <= 0) { if (t.rock) Shatter(t); else Fell(t, true); } }
                         break;
                     }
             }

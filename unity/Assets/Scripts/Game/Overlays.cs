@@ -166,7 +166,7 @@ public static class Overlay
             ("axe", "Lumberjack", "Fell trees in the Forest realm", "Axe damage +15% · wood sells for 10% more", "lumberjack"),
             ("pick", "Miner", "Break rocks in the Mine realm", "Pickaxe damage +15% · ore sells for 10% more", "miner"),
             ("deer", "Skinner", "Hunt beasts for pelts", "Coming soon", null),
-            ("herb", "Botanist", "Grow and gather rare herbs", "Coming soon", null),
+            ("herb", "Botanist", "Cut herbs with a sickle in the Herb Wilds", Game.S.herbOpen != 0 ? "Sickle damage +15% · herbs sell for 10% more" : "Locked for now", Game.S.herbOpen != 0 ? "botanist" : null),
             ("map", "Treasure finder", "Dig up buried loot", "Coming soon", null) };
         for (int i = 0; i < cards.Length; i += cols)
         {

@@ -56,6 +56,10 @@ public static class Icons
         g.Fill(l, C(c));
     }
 
+    static void Bottle(string liquid)
+    {
+        Rr(12.5f, 2, 7, 5, 1.5f, "#8a5a32"); Rr(12, 6, 8, 8, 1, "#cfe0e8"); E(16, 21, 11, 10, "#cfe0e8"); E(16, 22, 9, 7.8f, liquid); E(12.5f, 19, 2, 3, "#ffffff");
+    }
     static void Paint(string k)
     {
         switch (k)
@@ -99,6 +103,28 @@ public static class Icons
             case "axeedge": S("M26 2 Q30 9 26 16", 1.2f, "#ffffff"); break;
             case "pickhead": F("M1 15 Q8 3 16 3 Q24 3 31 15 Q23 9 16 10 Q9 9 1 15 Z", "#ffffff"); break;
             case "pickedge": S("M2 13.5 Q9 4 16 4 Q23 4 30 13.5", .9f, "#ffffff"); break;
+            case "sickle": S("M11 30 L15 19", 3.6f, "#c99255"); F("M13 20 Q4 5 17 2 Q29 2 30 17 Q25 7 17 7 Q10 8 16 19 Z", "#cfd8de"); S("M30 17 Q25 7 17 7 Q10 8 16 19", 1.1f, "#ffffff"); break;
+            case "sicklehead": F("M15 11 Q6 0 18 0 Q30 1 30 14 Q25 5 18 5 Q11 5 17 11 Z", "#ffffff"); break;
+            case "sickleedge": S("M30 14 Q25 5 18 5 Q11 5 17 11", .9f, "#ffffff"); break;
+            case "cauldron": S("M9 27 L6 31 M23 27 L26 31", 2.4f, "#3a3f46"); E(16, 21, 12, 9, "#4a5058"); E(16, 14, 12, 4, "#2a2e34"); E(16, 14, 9.5f, 2.8f, "#4aff8a"); O(12, 9, 2.4f, 1.2f, "#8affb0"); O(19, 6, 1.8f, 1, "#8affb0"); O(22, 10, 1.3f, .9f, "#8affb0"); break;
+            case "p_might": Bottle("#ff6a4a"); break;
+            case "p_swift": Bottle("#4aa8ff"); break;
+            case "p_luck": Bottle("#66e055"); break;
+            case "p_ward": Bottle("#9ab0c0"); break;
+            case "p_bloom": Bottle("#d86a3a"); break;
+            case "p_gold": Bottle("#ffd23f"); break;
+            case "p_crew": Bottle("#ff3a20"); break;
+            case "p_elixir": Bottle("#ffe08a"); Star(24, 8, 1.5f, 6, 4, "#ffffff", 0); break;
+            case "thyme": S("M16 30 L16 6 M16 22 L8 14 M16 18 L24 10", 1.6f, "#6a7a4a"); foreach (var (a, b) in new[] { (16f, 6f), (12f, 11f), (20f, 14f), (8f, 14f), (24f, 10f), (12f, 22f), (20f, 24f) }) E(a, b, 2.6f, 2, "#8fbc6a"); O(16, 4, 2, 1.4f, "#c89ad8"); O(25, 8, 2, 1.4f, "#c89ad8"); O(7, 12, 2, 1.4f, "#c89ad8"); break;
+            case "chicory": S("M16 30 L16 14", 2, "#5a7a3a"); for (int i = 0; i < 10; i++) E(16 + 7 * Mathf.Cos(i * .628f), 11 + 7 * Mathf.Sin(i * .628f), 5, 1.7f, "#6aa0ff", i * 36); E(16, 11, 3, 3, "#3a4ac0"); break;
+            case "coneflower": S("M16 30 L16 16", 2.2f, "#4a7a38"); F("M13 12 Q6 14 4 24 Q10 22 14 15 Z M19 12 Q26 14 28 24 Q22 22 18 15 Z M15 14 L13 26 L19 26 L17 14 Z", "#e0569a"); E(16, 10, 7, 6.5f, "#b8641c"); E(16, 8, 4, 3, "#e8942a"); break;
+            case "silkweed": S("M10 30 L16 18", 2.2f, "#7a9a5a"); F("M15 20 Q6 12 14 2 Q24 10 15 20 Z", "#8fae6a"); O(21, 12, 4, 2, "#f4f0ea"); O(25, 7, 3, 1.6f, "#ffffff"); O(24, 17, 3, 1.6f, "#f0d8e0"); break;
+            case "wirefiber": S("M16 30 Q4 20 8 6 M16 30 Q14 16 20 3 M16 30 Q28 22 26 8", 1.6f, "#d8c060"); S("M8 6 Q12 2 11 8 M20 3 Q25 3 22 8 M26 8 Q30 10 25 13", 1.2f, "#f0dc80"); F("M12 30 L5 22 L16 27 L27 22 L20 30 Z", "#8a8a4a"); break;
+            case "hemp": S("M16 30 L16 18", 2, "#4a7a8a"); foreach (var a in new[] { -90f, -55f, -125f, -15f, -165f, 20f, 160f }) { float r = a * Mathf.Deg2Rad, len = a == -90 ? 8 : a == 20 || a == 160 ? 4 : 6.5f; E(16 + len * Mathf.Cos(r), 18 + len * Mathf.Sin(r), len, 1.7f, "#8fd0ff", a); } break;
+            case "fungus": Rr(13, 15, 6, 14, 3, "#e8dcc0"); F("M3 17 Q4 3 16 3 Q28 3 29 17 Q16 21 3 17 Z", "#d86a3a"); O(10, 11, 2.4f, 1.6f, "#fff0d8"); O(19, 8, 2, 1.4f, "#fff0d8"); O(23, 14, 1.8f, 1.2f, "#fff0d8"); break;
+            case "bugloss": S("M16 30 L16 8", 2, "#4a6a3a"); for (int i = 0; i < 11; i++) E(16 + (i % 2 == 0 ? -1 : 1) * (1 + i * .45f), 4 + i * 1.9f, 2.6f, 2.2f, i % 3 == 0 ? "#9a6ae0" : "#6a4ae0"); E(16, 3, 2, 2.4f, "#8a5ae8"); break;
+            case "firebloom": S("M16 30 Q10 18 7 9 M16 30 L16 6 M16 30 Q22 18 25 9", 1.8f, "#6a8a3a"); E(7, 7, 2.4f, 5, "#ff3a20", -20); E(16, 5, 2.6f, 5, "#ff5a20"); E(25, 7, 2.4f, 5, "#ff3a20", 20); E(16, 4, 1.2f, 2.4f, "#ffd23f"); break;
+            case "ginseng": F("M13 12 Q12 20 8 24 Q6 28 3 29 Q10 29 13 24 Q15 26 14 31 Q18 28 18 23 Q22 25 26 30 Q25 22 21 20 Q20 16 19 12 Z", "#d8ac6a"); S("M16 12 L16 6", 1.4f, "#3f8a34"); E(11, 8, 5, 2.4f, "#4fb04a", 20); E(21, 8, 5, 2.4f, "#4fb04a", -20); O(16, 4, 2.4f, 1.6f, "#e02a2a"); break;
             case "trophy": F("M8 4 L24 4 L23 13 Q22 19 16 20 Q10 19 9 13 Z", "#ffc928"); O(7, 9, 3.5f, 1.8f, "#e0a810"); O(25, 9, 3.5f, 1.8f, "#e0a810"); Rr(14, 19, 4, 6, 1, "#e0a810"); Rr(9, 25, 14, 4, 1, "#8a5a32"); E(13, 8, 2, 3, "#fff3a8"); break;
             case "burst": Star(16, 16, 6, 14, 8, "#ff8a1a", .2f); Star(16, 16, 4, 9, 8, "#ffd23f", .6f); break;
             case "scales": S("M16 4 L16 27 M5 9 L27 9", 2, "#c8a040"); S("M5 9 L2 18 M5 9 L8 18 M27 9 L24 18 M27 9 L30 18", 1, "#8a7030"); F("M1 18 L9 18 Q5 23 1 18 Z", "#e0b850"); F("M23 18 L31 18 Q27 23 23 18 Z", "#e0b850"); Rr(10, 26, 12, 3, 1, "#8a7030"); break;

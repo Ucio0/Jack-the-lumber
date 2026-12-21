@@ -18,7 +18,7 @@ public partial class Game
     public class Minion : Node { public float t, cd; }
     public class Att { public string type, phase = "wind"; public float t; public int n; public bool done; public Tele tele; public List<Tele> teles; public List<Vector2> pts; public Vector2 target, from; }
     public class Tele { public Transform m, f; public Material mm, fm; public float t, life; public bool kill; }
-    class Shot { public Transform m; public Vector3 v; public bool rock; public float life, dmg, rx, rz; }
+    class Shot { public Transform m; public Vector3 v; public bool rock, poison; public float life, dmg, rx, rz; }
     class Spike { public Transform m; public float t; }
     class Bit { public Transform m; public float sx, sz, ex, ez, ey, t, dur, arc, sc, rx, ry; }
     public class Cine { public float t, dur = 3.4f, a0, acc, ttlT = -1; public bool w1, hit; public List<Node> near; public Vector3 camPos; public Quaternion camRot; }
@@ -38,7 +38,7 @@ public partial class Game
         glitchMat = new Material(M.Sh("TT/Glitch"));
     }
 
-    static readonly string[][] BNAME = { new[] { "Mutant Pine", "Mutant Oak", "Mutant Birch" }, new[] { "Stone Golem", "Coal Golem", "Iron Golem", "Crystal Golem" } };
+    static readonly string[][] BNAME = { new[] { "Mutant Pine", "Mutant Oak", "Mutant Birch" }, new[] { "Stone Golem", "Coal Golem", "Iron Golem", "Crystal Golem" }, new[] { "Thyme Mound", "Chicory Dancer", "Coneflower Tyrant", "Silk Matriarch", "Wire Weaver", "Frost Hemp Warden", "Sporefather", "Viper Queen", "Firebloom Maw", "Ancient Ginseng" } };
     static Abil Ab(string n, string d, int col, float strikes = 0, float slow = 0, float dust = 0, float thorns = 0, float regen = 0, float pull = 0, float shield = 0, float knock = 0, float scorch = 0)
     { return new Abil { n = n, d = d, col = col, strikes = strikes, slow = slow, dust = dust, thorns = thorns, regen = regen, pull = pull, shield = shield, knock = knock, scorch = scorch }; }
     static readonly Abil[] ABIL_WOOD = {
@@ -70,14 +70,15 @@ public partial class Game
     // ---------- spawn and the intro cinematic
     void SpawnBoss()
     {
-        if (bs != null || realm == "base" || S.level > NR - 1) return; int di = Off() + S.level; var D = DIST[di]; if (S.prog < D.goal) return;
+        if (bs != null || realm == "base" || S.level > Cnt() - 1) return; int di = Off() + S.level; var D = DIST[di]; if (S.prog < D.goal) return;
         BossMats();
-        var c = World.Polar(World.GateAngle(D.ri), 46); var g = Sc.Group(); int k = D.k; float sz = D.size; bool rock = D.rock;
-        var mat = rock ? wld.distRock[di] : wld.barkMats[k]; var B = new Boss { D = D, di = di, k = k, rock = rock, mat = mat, g = g, boss = true, d = di, x = c.x, z = c.y, sx = c.x, sz = c.y, s = sz, rm = 1 + D.ri * .1f, state = "up", name = BNAME[rock ? 1 : 0][k] };
-        if (!rock) BuildTreeBoss(B, D, g); else BuildRockBoss(B, D, g, mat);
-        B.max = B.hp = Mathf.Round(70 * (1 + .8f * Mathf.Min(D.ri + 1, 12)) * Rules.Hs());
+        var c = World.Polar(World.GateAngle(D), 46); var g = Sc.Group(); int k = D.k; float sz = D.size; bool rock = D.rock;
+        var mat = D.herb ? wld.HerbMat(k, 1) : rock ? wld.distRock[di] : wld.barkMats[k]; var B = new Boss { D = D, di = di, k = k, herb = D.herb, rock = rock, mat = mat, g = g, boss = true, d = di, x = c.x, z = c.y, sx = c.x, sz = c.y, s = sz, rm = 1 + D.ri * .1f, state = "up", name = BNAME[D.herb ? 2 : rock ? 1 : 0][k] };
+        if (D.herb) BuildHerbBoss(B, D, g); else if (!rock) BuildTreeBoss(B, D, g); else BuildRockBoss(B, D, g, mat);
+        B.max = B.hp = Mathf.Round(70 * (1 + .8f * Mathf.Min(D.ri + 1, 12)) * Rules.Hs() * (D.herb ? 2.5f + D.ri * .2f : 1)); // herb guardians are a late-game fight
+        if (D.herb) B.rm = 1.5f + D.ri * .14f;
         g.At(c.x, 0, c.y); bs = B;
-        var A = (rock ? ABIL_MINE : ABIL_WOOD)[D.ri]; B.ab = A; StartCoroutine(HUD.Later(.6f, () => HUD.Toast("Guardian ability: " + A.n + " - " + A.d, 5)));
+        var A = (D.herb ? ABIL_HERB : rock ? ABIL_MINE : ABIL_WOOD)[D.ri]; B.ab = A; StartCoroutine(HUD.Later(.6f, () => HUD.Toast("Guardian ability: " + A.n + " - " + A.d, 5)));
         me.hpMax = HpMax(); me.hp = me.hpMax; B.cine = true; g.Sc1(.02f); StartCine(); wld.PaintGates();
     }
     float HpMax() { return 100 + 8 * Rules.Cl() + Rules.GearHp(); }
@@ -99,7 +100,7 @@ public partial class Game
         while (c.acc >= 1 && bits.Count < 110)
         {
             c.acc--; float a = rnd(0, TAU), rad = B.r + rnd(5, 17);
-            var mat = B.rock ? B.mat : Random.value < .45f ? wld.LeafFor(B.D) : wld.barkMats[B.k];
+            var mat = B.herb ? wld.HerbMat(B.k, Random.Range(0, 3)) : B.rock ? B.mat : Random.value < .45f ? wld.LeafFor(B.D) : wld.barkMats[B.k];
             var m = Sc.Mesh(rockShot, mat, null, false); float sc = rnd(.18f, .55f); m.Sc1(sc);
             bits.Add(new Bit { m = m, sx = B.x + Mathf.Cos(a) * rad, sz = B.z + Mathf.Sin(a) * rad, ex = B.x + rnd(-B.r, B.r) * .5f, ez = B.z + rnd(-B.r, B.r) * .5f, ey = rnd(.6f, B.hy * .55f), dur = rnd(.7f, 1.3f), arc = rnd(.8f, 3), sc = sc });
         }
@@ -120,11 +121,11 @@ public partial class Game
         float R0 = B.r * 5.2f + 7, R1 = B.r * 2.7f + 3.5f, rr = R0 + (R1 - R0) * e, ang = c.a0 - u * .85f, cy = 2 + (B.hy * .5f - 2) * e + Mathf.Sin(u * 3) * .3f, shake = .05f * u * (u < .8f ? 1 : 0), ty = Mathf.Max(1, B.hy * .55f * Mathf.Min(1, gs));
         // the camera never leaves the boss's district (the ones beside it are hidden in fog)
         float px = B.x + Mathf.Sin(ang) * rr, pz = B.z + Mathf.Cos(ang) * rr, pr = clamp(hypot(px, pz), 29, Data.ROUT - 3);
-        float mid = World.GateAngle(B.D.ri), room = (Data.SEC / 2 - 2) * Mathf.Deg2Rad, pa = mid + clamp(Mathf.DeltaAngle(mid * Mathf.Rad2Deg, Mathf.Atan2(px, pz) * Mathf.Rad2Deg) * Mathf.Deg2Rad, -room, room);
+        float mid = World.GateAngle(B.D), room = (Data.Sec(B.D.rl) / 2 - 2) * Mathf.Deg2Rad, pa = mid + clamp(Mathf.DeltaAngle(mid * Mathf.Rad2Deg, Mathf.Atan2(px, pz) * Mathf.Rad2Deg) * Mathf.Deg2Rad, -room, room);
         CamLook(V(Mathf.Sin(pa) * pr + Mathf.Sin(c.t * 53) * shake, Mathf.Max(1, cy) + Mathf.Sin(c.t * 61) * shake, Mathf.Cos(pa) * pr), V(B.x, ty, B.z));
         {
             float R = B.r + 24, kk = Mathf.Max(0, 1 - Mathf.Max(0, u - .05f) / .7f);
-            if (c.near == null) { c.near = new List<Node>(); foreach (var l in new[] { wld.trees, wld.rocks }) foreach (var t in l) if (t.state == "up" && t.g.gameObject.activeSelf && hypot(t.x - B.x, t.z - B.z) < R) c.near.Add(t); }
+            if (c.near == null) { c.near = new List<Node>(); foreach (var l in new[] { wld.trees, wld.rocks, wld.herbs }) foreach (var t in l) if (t.state == "up" && t.g.gameObject.activeSelf && hypot(t.x - B.x, t.z - B.z) < R) c.near.Add(t); }
             foreach (var t in c.near) if (t.state == "up") t.g.Sc1(Mathf.Max(.001f, kk * kk));
         }
         if (c.t >= c.dur)
@@ -137,8 +138,8 @@ public partial class Game
     void RestoreNodes()
     {
         int n = 0;
-        foreach (var l in new[] { wld.trees, wld.rocks }) foreach (var t in l) if (t.state == "absorbed")
-                { n++; t.g.Sc1(1); t.g.Vis(realm == (t.rock ? "mine" : "wood")); if (t.rock) Revive(t); else wld.Grow(t); }
+        foreach (var l in new[] { wld.trees, wld.rocks, wld.herbs }) foreach (var t in l) if (t.state == "absorbed")
+                { n++; t.g.Sc1(1); t.g.Vis(realm == t.rl); if (t.herb) wld.GrowHerb(t); else if (t.rock) Revive(t); else wld.Grow(t); }
         if (n > 0) ApplyLocks();
     }
     void BossClear()
@@ -146,7 +147,7 @@ public partial class Game
         if (cine != null && cine.near != null) foreach (var t in cine.near) if (t.state == "up") t.g.Sc1(1);
         EndCine(); RestoreNodes(); if (bs != null) Del(bs.g); bs = null;
         foreach (var o in shots) Del(o.m); shots.Clear(); foreach (var o in spikes) Del(o.m); spikes.Clear();
-        foreach (var o in minions) Del(o.g); minions.Clear(); foreach (var o in teles) KillTele(o); teles.Clear();
+        foreach (var o in minions) Del(o.g); minions.Clear(); HerbClear(); foreach (var o in teles) KillTele(o); teles.Clear();
     }
 
     // ---------- the player's health
@@ -159,7 +160,7 @@ public partial class Game
     {
         if (me.inv > 0 || bs == null || bs.dead) return;
         if (hookBoss > 0) { me.stun = 2; hookBoss = 0; HUD.Toast("Knocked down! Stunned for 2 seconds", 2.5f); }
-        d = Mathf.Round(d * bs.rm); me.hp -= d; me.hurtT = 0; me.inv = .5f; me.shake = Mathf.Max(me.shake, .5f); HUD.Hurt(); Sfx("deny");
+        d = Mathf.Round(d * bs.rm * (1 - Rules.Pot("p_ward", .5f))); me.hp -= d; me.hurtT = 0; me.inv = .5f; me.shake = Mathf.Max(me.shake, .5f); HUD.Hurt(); Sfx("deny");
         float dx = me.x - fx_, dz = me.z - fz, l = hypot(dx, dz); if (l == 0) l = 1; me.vx += dx / l * kb; me.vz += dz / l * kb;
         HUD.Floater("-" + d, Painter.Hex("#ff5a4a"), HUD.vw / 2, HUD.vh * .55f, 34, -60, 800);
         if (me.hp <= 0) me.ko = true;
@@ -218,14 +219,15 @@ public partial class Game
     }
     void AddMinion(float x, float z)
     {
-        var g = Sc.Group(); var m = Sc.Mesh(wld.boulder, bs.mat, g); m.Sc1(.55f); m.At(0, .45f, 0);
+        var g = Sc.Group(); if (bs.herb) { Destroy(g.gameObject); AddSprout(x, z); return; }
+        var m = Sc.Mesh(wld.boulder, bs.mat, g); m.Sc1(.55f); m.At(0, .45f, 0);
         foreach (var e in new[] { -1f, 1f }) Sc.Ball(.07f, eyeMat, e * .16f, .6f, .42f, g);
         g.At(x, 0, z); minions.Add(new Minion { g = g, x = x, z = z, rock = true, minion = true, hp = 1, max = 1, state = "up", d = bs.di, k = bs.k, s = 1 });
         fx.Dust(x, .3f, z, 4, 0x9a9288, .7f, .3f);
     }
     void MinionDie(Minion m)
     {
-        fx.Shards(m.x, .5f, m.z, bs != null ? bs.mat : wld.rockMats[0], 8, 3, .05f, .12f); fx.Burst(m.x, .6f, m.z, fx.sparkMat, 8, 4); fx.Dust(m.x, .4f, m.z, 3, 0x9a9288, .6f, .2f);
+        if (!m.herb) fx.Shards(m.x, .5f, m.z, bs != null ? bs.mat : wld.rockMats[0], 8, 3, .05f, .12f); else fx.Burst(m.x, .6f, m.z, fx.leafFall[1], 14, 3); fx.Burst(m.x, .6f, m.z, fx.sparkMat, 8, 4); fx.Dust(m.x, .4f, m.z, 3, 0x9a9288, .6f, .2f);
         Sfx("shatter"); Del(m.g); minions.Remove(m); if (aimT == m) aimT = null;
     }
     void BossHit(Boss t, bool lucky)
@@ -234,7 +236,8 @@ public partial class Game
         float power = lucky ? 1.7f : 1; me.fovK = Mathf.Max(me.fovK, power); me.kick = power; me.stop = lucky ? .11f : .06f; t.sqV += 1.2f * power;
         float dx = t.x - me.x, dz = t.z - me.z, l = hypot(dx, dz); if (l == 0) l = 1; float hx = t.x - dx / l * t.r * .8f, hz = t.z - dz / l * t.r * .8f, hy = t.rock ? 2.4f : 2.8f;
         fx.Flare(hx, hy, hz, lucky ? 0xffd23f : t.rock ? 0xffe2b0 : 0xffe8c0, lucky ? 3.2f : 2.2f, .2f);
-        if (t.rock) { fx.Shards(hx, hy, hz, t.mat, lucky ? 9 : 5, 3, .05f, .12f); fx.Burst(hx, hy, hz, fx.sparkMat, lucky ? 18 : 10, 5); }
+        if (t.herb) { fx.Burst(hx, hy, hz, fx.leafFall[Random.Range(0, 3)], lucky ? 30 : 18, 3.4f); fx.Dust(hx, hy, hz, 4, DIST[t.di].Kd.col, .7f, .3f); }
+        else if (t.rock) { fx.Shards(hx, hy, hz, t.mat, lucky ? 9 : 5, 3, .05f, .12f); fx.Burst(hx, hy, hz, fx.sparkMat, lucky ? 18 : 10, 5); }
         else { fx.Burst(hx, hy, hz, fx.chipMat, lucky ? 24 : 14, 3.4f); fx.Leaves(hx, hy + 1, hz, lucky ? 20 : 10, 1.6f, t.k); }
         fx.Dust(hx, hy, hz, 3, t.rock ? 0x9a9288 : 0xb89a70, .7f, .3f);
         if (!t.enraged && t.hp < t.max * .5f) { t.enraged = true; HUD.Toast("The " + t.name + " is enraged!", 3); Sfx("creak"); HUD.Flash(.5f); foreach (var e in t.eyes) e.localScale *= 1.5f; }
@@ -244,23 +247,23 @@ public partial class Game
         if (bs == null || bs.dead) return; if (bs.sh > 0) { bs.hp = bs.hpL > 0 ? bs.hpL : bs.max * .1f; return; }
         bs.dead = true; bs.dt = 0; slowT = .6f; me.fovK = 4; HUD.Flash(.9f); Sfx("shatter"); Sfx("crash");
         fx.Flare(bs.x, bs.hy * .7f, bs.z, bs.rock ? 0xfff0c8 : 0xffe0a0, 10, .6f); fx.Wave(bs.x, bs.z, 0xffd060, 10); fx.Burst(bs.x, bs.hy * .6f, bs.z, bs.rock ? fx.sparkMat : fx.chipMat, 60, 8);
-        string item = bs.rock ? ROCKS[bs.k].item : KINDS[bs.k].item; for (int i = 0; i < 18; i++) Spill(item, bs.x + rnd(-4, 4), rnd(1, 3), bs.z + rnd(-4, 4), DIST[bs.di].val * 2);
+        string item = bs.Kd.item; for (int i = 0; i < 18; i++) Spill(item, bs.x + rnd(-4, 4), rnd(1, 3), bs.z + rnd(-4, 4), DIST[bs.di].val * 2);
         if (Random.value < .5f) Gem(bs.x, bs.z);
-        foreach (var o in shots) Del(o.m); shots.Clear(); foreach (var m in new List<Minion>(minions)) MinionDie(m);
+        foreach (var o in shots) Del(o.m); shots.Clear(); foreach (var m in new List<Minion>(minions)) MinionDie(m); HerbClear();
         foreach (var o in teles) KillTele(o); teles.Clear(); foreach (var o in spikes) Del(o.m); spikes.Clear();
         if (aimT == bs) aimT = null; HUD.Toast("Guardian defeated!", 4);
     }
 
     // ---------- corrupted districts: glitching trees and rocks that need a corrupted tool
     readonly Dictionary<Renderer, Material[]> origMats = new Dictionary<Renderer, Material[]>();
-    bool Blocked(Node t) { return t.corrupt && !Rules.CanCorrupt(t.rock); }
+    bool Blocked(Node t) { return t.corrupt && !Rules.CanCorrupt(t.rl); }
     void ApplyLocks()
     {
         BossMats();
-        foreach (var l in new[] { wld.trees, wld.rocks }) foreach (var t in l)
+        foreach (var l in new[] { wld.trees, wld.rocks, wld.herbs }) foreach (var t in l)
             {
                 bool glitch = t.corrupt && Open(t.d);
-                t.g.Vis(realm == (t.rock ? "mine" : "wood") && Open(t.d) && t.state != "absorbed");
+                t.g.Vis(realm == t.rl && Open(t.d) && t.state != "absorbed");
                 if (!t.corrupt) continue;
                 foreach (var r in t.g.GetComponentsInChildren<Renderer>(true))
                 {
@@ -281,20 +284,20 @@ public partial class Game
         if (cjT <= 0)
         {
             cjT = .08f;
-            foreach (var l in new[] { wld.trees, wld.rocks }) foreach (var t in l) if (t.corrupt && t.state == "up" && t.g.gameObject.activeSelf && Open(t.d))
+            foreach (var l in new[] { wld.trees, wld.rocks, wld.herbs }) foreach (var t in l) if (t.corrupt && t.state == "up" && t.g.gameObject.activeSelf && Open(t.d))
                     { t.g.At(t.x + rnd(-.3f, .3f), Random.value < .12f ? rnd(0, .5f) : 0, t.z + rnd(-.3f, .3f)); if (Random.value < .3f) t.g.RotY(rnd(0, TAU)); }
         }
     }
 
     // a finished district waits for the player, standing in it, to call its guardian
-    bool BossReady { get { return bs == null && cine == null && realm != "base" && S.level < NR && S.prog >= DIST[Off() + S.level].goal && hypot(me.x, me.z) > 26.6f && World.SectorOf(me.x, me.z) == S.level; } }
+    bool BossReady { get { return bs == null && cine == null && realm != "base" && S.level < Cnt() && S.prog >= DIST[Off() + S.level].goal && hypot(me.x, me.z) > 26.6f && World.SectorOf(me.x, me.z) == S.level; } }
 
     // ---------- the boss loop
     void BossTick(float dt)
     {
         CorruptTick(dt);
         if (cine != null && bs != null && !menu) { me.inv = 1; me.swing = 0; me.vx = me.vz = 0; }
-        { string lk = S.lv["wood"] + "," + S.lv["mine"] + realm; if (lk != lockKey) { lockKey = lk; ApplyLocks(); } }
+        { string lk = S.lv["wood"] + "," + S.lv["mine"] + "," + S.lv["herb"] + realm; if (lk != lockKey) { lockKey = lk; ApplyLocks(); } }
         HUD.bossPrompt = BossReady && !menu ? "press T to spawn the boss" : null;
         if (menu) return;
         if (bs != null && !bs.cine && cine == null) AbilityTick(dt);
@@ -308,14 +311,16 @@ public partial class Game
         for (int i = shots.Count - 1; i >= 0; i--)
         {
             var o = shots[i]; var p = o.m.localPosition; o.life -= dt; o.v.y -= 14 * dt; p += o.v * dt; o.m.localPosition = p; o.rx += dt * 6; o.rz += dt * 4; o.m.Rot(o.rx, 0, o.rz);
-            bool hit = hypot(p.x - me.x, p.z - me.z) < (o.rock ? 1.2f : .9f) && Mathf.Abs(p.y - (1.3f + me.y)) < 1.3f;
+            bool hit = hypot(p.x - me.x, p.z - me.z) < (o.rock || o.poison ? 1.2f : .9f) && Mathf.Abs(p.y - (1.3f + me.y)) < 1.3f;
             if (hit || p.y < .2f || o.life < 0)
             {
                 if (hit) Hurt(o.dmg, p.x - o.v.x, p.z - o.v.z, 9);
-                if (o.rock) { fx.Shards(p.x, .4f, p.z, bs != null ? bs.mat : wld.rockMats[0], 8, 3, .05f, .14f); fx.Burst(p.x, .5f, p.z, fx.sparkMat, 6, 3); } else fx.Burst(p.x, .4f, p.z, fx.chipMat, 8, 2.5f);
+                if (o.poison) { if (p.y < .6f || hit) AddPool(p.x, p.z); fx.Burst(p.x, .4f, p.z, fx.leafFall[2], 10, 2.5f); }
+                else if (o.rock) { fx.Shards(p.x, .4f, p.z, bs != null ? bs.mat : wld.rockMats[0], 8, 3, .05f, .14f); fx.Burst(p.x, .5f, p.z, fx.sparkMat, 6, 3); } else fx.Burst(p.x, .4f, p.z, fx.chipMat, 8, 2.5f);
                 fx.Dust(p.x, .2f, p.z, 3, 0xa89068, .7f, .2f); Del(o.m); shots.Remove(o);
             }
         }
+        PoolTick(dt);
         for (int i = spikes.Count - 1; i >= 0; i--)
         {
             var o = spikes[i]; o.t += dt; float u = o.t < .14f ? o.t / .14f : o.t < .55f ? 1 : Mathf.Max(0, 1 - (o.t - .55f) / .3f);
@@ -343,7 +348,7 @@ public partial class Game
         bool air = bs.att != null && bs.att.type == "jump" && bs.att.phase == "air";
         if (!air) bs.face += Mathf.Atan2(Mathf.Sin(want - bs.face), Mathf.Cos(want - bs.face)) * ease(3.2f, dt);
         bool aggro = dd < 44; float fwx = Mathf.Sin(bs.face), fwz = Mathf.Cos(bs.face);
-        if (aggro && (bs.att == null || bs.att.type == "cones" || bs.att.type == "throw") && dd > bs.r + 3.4f)
+        if (aggro && (bs.att == null || bs.att.type == "cones" || bs.att.type == "throw" || bs.att.type == "spit") && dd > bs.r + 3.4f)
         {
             float sp = (bs.enraged ? 3.6f : 2.6f) * (bs.att != null ? .4f : 1), nx = bs.x + bx / dd * sp * dt, nz = bs.z + bz / dd * sp * dt, rr = hypot(nx, nz);
             if (World.SectorOf(nx, nz) == D.ri && rr > 35 && rr < ROUT - 5) { bs.x = nx; bs.z = nz; bs.walk += dt; }
@@ -353,12 +358,15 @@ public partial class Game
         if (bs.att == null && aggro && bs.cd <= 0)
         {
             bool near = dd < bs.r + 5.2f;
-            var opts = bs.rock
+            var opts = bs.herb
+                ? new List<(string, float)> { ("melee", near ? 4 : 0), ("spit", dd > 6 ? 3 : 1), ("minions", minions.Count < 4 && bs.minionCd <= 0 ? 3 : 0), ("roots", 2), ("burst", dd < bs.r + 16 ? 2 : .5f) }
+                : bs.rock
                 ? new List<(string, float)> { ("melee", near ? 4 : 0), ("throw", dd > 8 ? 3 : 1), ("minions", minions.Count < 3 && bs.minionCd <= 0 ? 3 : 0), ("jump", dd > 11 && bs.jumpCd <= 0 ? 4 : 0) }
                 : new List<(string, float)> { ("melee", near ? 4 : 0), ("cones", dd > 8 ? 3 : 1), ("roots", 2.4f) };
             float tot = 0; foreach (var o in opts) tot += o.Item2; float pick = Random.value * tot; string type = opts[0].Item1;
             foreach (var o in opts) { if (pick < o.Item2) { type = o.Item1; break; } pick -= o.Item2; }
             bs.att = new Att { type = type };
+            if (type == "burst") bs.att.tele = Telegraph(bs.x, bs.z, bs.r + 1.5f, DIST[bs.di].Kd.col, 1.1f * tune);
             if (type == "melee") bs.att.tele = Telegraph(bs.x, bs.z, bs.r + 6.2f, 0xff4a2a, .95f * tune);
             if (type == "roots")
             {
@@ -395,6 +403,20 @@ public partial class Game
                 }
                 if (at.t > w + .9f) { bs.att = null; bs.cd = rnd(1, 1.9f) * tune; }
             }
+            else if (T0 == "spit")
+            {
+                float w = .8f * tune; int total = bs.enraged ? 5 : 3;
+                if (at.t < w) ax = -2.2f * (at.t / w);
+                else { ax = -.6f; if (at.n < total && at.t > w + at.n * .25f) { SpitShot(bs.x + fwx * bs.r * .7f, bs.hy * .75f, bs.z + fwz * bs.r * .7f, at.n * 1.4f); at.n++; Sfx("creak"); } }
+                if (at.t > w + 1.4f) { bs.att = null; bs.cd = rnd(1, 1.9f) * tune; }
+            }
+            else if (T0 == "burst")
+            {
+                float w = 1.1f * tune;
+                if (at.t < w) { ax = -1.4f; crouch = Mathf.Min(.25f, at.t * .25f); }
+                else if (!at.done) { at.done = true; SeedBurst(bs.enraged ? 20 : 13); Sfx("crash"); me.shake = Mathf.Max(me.shake, .4f); fx.Wave(bs.x, bs.z, DIST[bs.di].Kd.col, bs.r + 7); }
+                if (bs != null && at.t > w + .8f) { bs.att = null; bs.cd = rnd(1.2f, 2) * tune; }
+            }
             else if (T0 == "roots")
             {
                 float w = 1.4f * tune;
@@ -407,7 +429,7 @@ public partial class Game
                         at.done = true; Sfx("crash"); me.shake = Mathf.Max(me.shake, .5f); bool got = false;
                         foreach (var q in at.pts)
                         {
-                            var m = Sc.Mesh(spikeGeo, wld.barkMats[bs.k]); m.At(q.x, 0, q.y); m.RotY(rnd(0, TAU)); m.Sc3(1, .01f, 1); spikes.Add(new Spike { m = m });
+                            var m = Sc.Mesh(spikeGeo, bs.herb ? wld.HerbMat(bs.k, 0) : wld.barkMats[bs.k]); m.At(q.x, 0, q.y); m.RotY(rnd(0, TAU)); m.Sc3(1, .01f, 1); spikes.Add(new Spike { m = m });
                             fx.Dust(q.x, .3f, q.y, 3, 0x6a5236, 1.1f, .4f); fx.Burst(q.x, .6f, q.y, fx.chipMat, 6, 3);
                             if (!got && hypot(me.x - q.x, me.z - q.y) < 1.9f && me.y < .8f) { got = true; me.rootT = 2; Hurt(14, q.x, q.y, 4); }
                         }

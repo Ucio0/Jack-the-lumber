@@ -233,6 +233,7 @@ public partial class Village
     public Dictionary<string, int> queue = new Dictionary<string, int>();
     static (string kind, Vector2 to) Feed(string item)
     {
+        if (Data.IsHerb(item)) return (null, ALCHEMY); // herbs go to the bench and build nothing by themselves
         switch (item) { case "stone": return ("stone", KILN); case "coal": return (null, KILN); case "iron": return ("iron", GEM); case "gem": return ("gem", GEM); default: return ("wood", SAW); }
     }
     void SetBricks(int count) { for (int i = 0; i < bricks.Count; i++) bricks[i].Vis(i < count); }
@@ -276,8 +277,9 @@ public partial class Village
                 if (Game.realm != "base") { queue[kv.Key] = (queue.TryGetValue(kv.Key, out var q) ? q : 0) + 1; continue; }
                 if (flights.Count > 50) { if (f.kind != null) Reveal(f.kind); continue; }
                 bool ore = Data.ITEMS[kv.Key].ore;
-                var m = ore ? Sc.Mesh(W.chunk, FX.ItemMat(kv.Key), null, false) : Sc.Mesh(W.logGeo, W.logMat, null, false);
-                if (!ore) m.Sc1(.6f); m.Vis(false); m.SetParent(grp, false);
+                bool herb = Data.IsHerb(kv.Key);
+                var m = herb ? W.HerbBundle(kv.Key) : ore ? Sc.Mesh(W.chunk, FX.ItemMat(kv.Key), null, false) : Sc.Mesh(W.logGeo, W.logMat, null, false);
+                if (!ore && !herb) m.Sc1(.6f); m.Vis(false); m.SetParent(grp, false);
                 flights.Add((m, f.kind, V(from.x, 1, from.y), V(f.to.x, 1.2f, f.to.y), -(d++) * .11f));
             }
     }
@@ -371,6 +373,7 @@ public partial class Village
         foreach (var s in new[] { -1.2f, 0, 1.2f }) push(GEM.x + s, GEM.y - 1.2f, 1.6f); push(GEM.x - 1, GEM.y + .3f, .9f); push(GEM.x + 1, GEM.y + .3f, .9f);
         for (int i = 0; i < houses.Count; i++) if (i < S.houses) push(houses[i].x, houses[i].z, 2.9f);
         push(CARVE.x, CARVE.y - .8f, 1.9f); push(CUT.x, CUT.y - 1.2f, 1.7f); push(CUT.x + .5f, CUT.y + .9f, .9f);
+        if (STATIONS.Exists(q => q.id == "alchemy")) { push(ALCHEMY.x, ALCHEMY.y - 1.6f, 2.2f); push(ALCHEMY.x, ALCHEMY.y + 1.6f, 2.2f); }
         push(14, 8.8f, 2.2f); push(16.9f, 9, 1.6f); push(-14, 7.6f, 2.2f); push(12, -28.8f, 2.4f); push(12, -26, 1.1f);
     }
 }

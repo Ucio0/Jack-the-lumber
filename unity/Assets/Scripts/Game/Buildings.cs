@@ -22,6 +22,7 @@ public partial class Village
         Sc.Cyl(.018f, .022f, .62f, W.beam, 0, 0, .22f, t, 8).Rot(Mathf.PI / 2, 0, 0);
         if (kind == "axe") Box(t, .035f, .19f, .11f, W.iron, 0, -.06f, .5f);
         else if (kind == "pick") { var a = Sc.Mesh(Geo.Torus(.19f, .025f, 8, 20, 2.2f), W.iron, t); a.At(0, -.17f, .5f); a.Rot(0, Mathf.PI / 2, .47f); }
+        else if (kind == "sickle") { var a = Sc.Mesh(Geo.Torus(.15f, .016f, 6, 18, 3.9f), W.iron, t); a.At(0, -.13f, .53f); a.Rot(0, Mathf.PI / 2, -.5f); }
         else Box(t, .09f, .09f, .16f, W.iron, 0, 0, .52f);
     }
 

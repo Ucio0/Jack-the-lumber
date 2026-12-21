@@ -9,6 +9,8 @@ public class District
 {
     public string n; public bool rock; public int k, ri; public string rl;
     public int goal, val, reward; public float hp;
+    public bool herb;
+    public Kind Kd { get { return Data.KindOf(rock, herb, k); } }
     public string mat; public int tint = -1, col = -1, vein = -1; public float size = 1;
 }
 
@@ -17,7 +19,33 @@ public class ShopItem { public string g, k, n, d; public int c; public float m; 
 public static partial class Data
 {
     public const int NR = 15;
-    public const float SEC = 360f / NR, HALF = SEC / 2, ROUT = 65, GWD = 5.4f;
+    public const float ROUT = 65, GWD = 5.4f;
+    public const int NH = 10; // the herb realm has fewer, wider and tougher districts
+    public static readonly string[] REALMS = { "wood", "mine", "herb" };
+    public static int Count(string rl) { return rl == "herb" ? NH : NR; }
+    public static int First(string rl) { return rl == "herb" ? 2 * NR : rl == "mine" ? NR : 0; }
+    public static float Sec(string rl) { return 360f / Count(rl); }
+    public static Kind KindOf(bool rock, bool herb, int k) { return (herb ? HERBS : rock ? ROCKS : KINDS)[k]; }
+
+    // one herb per herb district, in unlocking order; col = bloom colour, bark = stem colour
+    public static readonly Kind[] HERBS = {
+        new Kind{n="Thyme",hp=6,drops=3,item="thyme",col=0xc89ad8,bark=0x6a7a4a},
+        new Kind{n="Chicory",hp=8,drops=3,item="chicory",col=0x6aa0ff,bark=0x5a7a3a},
+        new Kind{n="Coneflower",hp=10,drops=3,item="coneflower",col=0xe0569a,bark=0x4a7a38},
+        new Kind{n="Silkweed",hp=12,drops=3,item="silkweed",col=0xf0d8e0,bark=0x7a9a5a},
+        new Kind{n="Wire Fiber",hp=16,drops=3,item="wirefiber",col=0xd8c060,bark=0x8a8a4a},
+        new Kind{n="Frost Hemp",hp=18,drops=3,item="hemp",col=0x8fd0ff,bark=0x4a7a8a},
+        new Kind{n="Fungus",hp=20,drops=3,item="fungus",col=0xd86a3a,bark=0xe8dcc0},
+        new Kind{n="Viper's Bugloss",hp=24,drops=3,item="bugloss",col=0x6a4ae0,bark=0x4a6a3a},
+        new Kind{n="Firebloom",hp=28,drops=3,item="firebloom",col=0xff3a20,bark=0x6a8a3a},
+        new Kind{n="Wild Ginseng",hp=34,drops=2,item="ginseng",col=0xffe08a,bark=0xc8a06a}};
+    static readonly string[] HERB_DN = { "Thyme Slopes", "Chicory Meadow", "Coneflower Field", "Silkweed Marsh", "Wire Thicket", "Frost Hemp Rows", "Fungus Hollow", "Bugloss Heights", "Firebloom Badlands", "Ginseng Shrine" };
+    // what differs between the three classes, by realm: perk prefix, tool upgrade and class name
+    public static string Pre(string rl) { return rl == "mine" ? "m" : rl == "herb" ? "h" : "w"; }
+    public static string ToolUp(string rl) { return rl == "mine" ? "pick" : rl == "herb" ? "sickle" : "axe"; }
+    public static string ClassOf(string rl) { return rl == "mine" ? "miner" : rl == "herb" ? "botanist" : "lumberjack"; }
+    public static string RealmOf(string cls) { return cls == "miner" ? "mine" : cls == "botanist" ? "herb" : "wood"; }
+    public static bool IsHerb(string item) { foreach (var k in HERBS) if (k.item == item) return true; return false; }
 
     public static readonly Kind[] KINDS = {
         new Kind{n="Pine",hp=3,drops=3,item="pine",bark=0x8a6a52},
@@ -59,18 +87,22 @@ public static partial class Data
                 l.Add(d); ri++;
             }
         }
+        for (int i = 0; i < NH; i++)
+            l.Add(new District { n = HERB_DN[i], herb = true, k = i, ri = i, rl = "herb", goal = 24 + i * 8, hp = 14f * Mathf.Pow(1.55f, i) / HERBS[i].hp, val = 8 + 6 * i, reward = 200 * (2 + 3 * i) });
         return l.ToArray();
     }
 
     public static readonly Dictionary<string, (string n, int v, bool ore)> ITEMS = new Dictionary<string, (string, int, bool)> {
         {"pine",("Pine",1,false)},{"oak",("Oak",1,false)},{"birch",("Birch",1,false)},{"stone",("Stone",1,true)},{"coal",("Coal",1,true)},{"iron",("Iron",1,true)},{"gem",("Gem",1,true)},
-        {"clay",("Clay",1,true)},{"granite",("Granite",1,true)},{"copper",("Copper",2,true)},{"salt",("Salt",1,true)},{"obsidian",("Obsidian",2,true)},{"slate",("Slate",1,true)},{"sulfur",("Sulfur",2,true)},{"mithril",("Mithril",3,true)}};
+        {"clay",("Clay",1,true)},{"granite",("Granite",1,true)},{"copper",("Copper",2,true)},{"salt",("Salt",1,true)},{"obsidian",("Obsidian",2,true)},{"slate",("Slate",1,true)},{"sulfur",("Sulfur",2,true)},{"mithril",("Mithril",3,true)},
+        {"thyme",("Thyme",1,false)},{"chicory",("Chicory",1,false)},{"coneflower",("Coneflower",2,false)},{"silkweed",("Silkweed",2,false)},{"wirefiber",("Wire Fiber",2,false)},{"hemp",("Frost Hemp",3,false)},{"fungus",("Fungus",3,false)},{"bugloss",("Bugloss",4,false)},{"firebloom",("Firebloom",4,false)},{"ginseng",("Wild Ginseng",6,false)}};
     // districts whose material is a gem: it counts as a Gem in the stockpile
     public static readonly HashSet<string> GEMS = new HashSet<string> { "diamond", "emerald", "ruby" };
 
     public static readonly ShopItem[] SHOP = {
         new ShopItem{g="Tools",k="axe",n="Sharper axe",d="Axe hits harder",c=30,m=1.8f},
         new ShopItem{g="Tools",k="pick",n="Tempered pickaxe",d="Pickaxe hits harder",c=30,m=1.8f},
+        new ShopItem{g="Tools",k="sickle",n="Honed sickle",d="Sickle cuts harder",c=30,m=1.8f},
         new ShopItem{g="Tools",k="swing",n="Quick hands",d="Swing 10% faster",c=60,m=1.9f,max=10},
         new ShopItem{g="Tools",k="luck",n="Lucky strike",d="8% more chance of a double hit",c=120,m=2,max=8},
         new ShopItem{g="Tools",k="bonus",n="Rich veins",d="10% more chance of an extra drop",c=100,m=1.9f,max=10},
@@ -87,6 +119,9 @@ public static partial class Data
         new ShopItem{g="Trade and land",k="saw",n="Better saw blade",d="Wood sells for 25% more",c=900,m=1.9f},
         new ShopItem{g="Trade and land",k="cart",n="Delivery cart",d="Sells a full backpack for you, keeping 50% (+12.5% per level)",c=220,m=2.4f,max=4},
         new ShopItem{g="Trade and land",k="smelt",n="Ore smelter",d="Stone, coal and iron sell for 25% more",c=1200,m=1.9f},
+        new ShopItem{g="Trade and land",k="press",n="Herb drying racks",d="Herbs sell for 25% more",c=1500,m=1.9f},
+        new ShopItem{g="Trade and land",k="compost",n="Rich compost",d="Herbs grow back sooner",c=60,m=1.8f,max=12},
+        new ShopItem{g="Trade and land",k="satchel",n="Herbalist's satchel",d="6% more chance of an extra herb",c=400,m=2,max=10},
         new ShopItem{g="Trade and land",k="seeds",n="Forester's seeds",d="Trees grow back sooner",c=60,m=1.8f,max=12},
         new ShopItem{g="Trade and land",k="geo",n="Prospector's survey",d="Rocks come back sooner",c=60,m=1.8f,max=12},
         new ShopItem{g="Helpers",k="train",n="Helper training",d="Helpers move and work 20% faster",c=400,m=2.2f,max=8},
@@ -104,7 +139,8 @@ public static partial class Data
     public static readonly Dictionary<string, Env> ENV = new Dictionary<string, Env> {
         {"base",new Env{fog=0xb8a890,dens=.012f,floor=0xffffff,sun=3.4f}},
         {"wood",new Env{fog=0xac9c88,dens=.015f,floor=0xffffff,sun=3.4f}},
-        {"mine",new Env{fog=0x8c7c70,dens=.019f,floor=0x8a8078,sun=2.7f}}};
+        {"mine",new Env{fog=0x8c7c70,dens=.019f,floor=0x8a8078,sun=2.7f}},
+        {"herb",new Env{fog=0x8aa884,dens=.017f,floor=0xb8e0a0,sun=3.1f}}};
     // leaf colour per kind per season
     public static readonly Vector3[][] LEAFK = {
         new[]{new Vector3(1.1f,1.25f,.9f),new Vector3(1,1,1),new Vector3(1.2f,.9f,.6f),new Vector3(5,5.5f,6.3f)},

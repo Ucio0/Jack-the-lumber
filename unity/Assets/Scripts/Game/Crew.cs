@@ -40,7 +40,7 @@ public partial class Game
 
     Helper MakeHelper(Worker w)
     {
-        bool miner = w.c == "miner"; var g = wld.Person(miner ? wld.linen : wld.plaidGreen, miner ? "helmet" : "beanie");
+        bool miner = w.c == "miner", herb = w.c == "botanist"; var g = wld.Person(miner ? wld.linen : herb ? wld.apron : wld.plaidGreen, miner ? "helmet" : "beanie");
         var b = new Helper { g = g, w = w };
         int li = 0, ai = 0;
         foreach (Transform c in g)
@@ -49,7 +49,7 @@ public partial class Game
             if (Mathf.Abs(c.localPosition.y - .92f) < .01f && li < 2) b.legs[li++] = c;
             else if (Mathf.Abs(c.localPosition.y - 1.43f) < .01f && ai < 2) b.arms[ai++] = c;
         }
-        vil.ToolIn(b.arms[1], miner ? "pick" : "axe");
+        vil.ToolIn(b.arms[1], miner ? "pick" : herb ? "sickle" : "axe");
         if (miner) { b.cargo = Sc.Mesh(wld.chunk, wld.rockMats[0], g); b.cargo.At(0, 1.3f, -.3f); b.cargo.Sc1(1.6f); }
         else { b.cargo = Sc.Mesh(wld.logGeo, wld.logMat, g); b.cargo.At(-.26f, 1.58f, 0); b.cargo.RotY(Mathf.PI / 2); }
         b.cargo.Vis(false);
@@ -57,7 +57,7 @@ public partial class Game
         b.tag = Label.Make(w.n, g, V(0, 2.15f, 0), .26f);
         helpers.Add(b); liveOf[w] = b; return b;
     }
-    void TagTick(Helper b) { if (b.tagN == b.w.n) return; b.tagN = b.w.n; b.tag.Set(b.w.n, Painter.Hex(b.w.c == "miner" ? "#ffd9a0" : "#c8f0b0")); }
+    void TagTick(Helper b) { if (b.tagN == b.w.n) return; b.tagN = b.w.n; b.tag.Set(b.w.n, Painter.Hex(b.w.c == "miner" ? "#ffd9a0" : b.w.c == "botanist" ? "#e0c8ff" : "#c8f0b0")); }
     void KillHelper(Helper b) { Label.all.Remove(b.tag); Destroy(b.tag.gameObject); Destroy(b.g.gameObject); helpers.Remove(b); liveOf.Remove(b.w); }
 
     // where a worker should head next so it passes through the gates
@@ -73,7 +73,7 @@ public partial class Game
     public void Hire(string c)
     {
         long k = Rules.HireCost(); if (S.wk.Count >= WMAX || S.coins < k) { Sfx("deny"); return; }
-        S.coins -= k; var w = Rules.MkW(c, S.lv[c == "miner" ? "mine" : "wood"]); S.wk.Add(w); HUD.Toast(w.n + " joined as a " + c + "!", 3); Sfx("buy"); S.Save();
+        S.coins -= k; var w = Rules.MkW(c, Mathf.Min(S.lv[c == "miner" ? "mine" : c == "botanist" ? "herb" : "wood"], (c == "botanist" ? NH : NR) - 1)); S.wk.Add(w); HUD.Toast(w.n + " joined as a " + c + "!", 3); Sfx("buy"); S.Save();
     }
 
     void CrewTick(float dt)
@@ -84,7 +84,7 @@ public partial class Game
             foreach (var w in S.wk)
             {
                 if (Rules.Wrl(w) == realm) continue; int ri = Mathf.Min(w.d, S.lv[Rules.Wrl(w)]); w.d = ri; w.en = Mathf.Min(100, w.en + dt * 3);
-                w.st = "Working the " + (w.c == "miner" ? "Mine" : "Forest") + " while you are away"; inc += Rules.WkRate(w, ri, bf); w.AddPx(ri, dt * .05f * (w.tr == 2 ? 1.5f : 1));
+                w.st = "Working the " + (w.c == "miner" ? "Mine" : w.c == "botanist" ? "Herb Wilds" : "Forest") + " while you are away"; inc += Rules.WkRate(w, ri, bf); w.AddPx(ri, dt * .05f * (w.tr == 2 ? 1.5f : 1));
             }
             passAcc += inc * dt; if (passAcc >= 1) { int c = Mathf.FloorToInt(passAcc); passAcc -= c; Earn(c); }
         }
@@ -95,11 +95,11 @@ public partial class Game
         float quick = (1 + S.up["train"] * .2f + S.pk["meals"] * .08f) * (1 + Rules.Ab("crew")) * (S.pet == "cat" ? 1.05f : 1);
         if (realm != "base")
         {
-            var nodes = realm == "wood" ? wld.trees : wld.rocks; string want = realm == "wood" ? "lumberjack" : "miner";
+            var nodes = realm == "wood" ? wld.trees : realm == "herb" ? wld.herbs : wld.rocks; string want = Data.ClassOf(realm);
             foreach (var b in helpers)
             {
                 var w = b.w; if (w.c != want) continue;
-                int ri = Mathf.Min(w.d, S.lv[realm]); w.d = ri; int prof = Rules.ProfLv(w, ri); string dn = DIST[Off() + ri].n;
+                int ri = Mathf.Min(w.d, Mathf.Min(S.lv[realm], Cnt() - 1)); w.d = ri; int prof = Rules.ProfLv(w, ri); string dn = DIST[Off() + ri].n;
                 void Go(float tx, float tz, bool direct = false)
                 {
                     var to = direct ? new Vector2(tx, tz) : Route(b, tx, tz); float dx = to.x - b.x, dz = to.y - b.z, d = hypot(dx, dz); if (d == 0) d = 1;
@@ -125,7 +125,7 @@ public partial class Game
                 }
                 else
                 {
-                    if (ri == S.level && S.level < NR && S.prog >= DIST[Off() + ri].goal - 1) { w.st = "Afraid of the guardian, waiting it out"; b.goal = null; if (hypot(b.x - 2, b.z - 3) > 1.5f) Go(2, 3); continue; }
+                    if (ri == S.level && S.level < Cnt() && S.prog >= DIST[Off() + ri].goal - 1) { w.st = "Afraid of the guardian, waiting it out"; b.goal = null; if (hypot(b.x - 2, b.z - 3) > 1.5f) Go(2, 3); continue; }
                     if (w.en <= 0) { int used = S.wk.FindAll(x => x.bed).Count; bool bed = used < Rules.Beds(); if (bed) w.bed = true; b.rest = new Helper.Rest { phase = "walk", bed = bed }; b.goal = null; continue; }
                     if (b.goal == null || b.goal.state != "up" || b.goal.d != Off() + ri)
                     {
@@ -134,11 +134,11 @@ public partial class Game
                         b.goal = best;
                     }
                     var tg = b.goal;
-                    if (tg == null) { w.st = "Waiting for " + (realm == "mine" ? "rocks" : "trees") + " to return in " + dn; if (hypot(b.x, b.z) > 6) Go(2, 3); continue; }
+                    if (tg == null) { w.st = "Waiting for " + (realm == "mine" ? "rocks" : realm == "herb" ? "herbs" : "trees") + " to return in " + dn; if (hypot(b.x, b.z) > 6) Go(2, 3); continue; }
                     if (hypot(tg.x - b.x, tg.z - b.z) > (tg.rock ? 1.45f : 1.15f)) { w.st = "Walking to " + dn; Go(tg.x, tg.z); }
                     else
                     {
-                        w.st = (tg.rock ? "Mining in " : "Chopping in ") + dn; b.face = Mathf.Atan2(tg.x - b.x, tg.z - b.z);
+                        w.st = (tg.rock ? "Mining in " : tg.herb ? "Gathering in " : "Chopping in ") + dn; b.face = Mathf.Atan2(tg.x - b.x, tg.z - b.z);
                         w.en -= dt * 100 / Rules.WorkSeconds(w); b.work += dt * quick * (1 + .1f * (w.str - 1)) * (1 + .07f * prof) * (w.en < 20 ? .6f : 1);
                         if ((b.tap += dt) > .9f)
                         {
@@ -152,9 +152,9 @@ public partial class Game
                         }
                         if (b.work > 2 + Mathf.Min(tg.max, 60) * .4f)
                         {
-                            b.work = 0; var K = (tg.rock ? ROCKS : KINDS)[tg.k]; b.load = new Dictionary<string, int> { { K.item, K.drops } };
+                            b.work = 0; var K = tg.Kd; b.load = new Dictionary<string, int> { { K.item, K.drops } };
                             b.extra = ITEMS[K.item].v * K.drops * (DIST[tg.d].val * (1 + .06f * prof) * (1 + .04f * (w.str - 1)) - 1);
-                            if (tg.rock) Shatter(tg, false, true); else { Fell(tg); tg.carried = true; }
+                            if (tg.herb) HerbCut(tg, false, true); else if (tg.rock) Shatter(tg, false, true); else { Fell(tg); tg.carried = true; }
                             int was = prof; w.AddPx(ri, w.tr == 2 ? 1.5f : 1); w.tot += 1;
                             if (Rules.ProfLv(w, ri) > was) { HUD.Toast(w.n + " reached proficiency " + Rules.ProfLv(w, ri) + " in " + dn, 4); Sfx("power"); }
                         }
@@ -298,7 +298,7 @@ public partial class Game
                         if (petRam <= 0)
                         {
                             petRam = petHappy > 0 ? .8f : 1.2f; petLunge = .3f;
-                            float dmg = .7f * (1 + S.up["pick"] * .8f) * (1 + Rules.Ab("dmg")) * (1 + Rules.GearDmg(true)) * (1 + Rules.FgDmg(true)); t.hp -= dmg;
+                            float dmg = .7f * (1 + S.up["pick"] * .8f) * (1 + Rules.Ab("dmg")) * (1 + Rules.GearDmg("mine")) * (1 + Rules.FgDmg("mine")); t.hp -= dmg;
                             float f0 = me.fovK, k0 = me.kick, s0 = me.stop; Sfx("pick"); Strike(t, false, pet.x, pet.z); me.fovK = f0; me.kick = k0; me.stop = s0;
                             if (t.hp <= 0) { Shatter(t); petBusyK = null; petT = .8f; }
                         }

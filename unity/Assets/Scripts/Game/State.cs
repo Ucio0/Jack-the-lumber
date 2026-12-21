@@ -21,27 +21,30 @@ public class Worker
 public class State
 {
     public long coins, run, life, t, clsT, chT; // clsT, chT: when the class / the looks were last changed (ms)
-    public int acorns, rebirths, total, mined, houses, hc, pl, br, pt;
+    public int acorns, rebirths, total, mined, picked, houses, hc, pl, br, pt;
     public float extra;
     public string cls = "", rl = "base", pet;
     public Dictionary<string, int> pk = new Dictionary<string, int>(), ach = new Dictionary<string, int>(), up = new Dictionary<string, int>();
-    public Dictionary<string, int> inv = new Dictionary<string, int> { { "pine", 0 }, { "oak", 0 }, { "birch", 0 }, { "stone", 0 }, { "coal", 0 }, { "iron", 0 }, { "gem", 0 }, { "clay", 0 }, { "granite", 0 }, { "copper", 0 }, { "salt", 0 }, { "obsidian", 0 }, { "slate", 0 }, { "sulfur", 0 }, { "mithril", 0 } };
+    public Dictionary<string, int> inv = new Dictionary<string, int> { { "thyme", 0 }, { "chicory", 0 }, { "coneflower", 0 }, { "silkweed", 0 }, { "wirefiber", 0 }, { "hemp", 0 }, { "fungus", 0 }, { "bugloss", 0 }, { "firebloom", 0 }, { "ginseng", 0 }, { "pine", 0 }, { "oak", 0 }, { "birch", 0 }, { "stone", 0 }, { "coal", 0 }, { "iron", 0 }, { "gem", 0 }, { "clay", 0 }, { "granite", 0 }, { "copper", 0 }, { "salt", 0 }, { "obsidian", 0 }, { "slate", 0 }, { "sulfur", 0 }, { "mithril", 0 } };
     public Dictionary<string, int> made = new Dictionary<string, int> { { "wood", 0 }, { "stone", 0 }, { "gem", 0 }, { "iron", 0 } };
     public Dictionary<string, int> cut = new Dictionary<string, int> { { "emerald", 0 }, { "diamond", 0 } };
     public Dictionary<string, int> cq = new Dictionary<string, int>(); // summed quality of the cut stones in stock
     public Dictionary<string, int> art = new Dictionary<string, int>(), gear = new Dictionary<string, int>(), geq = new Dictionary<string, int>(), mat = new Dictionary<string, int>();
-    public Dictionary<string, int> fg = new Dictionary<string, int> { { "a", 0 }, { "p", 0 } };
+    public Dictionary<string, int> fg = new Dictionary<string, int> { { "a", 0 }, { "p", 0 }, { "s", 0 } };
     public Dictionary<string, int> bk = new Dictionary<string, int>(), pets = new Dictionary<string, int>();
-    public Dictionary<string, int> lv = new Dictionary<string, int> { { "wood", 0 }, { "mine", 0 } }, pg = new Dictionary<string, int> { { "wood", 0 }, { "mine", 0 } };
+    public Dictionary<string, int> lv = new Dictionary<string, int> { { "wood", 0 }, { "mine", 0 }, { "herb", 0 } }, pg = new Dictionary<string, int> { { "wood", 0 }, { "mine", 0 }, { "herb", 0 } };
     public Dictionary<string, int> cosOwn = new Dictionary<string, int>();
     public Dictionary<string, string> cosEq = new Dictionary<string, string>();
     public List<Acc> acc = new List<Acc>();
     public List<Worker> wk = new List<Worker>();
+    // kept across prestiges: prestige points ever gained, best districts cleared per realm, botanist unlocked / shown
+    public int pts, bestW, bestM, herbOpen, herbSeen;
+    public Dictionary<string, int> pot = new Dictionary<string, int>(); // bottled potions from the alchemy bench
     public Dictionary<string, object> ch; // character from the creator (later batch); kept as raw data
 
     public State() { foreach (var s in Data.SHOP) up[s.k] = 0; foreach (var q in Data.PERKS) pk[q.k] = 0; }
 
-    string RK { get { return Game.realm == "mine" ? "mine" : "wood"; } }
+    string RK { get { return Game.realm == "mine" ? "mine" : Game.realm == "herb" ? "herb" : "wood"; } }
     public int level { get { return lv[RK]; } set { lv[RK] = value; } }
     public int prog { get { return pg[RK]; } set { pg[RK] = value; } }
     public int Bag() { int n = 0; foreach (var v in inv.Values) n += v; return n; }
@@ -67,9 +70,9 @@ public class State
         var accL = new List<object>();
         foreach (var a in acc) accL.Add(new Dictionary<string, object> { { "id", a.id }, { "t", a.t }, { "s", a.s }, { "on", a.on }, { "q", a.q } });
         return new Dictionary<string, object> {
-            {"coins",coins},{"run",run},{"life",life},{"t",t},{"clsT",clsT},{"chT",chT},{"acorns",acorns},{"rebirths",rebirths},{"total",total},{"mined",mined},{"houses",houses},{"hc",hc},{"pl",pl},{"br",br},{"pt",pt},
+            {"coins",coins},{"run",run},{"life",life},{"t",t},{"clsT",clsT},{"chT",chT},{"acorns",acorns},{"rebirths",rebirths},{"total",total},{"mined",mined},{"picked",picked},{"houses",houses},{"hc",hc},{"pl",pl},{"br",br},{"pt",pt},
             {"extra",extra},{"cls",cls},{"rl",rl},{"pet",pet},{"pk",pk},{"ach",ach},{"up",up},{"inv",inv},{"made",made},{"cut",cut},{"cq",cq},{"art",art},{"gear",gear},{"geq",geq},{"mat",mat},{"fg",fg},
-            {"bk",bk},{"pets",pets},{"lv",lv},{"pg",pg},{"cos",new Dictionary<string,object>{{"own",cosOwn},{"eq",cosEq}}},{"acc",accL},{"ch",ch},{"wk",WkL()}};
+            {"pts",pts},{"bestW",bestW},{"bestM",bestM},{"herbOpen",herbOpen},{"herbSeen",herbSeen},{"pot",pot},{"bk",bk},{"pets",pets},{"lv",lv},{"pg",pg},{"cos",new Dictionary<string,object>{{"own",cosOwn},{"eq",cosEq}}},{"acc",accL},{"ch",ch},{"wk",WkL()}};
     }
     List<object> WkL()
     {
@@ -98,15 +101,16 @@ public class State
                 if (!d.TryGetValue(k, out var v) || !(v is Dictionary<string, object> o)) return;
                 foreach (var kv in o) if (kv.Value is double x) into[kv.Key] = (int)x;
             }
-            S.coins = L("coins"); S.run = L("run"); S.life = L("life"); S.t = L("t"); S.clsT = L("clsT"); S.chT = L("chT"); S.acorns = I("acorns"); S.rebirths = I("rebirths"); S.total = I("total"); S.mined = I("mined");
+            S.coins = L("coins"); S.run = L("run"); S.life = L("life"); S.t = L("t"); S.clsT = L("clsT"); S.chT = L("chT"); S.acorns = I("acorns"); S.rebirths = I("rebirths"); S.total = I("total"); S.mined = I("mined"); S.picked = I("picked");
             S.houses = I("houses"); S.hc = I("hc"); S.pl = I("pl"); S.br = I("br"); S.pt = I("pt");
             S.extra = d.TryGetValue("extra", out var ex) && ex is double exd ? (float)exd : 0;
-            S.cls = Str("cls", ""); S.rl = Str("rl", "base"); if (S.rl != "wood" && S.rl != "mine") S.rl = "base";
+            S.pts = I("pts"); S.bestW = I("bestW"); S.bestM = I("bestM"); S.herbOpen = I("herbOpen"); S.herbSeen = I("herbSeen");
+            S.cls = Str("cls", ""); S.rl = Str("rl", "base"); if (S.rl != "wood" && S.rl != "mine" && !(S.rl == "herb" && S.herbOpen != 0)) S.rl = "base";
             S.pet = Str("pet", null); if (S.pet != null && !Data.PETS.ContainsKey(S.pet)) S.pet = null;
-            foreach (var (k, into) in new (string, Dictionary<string, int>)[] { ("pk", S.pk), ("ach", S.ach), ("up", S.up), ("inv", S.inv), ("made", S.made), ("cut", S.cut), ("cq", S.cq), ("art", S.art), ("gear", S.gear), ("geq", S.geq), ("mat", S.mat), ("fg", S.fg), ("bk", S.bk), ("pets", S.pets), ("lv", S.lv), ("pg", S.pg) }) Into(k, into);
+            foreach (var (k, into) in new (string, Dictionary<string, int>)[] { ("pk", S.pk), ("ach", S.ach), ("up", S.up), ("inv", S.inv), ("made", S.made), ("cut", S.cut), ("cq", S.cq), ("art", S.art), ("gear", S.gear), ("geq", S.geq), ("mat", S.mat), ("fg", S.fg), ("bk", S.bk), ("pets", S.pets), ("lv", S.lv), ("pg", S.pg), ("pot", S.pot) }) Into(k, into);
             // saves from before the one-set rule: keep the set with more pieces on
             int Worn(string set) { int n = 0; foreach (var p in Data.GEAR[set].p) if (Get(S.geq, set + "_" + p.sl) != 0 && Get(S.gear, set + "_" + p.sl) != 0) n++; return n; }
-            if (Worn("lj") > 0 && Worn("mn") > 0) { string off = Worn("mn") > Worn("lj") ? "lj" : "mn"; foreach (var p in Data.GEAR[off].p) S.geq[off + "_" + p.sl] = 0; }
+            { string keep = null; int top = 0; foreach (var g in Data.GEAR.Keys) if (Worn(g) > top) { keep = g; top = Worn(g); } if (keep != null) foreach (var g in Data.GEAR) if (g.Key != keep) foreach (var p in g.Value.p) S.geq[g.Key + "_" + p.sl] = 0; }
             if (d.TryGetValue("cos", out var co) && co is Dictionary<string, object> cos)
             {
                 if (cos.TryGetValue("own", out var ow) && ow is Dictionary<string, object> own) foreach (var kv in own) if (kv.Value is double) S.cosOwn[kv.Key] = 1;
@@ -119,12 +123,15 @@ public class State
                 foreach (var o in wl) if (o is Dictionary<string, object> a && a.TryGetValue("c", out var cv) && cv is string cs)
                     {
                         double D(string k, double def) { return a.TryGetValue(k, out var v) && v is double x && !double.IsNaN(x) ? x : def; }
-                        var w = new Worker { id = D("id", 0), n = a.TryGetValue("n", out var nv) && nv is string ns ? ns : "Worker", c = cs, d = Mathf.Clamp((int)D("d", 0), 0, Data.NR - 1), str = (int)D("str", 1), spd = (int)D("spd", 1), end = (int)D("end", 1), en = (float)D("en", 100), tr = Mathf.Clamp((int)D("tr", 0), 0, 3), tot = (float)D("tot", 0) };
+                        var w = new Worker { id = D("id", 0), n = a.TryGetValue("n", out var nv) && nv is string ns ? ns : "Worker", c = cs, d = Mathf.Clamp((int)D("d", 0), 0, (cs == "botanist" ? Data.NH : Data.NR) - 1), str = (int)D("str", 1), spd = (int)D("spd", 1), end = (int)D("end", 1), en = (float)D("en", 100), tr = Mathf.Clamp((int)D("tr", 0), 0, 3), tot = (float)D("tot", 0) };
                         if (a.TryGetValue("px", out var pv) && pv is Dictionary<string, object> pd) foreach (var kv in pd) if (kv.Value is double x) w.px[kv.Key] = (float)x;
                         S.wk.Add(w);
                     }
             if (d.TryGetValue("ch", out var chv) && chv is Dictionary<string, object> chd) S.ch = chd;
-            foreach (var r in new[] { "wood", "mine" }) S.lv[r] = Mathf.Clamp(S.lv[r], 0, Data.NR);
+            foreach (var r in Data.REALMS) S.lv[r] = Mathf.Clamp(S.lv[r], 0, Data.Count(r));
+            // older saves never counted lifetime points: take what is held plus what was spent on perks
+            if (!d.ContainsKey("pts")) { int spent = 0; foreach (var q in Data.PERKS) for (int i = 0; i < Get(S.pk, q.k); i++) spent += Rules.Pseq(i) * q.c; S.pts = S.acorns + spent; }
+            S.bestW = Math.Max(S.bestW, S.lv["wood"]); S.bestM = Math.Max(S.bestM, S.lv["mine"]);
         }
         catch (Exception e) { Keep(raw); Debug.LogWarning("Save could not be read: " + e.Message); }
         return S;

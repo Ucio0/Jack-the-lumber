@@ -45,8 +45,10 @@ public class Grass
     {
         if (!visible || winter) return;
         bool inBase = Game.realm == "base";
+        // batches were cut in forest-sized sectors: the herb realm has wider ones
+        int Sector(int i) { if (Game.realm != "herb") return i; var p = World.Polar((180 + 360f / Data.NR * i) * Mathf.Deg2Rad, 40); return World.SectorOf(p.x, p.y); }
         foreach (var (part, b) in batches)
-            if (part == 0 || (inBase ? part <= Data.NR : Game.Open(Game.Off() + (part - 1) % Data.NR))) // nothing behind a rock wall
+            if (part == 0 || (inBase ? part <= Data.NR : Game.Open(Game.Off() + Sector((part - 1) % Data.NR)))) // nothing behind a rock wall
                 Graphics.DrawMeshInstanced(mesh, 0, mat, b, b.Length, null, ShadowCastingMode.Off, true);
     }
 }
