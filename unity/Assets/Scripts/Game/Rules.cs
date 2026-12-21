@@ -39,7 +39,7 @@ public static partial class Data
         {"wood",("Lumberjack","axe","Forest realm")},{"mine",("Miner","pick","Mine realm")},{"village",("Base","home","Village and wealth")},{"time",("Time","hourglass","Growth, travel and rest")}};
     public static readonly Dictionary<string, Buff> BUFFS = new Dictionary<string, Buff> {
         {"coffee",new Buff{n="Coffee rush",c=0xff7a3c,t=15,i="coffee",d="Swing twice as fast"}},
-        {"axe",new Buff{n="Golden tools",c=0xffd23f,t=12,i="tools",d="Damage x6"}},
+        {"axe",new Buff{n="Golden tools",c=0xffd23f,t=12,i="tools",d="Damage x2"}},
         {"magnet",new Buff{n="Loot magnet",c=0x4aa8ff,t=20,i="magnet",d="Loot flies to you"}},
         {"double",new Buff{n="Double pay",c=0x66e055,t=25,i="moneybag",d="Sales pay x2"}}};
     public static readonly string[] COSK = { "tool", "glove", "roof", "lamp" };

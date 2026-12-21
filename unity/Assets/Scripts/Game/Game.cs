@@ -20,7 +20,7 @@ public partial class Game : MonoBehaviour
     public static int tool; public static Node aimT; float travelCD, denyT, stepAt, cartT, orbT = 5, streakT, comboT, saveT, achT; int streak, combo; bool sellReady; public static bool menu;
     public class Log { public Transform m; public float vy, mult; public string item; }
     public static readonly List<Log> logs = new List<Log>();
-    public class Orb { public Transform g; public Spr sp; public Label tag; public Transform halo; public float x, z, life; public string type; }
+    public class Orb { public Transform g, item, ring; public Label tag; public float x, z, life; public string type; }
     public static readonly List<Orb> orbs = new List<Orb>();
     public void Sfx(string name, float v = 1) { Snd.Play(name, v); }
     static readonly Dictionary<string, string> REALM_NAMES = new Dictionary<string, string> { { "base", "Your base" }, { "wood", "The Forest" }, { "mine", "The Mine" } };
@@ -126,8 +126,7 @@ public partial class Game : MonoBehaviour
         var D = DIST[Off() + S.level]; if (S.prog >= D.goal) return; S.prog++;
         if (S.prog >= D.goal)
         {
-            HUD.Toast("Quest complete! The " + D.n + " guardian awakens", 5); Sfx("creak"); HUD.Flash(.6f);
-            SpawnBoss();
+            HUD.Toast("Quest complete! The " + D.n + " guardian is waiting", 5); Sfx("creak"); HUD.Flash(.6f);
         }
         wld.PaintGates();
     }
@@ -179,7 +178,7 @@ public partial class Game : MonoBehaviour
     float Damage(Node t, bool lucky) { return Damage(t.rock, lucky); }
     float Damage(bool rock, bool lucky)
     {
-        return (1 + S.up[rock ? "pick" : "axe"] * .8f) * (1 + Rules.Ab("dmg")) * (1 + Rules.GearDmg(rock)) * (1 + Rules.FgDmg(rock)) * (1 + S.pk[rock ? "mblood" : "wblood"] * .08f) * (S.cls == (rock ? "miner" : "lumberjack") ? 1.15f : 1) * (Rules.Buff("axe") ? 6 : 1) * (1 + Rules.GloveB(1)) * (1 + Rules.ToolB(0) + Rules.BonusDmg()) * (lucky ? 2 : 1);
+        return (1 + S.up[rock ? "pick" : "axe"] * .8f) * (1 + Rules.Ab("dmg")) * (1 + Rules.GearDmg(rock)) * (1 + Rules.FgDmg(rock)) * (1 + S.pk[rock ? "mblood" : "wblood"] * .08f) * (S.cls == (rock ? "miner" : "lumberjack") ? 1.15f : 1) * (Rules.Buff("axe") ? 2 : 1) * (1 + Rules.GloveB(1)) * (1 + Rules.ToolB(0) + Rules.BonusDmg()) * (lucky ? 2 : 1);
     }
     int DropCount(Node t) { var k = (t.rock ? ROCKS : KINDS)[t.k]; return k.drops + (Random.value < S.up["bonus"] * .1f + Rules.Ab("drop") + Rules.FgX(t.rock) + S.pk[t.rock ? "mharvest" : "wharvest"] * .04f ? 1 : 0); }
     float Dist(Node t) { return hypot(t.x - me.x, t.z - me.z); }
@@ -309,6 +308,7 @@ public partial class Game : MonoBehaviour
         else if (Input.GetKeyDown(KeyCode.Space) && cine == null && hook == null && me.y <= .02f && me.stun <= 0) { me.vy = 8.2f; me.y = .02f; Sfx("step"); }
         if (Settings.Down("throw")) ThrowTool();
         if (Settings.Down("hook")) Grapple();
+        if (Input.GetKeyDown(KeyCode.L) && BossReady) SpawnBoss();
         if (Input.GetKeyDown(KeyCode.E)) Interact();
     }
     public void Select(int i) { if (i == tool) return; tool = i; me.equip = 0; me.swing = 0; Sfx("step"); }
@@ -372,32 +372,46 @@ public partial class Game : MonoBehaviour
     }
 
     // ---------- power-ups
-    static Dictionary<string, Texture2D> orbTex = new Dictionary<string, Texture2D>();
-    static Texture2D OrbTex(string type)
+    // power-ups are solid little pickups that stand on the ground: a stone base, a ring of its colour and the thing itself
+    static void OrbModel(string type, Transform p)
     {
-        if (orbTex.TryGetValue(type, out var t)) return t;
-        var b = BUFFS[type]; var p = new Painter(256, 256); var col = Painter.Hex(b.c);
-        for (int y = 0; y < 256; y++) for (int x = 0; x < 256; x++)
-            {
-                float d = hypot(x + .5f - 128, y + .5f - 110); if (d > 87) continue;
-                float u = Mathf.Clamp01((hypot(x + .5f - 128, y + .5f - 128) - 10) / 90f);
-                var c = u < .35f ? Color.Lerp(Color.white, col, u / .35f) : Color.Lerp(col, new Color(0, 0, 0, .67f), (u - .35f) / .65f);
-                p.Blend(x, y, c, Mathf.Clamp01(86.5f - d));
-            }
-        var ring = new List<Vector2>(); for (int i = 0; i <= 64; i++) { float a = i / 64f * TAU; ring.Add(new Vector2(128 + Mathf.Cos(a) * 86, 110 + Mathf.Sin(a) * 86)); }
-        p.Stroke(ring, 10, Color.white);
-        var ic = Icons.Get(b.i); var src = new Painter(64, 64); var px = ic.GetPixels(); for (int y = 0; y < 64; y++) for (int x = 0; x < 64; x++) src.px[(63 - y) * 64 + x] = px[y * 64 + x];
-        p.Draw(src, 78, 64, 100, 100);
-        return orbTex[type] = p.ToTexture(true, false, true);
+        var wood = Kit.Flat(0x7a4a24); var steel = Kit.Flat(0xd4dae0, .3f, .8f); var gold = Kit.Flat(0xffc83a, .25f, .85f, 0x4a3000);
+        switch (type)
+        {
+            case "coffee":
+                var enamel = Kit.Flat(0xe8563a, .3f);
+                Sc.Cyl(.23f, .19f, .42f, enamel, 0, .21f, 0, p, 20); Sc.Cyl(.2f, .2f, .02f, Kit.Flat(0x3a2012, .2f), 0, .425f, 0, p, 20);
+                Sc.Mesh(Geo.Torus(.235f, .022f, 8, 24).RotateX(Mathf.PI / 2), Kit.Flat(0xf4efe2, .3f), p).At(0, .43f, 0);
+                Sc.Mesh(Geo.Torus(.13f, .035f, 8, 20), enamel, p).At(.26f, .22f, 0);
+                foreach (var (x, y, r) in new[] { (-.05f, .53f, .05f), (.04f, .64f, .042f), (-.02f, .74f, .03f) }) Sc.Ball(r, M.Basic(new Color(1, 1, 1, .55f), transparent: true, depthWrite: false), x, y, 0, p);
+                break;
+            case "axe":
+                Sc.Mesh(Geo.Cylinder(.24f, .3f, .24f, 14), new[] { World.I.barkMats[0], World.I.stumpTop, World.I.stumpTop }, p).At(0, .12f, 0);
+                var a = Sc.Group(.02f, .24f, 0, p); a.Rot(0, 0, -.55f);
+                Sc.Cyl(.035f, .042f, .66f, wood, 0, .36f, 0, a, 10); Sc.Box(.3f, .2f, .07f, gold, .11f, .06f, 0, a); Sc.Box(.07f, .27f, .05f, gold, .28f, .06f, 0, a); Sc.Box(.1f, .09f, .09f, gold, -.08f, .06f, 0, a);
+                break;
+            case "magnet":
+                var red = Kit.Flat(0xd8342c, .3f, .2f);
+                Sc.Mesh(Geo.Torus(.22f, .085f, 10, 28, Mathf.PI), red, p).At(0, .36f, 0);
+                foreach (var s in new[] { -1, 1 }) { Sc.Cyl(.085f, .085f, .2f, red, s * .22f, .26f, 0, p, 14); Sc.Cyl(.087f, .087f, .15f, steel, s * .22f, .085f, 0, p, 14); }
+                foreach (var (x, z) in new[] { (0f, .2f), (-.06f, -.15f), (.1f, .02f) }) Sc.Cyl(.045f, .045f, .02f, gold, x, .01f, z, p, 12);
+                break;
+            default:
+                foreach (var (x, z, n) in new[] { (-.16f, .02f, 7), (.1f, -.08f, 10), (.14f, .2f, 4) })
+                    for (int i = 0; i < n; i++) Sc.Cyl(.11f, .11f, .032f, gold, x + rnd(-.008f, .008f), .02f + i * .036f, z + rnd(-.008f, .008f), p, 20);
+                Sc.Cyl(.11f, .11f, .032f, gold, -.2f, .11f, .24f, p, 20).Rot(1.2f, .3f, 0);
+                break;
+        }
     }
     void AddOrb(string type, float px, float pz)
     {
-        var b = BUFFS[type]; var g = Sc.Group(px, 1.3f, pz);
-        var sp = Spr.Make(OrbTex(type), false, false, g); sp.size = 1.9f; sp.t.localPosition = V(0, .2f, 0);
-        var bc = C(b.c); var halo = Sc.Mesh(Geo.Sphere(.55f, 16, 12), M.Basic(new Color(bc.r, bc.g, bc.b, .22f), transparent: true, additive: true, depthWrite: false), g, false);
-        Sc.Mesh(Geo.Cylinder(.05f, .05f, 14, 8, 1, true).Translate(0, 7, 0), M.Basic(new Color(bc.r, bc.g, bc.b, .35f), transparent: true, depthWrite: false), g, false);
-        var tag = Label.Make(b.n, sp.t, V(0, -.78f, 0), .2f);
-        orbs.Add(new Orb { g = g, sp = sp, halo = halo, tag = tag, x = px, z = pz, type = type, life = 40 });
+        var b = BUFFS[type]; var g = Sc.Group(px, 0, pz); var bc = C(b.c);
+        Sc.Cyl(.52f, .6f, .16f, wld.stoneWall, 0, .08f, 0, g, 20);
+        Sc.Cyl(.44f, .48f, .06f, Kit.Flat(0x3a332a, .9f), 0, .18f, 0, g, 20);
+        var ring = Sc.Mesh(Geo.Ring(.68f, .86f, 48).RotateX(-Mathf.PI / 2), M.Basic(new Color(bc.r, bc.g, bc.b, .7f), transparent: true, additive: true, depthWrite: false), g, false); ring.At(0, .04f, 0);
+        var item = Sc.Group(0, .21f, 0, g); OrbModel(type, item); item.Sc1(1.35f);
+        var tag = Label.Make(b.n, g, V(0, 1.45f, 0), .18f);
+        orbs.Add(new Orb { g = g, item = item, ring = ring, tag = tag, x = px, z = pz, type = type, life = 40 });
     }
     void KillOrb(Orb o) { if (o.tag != null) { Label.all.Remove(o.tag); Destroy(o.tag.gameObject); } Destroy(o.g.gameObject); }
     void Power(string type)
@@ -416,7 +430,8 @@ public partial class Game : MonoBehaviour
         }
         for (int i = orbs.Count - 1; i >= 0; i--)
         {
-            var o = orbs[i]; o.life -= dt; float bob = Mathf.Sin(clock * 3 + i) * .15f; o.sp.t.localPosition = V(0, .2f + bob, 0); o.halo.localPosition = V(0, bob, 0);
+            var o = orbs[i]; o.life -= dt; o.item.RotY(clock * .9f + i); o.ring.Sc1(1 + Mathf.Sin(clock * 3 + i) * .08f);
+            if (Random.value < dt * 3) fx.Burst(o.x + rnd(-.4f, .4f), rnd(.3f, .9f), o.z + rnd(-.4f, .4f), fx.sparkMat, 1, .5f);
             bool got = hypot(me.x - o.x, me.z - o.z) < 1.3f;
             if (got || o.life < 0) { if (got) Power(o.type); KillOrb(o); orbs.RemoveAt(i); }
         }
@@ -457,6 +472,7 @@ public partial class Game : MonoBehaviour
         System.Action<float, float, float> push = (cx, cz, r) => { float dx = me.x - cx, dz = me.z - cz, d = hypot(dx, dz); if (d < r && d > 0) { me.x = cx + dx / d * r; me.z = cz + dz / d * r; } };
         if (realm == "wood") foreach (var t in wld.trees) if (t.state == "up") push(t.x, t.z, .85f * t.s);
         if (realm == "mine") foreach (var t in wld.rocks) if (t.state == "up") push(t.x, t.z, 1.35f);
+        if (realm == "mine") { foreach (var x in new[] { -2.4f, 0, 2.4f }) push(x, -6.2f, 1.8f); }
         if (realm != "base") { foreach (var x in new[] { -1.8f, 0, 1.8f }) push(x, -3.8f, 1.3f); push(-1.6f, 10, .55f); push(1.6f, 10, .55f); }
         else vil.Collide(push);
         if (!Allowed(me.x, me.z))

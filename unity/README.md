@@ -51,7 +51,7 @@ The editor script in `Assets/Editor` switches the project to Linear colour on fi
 Nothing from v0.1 is left; the next step is testing in the editor.
 
 Controls: WASD move, Shift run, Space jump, mouse look (click to lock), 1/2 or wheel switch tools,
-F inspect the tool, G throw, 3 grapple (flies you to whatever the crosshair is on: ground, trees, rocks, buildings, pets and workers; Space lets go and you drop straight down), E sell or use a station, Tab Workshop, Esc close or free the mouse.
+F inspect the tool, G throw, 3 grapple (flies you to whatever the crosshair is on: ground, trees, rocks, buildings, pets and workers; Space lets go and you drop straight down), E sell or use a station, L call the guardian of a finished district, Tab Workshop, Esc close or free the mouse.
 
 ## Free assets
 On first open, `Assets/Editor/FreeAssets.cs` downloads a few CC0 photo textures from [Poly Haven](https://polyhaven.com)

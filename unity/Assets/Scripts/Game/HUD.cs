@@ -9,7 +9,7 @@ public class HUD : MonoBehaviour
 {
     public static HUD I;
     static string toast = "Loading the forest…"; static float toastT = 2, toastA = 1, flashA, flashT = 9, popT = 9;
-    public static string prompt; static long lastCoins = -1;
+    public static string prompt, bossPrompt; static long lastCoins = -1;
     class Fl { public string s; public Color c; public float x, y, size, dy, dx, dur, t; }
     static readonly List<Fl> floaters = new List<Fl>();
     static Texture2D flashTex; static Material glMat;
@@ -76,6 +76,7 @@ public class HUD : MonoBehaviour
             Text(r, prompt, 20, gold, true, TextAnchor.MiddleCenter);
             float tw = TextW(prompt, 20, true); if (Click(new Rect(W / 2 - tw / 2, r.y, tw, r.height)) && !g.BenchPrompt) g.Interact(); // benches need the E key
         }
+        if (bossPrompt != null && !Menu.Open) { Text(new Rect(40, H - 196 + 2, W - 80, 28), bossPrompt, 24, new Color(0, 0, 0, .9f), true, TextAnchor.MiddleCenter); Text(new Rect(40, H - 196, W - 80, 28), bossPrompt, 24, gold, true, TextAnchor.MiddleCenter); }
         if (toastA > 0 && toast != null) Text(new Rect(40, H - 100 - 26, W - 80, 26), toast, 18, A(Color.white, toastA), true, TextAnchor.MiddleCenter, false, false, true);
         Text(new Rect(12, H - 74 - 20, W - 24, 20), PackInfo(S), 14, Color.white, true, TextAnchor.MiddleCenter, false, false, true);
         Corner(S); Hotbar(); ToolButtons(); AchBanner();
