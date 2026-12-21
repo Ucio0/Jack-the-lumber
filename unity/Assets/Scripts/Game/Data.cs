@@ -126,6 +126,7 @@ public static partial class Data
         new ShopItem{g="Trade and land",k="geo",n="Prospector's survey",d="Rocks come back sooner",c=60,m=1.8f,max=12},
         new ShopItem{g="Helpers",k="train",n="Helper training",d="Helpers move and work 20% faster",c=400,m=2.2f,max=8},
         new ShopItem{g="Helpers",k="crewpay",n="Crew wages",d="Helpers earn 8% more per level",c=250,m=2,max=10},
+        new ShopItem{g="Helpers",k="carry",n="Carry capacity",d="Workers carry 3 more loads before walking back to sell",c=500,m=2.2f,max=6},
         new ShopItem{g="Helpers",k="crewstr",n="Crew strength",d="Helpers get 5% stronger per level",c=300,m=2,max=10}};
 
     // seasons and realm lighting

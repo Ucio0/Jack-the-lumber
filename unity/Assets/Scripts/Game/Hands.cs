@@ -111,6 +111,7 @@ public class Hands
     }
     static void SetLayer(Transform t) { t.gameObject.layer = LAYER; foreach (Transform c in t) SetLayer(c); }
 
+    float dig;
     // the swing pose, sway and bob from frame() in index.html
     public void Pose(float dt, int tool, float amt)
     {
@@ -128,6 +129,15 @@ public class Hands
             // a flat sweep from right to left instead of the overhead chop
             axe.At(.3f * narrow + up * .2f - down * .42f + Mathf.Sin(me.bob) * .018f * amt + me.swayX, -.22f - Mathf.Abs(Mathf.Cos(me.bob)) * .022f * amt - down * .03f + Mathf.Sin(clock * 1.7f) * .006f - raise * .5f, -.66f - down * .1f + up * .06f);
             axe.Rot(-.5f - down * .5f + up * .2f + raise * .9f, -.35f - up * .7f + down * 1.1f, .35f - up * .5f + down * 1.0f);
+        }
+        dig += ((tool == Game.SICKLE && me.swing != 0 ? 1 : 0) - dig) * ease(14, dt);
+        if (tool == Game.SICKLE && dig > .01f)
+        {
+            // digging: the blade goes down and circles the plant once per cut
+            float g = (p - .68f) * TAU, cs = Mathf.Cos(g), sn = Mathf.Sin(g), bite = Mathf.Exp(-g * g * 3);
+            var at = new Vector3(.1f * narrow + cs * .22f + me.swayX, -.22f + sn * .05f - bite * .05f, -.56f + sn * .13f);
+            var turn = R.EulerXYZ(-1.72f + sn * .22f - bite * .2f, .25f - cs * .45f, cs * .45f);
+            axe.localPosition = Vector3.Lerp(axe.localPosition, at, dig); axe.localRotation = Quaternion.Slerp(axe.localRotation, turn, dig);
         }
         if (me.insp > 0 && (tool < 2 || tool == Game.SICKLE))
         {

@@ -265,7 +265,7 @@ public static class Menu
             string dn = (bulkSel[c] + 1) + ". " + DIST[Data.First(rl) + bulkSel[c]].n; float sw = Mathf.Max(150, TextW(dn, 14, true) + 56), bw = TextW(lab, 14, true) + 26;
             if (bx + sw + bw + 6 > x0 + cw) { bx = x0; sy += 40; }
             int v = Stepper(new Rect(bx, sy, sw, 32), dn, bulkSel[c], mx, true); bulkSel[c] = v; bx += sw + 6;
-            if (Btn(new Rect(bx, sy, bw, 32), lab, Hex("#ffffff10"), cream, 14, Base, 10, Hex("#ffffff14"), true))
+            if (Btn(new Rect(bx, sy, bw, 32), lab, Hex("#ffffff10"), cream, 14, true, 10, Hex("#ffffff14"), true))
             {
                 var l = S.wk.FindAll(w => w.c == c); foreach (var w in l) w.d = v;
                 HUD.Toast(l.Count + " " + c + "s sent to " + DIST[Data.First(rl) + v].n, 3); Game.I.Sfx("step"); S.Save();
@@ -293,7 +293,7 @@ public static class Menu
         int pl = Rules.ProfLv(w, ri); float px = w.Px(ri), lo = pl * pl * 3, hi = (pl + 1) * (pl + 1) * 3;
         string trait = "Trait: " + Rules.TRAITS[w.tr][0] + " · " + Rules.TRAITS[w.tr][1] + " · " + (w.c == "miner" ? "digs" : w.c == "botanist" ? "gathers" : "chops") + " " + (1 + .1f * (w.str - 1)).ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) + "× speed";
         float inner = cw - 28; int barCols = inner >= 368 ? 2 : 1; float trH = TextH(trait, 12, inner);
-        float h = 12 + 32 + 8 + 16 + 8 + (barCols == 2 ? 16 : 40) + 8 + 32 + 8 + 46 + 8 + trH + 12; var r = new Rect(x0, sy, cw, h);
+        float h = 12 + 32 + 8 + 16 + 8 + (barCols == 2 ? 16 : 40) + 8 + 32 + 8 + 46 + 8 + trH + 38 + 12; var r = new Rect(x0, sy, cw, h);
         if (Vis(r))
         {
             Grad(r, Hex("#ffffff0c"), Hex("#ffffff05"), 14); Border(r, Hex("#ffffff14"), 1, 14);
@@ -334,9 +334,17 @@ public static class Menu
                 si++;
             }
             y += 54; Text(new Rect(x, y, inner, trH), trait, 12, mute, false, TextAnchor.UpperLeft, true);
+            // letting someone go takes two presses
+            bool sure = fireAsk == w && Time.unscaledTime < fireUntil; string fl = sure ? "Press again to fire" : "Fire"; float fw = TextW(fl, 13, true) + 28;
+            if (Btn(new Rect(r.xMax - 14 - fw, y + trH + 8, fw, 28), fl, Hex(sure ? "#c8261a" : "#ff8a7022"), Hex(sure ? "#ffffff" : "#ff9a85"), 13, true, 9, Hex("#ff8a7066"), true))
+            {
+                if (sure) { fireAsk = null; Game.I.Fire(w); }
+                else { fireAsk = w; fireUntil = Time.unscaledTime + 3; Game.I.Sfx("step"); }
+            }
         }
         sy += h;
     }
+    static Worker fireAsk; static float fireUntil;
     static GUIStyle nameSt;
     static string NameField(Rect r, string v)
     {
@@ -355,6 +363,7 @@ public static class Menu
         Sec("Companions");
         foreach (var kv in PETS)
         {
+            if (kv.Key == "salamander" && S.herbOpen == 0) continue;
             var k = kv.Key; var p = kv.Value; bool own = State.Get(S.pets, k) != 0, on = S.pet == k;
             string bt = own ? (on ? "Send home" : "Call") : Base ? "Adopt · " + N(p.c) : "Adopt at Base"; float bw = TextW(bt, 14, true) + 26, tw = cw - 24 - 44 - 20 - bw;
             float h = Mathf.Max(44, 18 + TextH(p.d, 12, tw)) + 24; var r = new Rect(x0, sy, cw, h);
@@ -368,7 +377,7 @@ public static class Menu
                 if (Btn(br, bt, Hex("#f0a04b"), Hex("#241505"), 14, en, 10, null, true))
                 {
                     if (own) { S.pet = S.pet == k ? null : k; Game.I.Sfx("step"); S.Save(); }
-                    else if (Base && S.coins >= p.c) { S.coins -= p.c; S.pets[k] = 1; S.pet = k; Game.I.Sfx("power"); HUD.Toast(p.n + " adopted! It follows you now.", 4); S.Save(); }
+                    else if (Base && S.coins >= p.c) { S.coins -= p.c; S.pets[k] = 1; S.pet = k; Game.I.Sfx("power"); HUD.Toast(p.n + (k == "cat" ? " adopted! It naps at your Base." : " adopted! It follows you now."), 4); S.Save(); }
                 }
             }
             sy += h + 8;

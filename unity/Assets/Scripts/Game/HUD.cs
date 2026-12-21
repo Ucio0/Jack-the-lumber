@@ -66,7 +66,7 @@ public class HUD : MonoBehaviour
         if (Event.current.type == EventType.Repaint && flashT < .35f) { if (flashTex == null) flashTex = MakeFlash(); GUI.DrawTexture(new Rect(0, 0, W, H), flashTex, ScaleMode.StretchToFill, true, 0, new Color(1, 1, 1, flashA * (1 - flashT / .35f)), 0, 0); }
         if (Event.current.type == EventType.Repaint && hurtT < .56f) { if (hurtTex == null) hurtTex = MakeHurt(); GUI.DrawTexture(new Rect(0, 0, W, H), hurtTex, ScaleMode.StretchToFill, true, 0, new Color(1, 1, 1, .95f * (1 - hurtT / .56f)), 0, 0); }
         if (Game.cine != null) { CineBars(); Floaters(); return; }
-        Bars(); Floaters(); BossBar(); PlayerHp();
+        Names(); Bars(); Floaters(); BossBar(); PlayerHp();
         Wallet(S); Goal(S); Realms(S); Buffs(S); Map(S);
         Box(new Rect(W / 2 - 3, H / 2 - 3, 6, 6), Hex("#ffffffcc"), 3);
         if (!string.IsNullOrEmpty(prompt) && !Menu.Open)
@@ -212,7 +212,7 @@ public class HUD : MonoBehaviour
         float x = 8, pop = popT < .35f ? Mathf.Sin(popT / .35f * Mathf.PI) * .14f : 0;
         x += Chip(x, "coin", N(S.coins), false, pop) + 6;
         x += Chip(x, "bag", S.Bag() + "/" + S.Cap(), S.Bag() >= S.Cap()) + 6;
-        if (S.pet != null && PETS.ContainsKey(S.pet)) x += Chip(x, PETS[S.pet].i, S.pet == "cat" ? "+5% crew" : S.pet == "dog" ? "fetching" : "rams rocks") + 6;
+        if (S.pet != null && PETS.ContainsKey(S.pet)) x += Chip(x, PETS[S.pet].i, S.pet == "cat" ? "+5% crew" : S.pet == "dog" ? "fells trees" : S.pet == "salamander" ? "picks herbs" : "rams rocks") + 6;
         int si = World.I.seaIdx; Chip(x, new[] { "spring", "summer", "autumn", "winter" }[si], SEAS[si].n, false, 0, mute, 13);
     }
 
@@ -319,6 +319,21 @@ public class HUD : MonoBehaviour
     }
 
     // ---------- health bars over what you are working on
+    // worker names, drawn as screen text so they stay sharp at any distance
+    static void Names()
+    {
+        var cam = Game.I.cam; if (cam == null) return;
+        void Tag(Vector3 at, string text, Color c, float size)
+        {
+            var sp = cam.WorldToScreenPoint(R.W(at)); if (sp.z < 0 || sp.z > 34) return;
+            float fs = Mathf.Round(size * Mathf.Clamp(9 / Mathf.Max(1, sp.z), .75f, 1.25f));
+            Text(new Rect(sp.x / s - 100, (Screen.height - sp.y) / s - fs, 200, fs + 6), text, fs, c, true, TextAnchor.MiddleCenter, false, false, true);
+        }
+        foreach (var b in Game.helpers)
+            if (b.g.gameObject.activeSelf) Tag(new Vector3(b.x, 2.2f, b.z), b.w.n, Hex(b.w.c == "miner" ? "#ffd9a0" : b.w.c == "botanist" ? "#e0c8ff" : "#c8f0b0"), 16);
+        if (Game.I.CatAsleep) for (int i = 0; i < 3; i++)
+            { float u = (Game.clock * .5f + i / 3f) % 1; var p = Game.I.PetPos; Tag(new Vector3(p.x + u * .4f, .8f + u * .9f, p.z), "z", new Color(.85f, .9f, 1, 1 - u), 12 + u * 10); }
+    }
     static void Bars()
     {
         var cam = Game.I.cam; if (cam == null) return;

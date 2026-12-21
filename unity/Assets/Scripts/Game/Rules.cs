@@ -70,9 +70,10 @@ public static partial class Data
         new Carving{k="owl",n="Owl carving",pl=15,g=900,d="+6% helper speed",bk="help",bv=.06f}};
     public static readonly int[] PSEQ = { 1, 3, 8, 15, 28, 40 };
     public static readonly Dictionary<string, Pet> PETS = new Dictionary<string, Pet> {
-        {"dog",new Pet{n="Dog",i="dog",c=800,d="Fetches sticks and carries them to the depot for coins (Forest and Mine)."}},
-        {"cat",new Pet{n="Cat",i="cat",c=3000,d="Purrs while your crew works: all workers are 5% faster."}},
-        {"boar",new Pet{n="Boar",i="boar",c=12000,d="Rams rocks in the Mine and collects the drops for you."}}};
+        {"dog",new Pet{n="Dog",i="dog",c=800,d="Thumps trees down with its tail in the Forest and carries the logs to the depot."}},
+        {"cat",new Pet{n="Cat",i="cat",c=3000,d="Sleeps on its cushion at your Base. All workers are 5% faster."}},
+        {"boar",new Pet{n="Boar",i="boar",c=12000,d="Charges rocks in the Mine and carries the ore to the depot."}},
+        {"salamander",new Pet{n="Salamander",i="salamander",c=30000,d="Bites herbs loose in the Herb Wilds and carries them to the depot."}}};
     public static readonly Dictionary<string, string> GN = new Dictionary<string, string> { { "Tools", "Tools" }, { "Character", "Adventurer" }, { "Trade and land", "Trade & land" }, { "Helpers", "Village" } };
     public static readonly Tier[] FG = {
         new Tier{n="Stone",col=0xaab2b8,em=0x111111,gem=0,dmg=0,luck=0,x=0},
@@ -104,10 +105,10 @@ public static partial class Data
         {"First cut","tree"},{"Lumberjack","axe"},{"Forester","tree"},{"Woodland hero","log"},{"Pebble pusher","stone"},{"Quarryman","pick"},{"Deep miner","gem"},{"Rock hound","iron"},
         {"Pocket money","coin"},{"First sale","cart"},{"Merchant","moneybag"},{"Tycoon","trophy"},{"Millionaire","trophy"},{"Hired hand","worker"},{"Crew boss","people"},{"Five axes","axe"},{"Five picks","pick"},
         {"Homeowner","home"},{"Village","people"},{"Fifth house","home"},{"Full village","trophy"},{"Jeweller's friend","ring"},{"Forged","anvil"},{"Gear up","cap"},{"Full kit","shirt"},{"Pet owner","dog"},
-        {"When the pigs fly","flyboar"},{"Well there goes one life","flycat"},{"What the dog doin","flydog"},
+        {"When the pigs fly","flyboar"},{"Well there goes one life","flycat"},{"What the dog doin","flydog"},{"THEY CAN DO THAT?","flysalamander"},
         {"Green fingers","herb"},{"Herbalist","sickle"},{"Master alchemist","cauldron"},
         {"Pathfinder","compass"},{"Trailblazer","boots"},{"Halfway there","map"},{"Deep delver","compass"},{"Valley master","trophy"},{"Reborn","acorn"},{"Relic hunter","urn"},{"Rebirth three times","acorn"},{"Acorn hoarder","acorn"}};
-    public static bool HiddenAch(string n) { return n == "When the pigs fly" || n == "Well there goes one life" || n == "What the dog doin"; }
+    public static bool HiddenAch(string n) { return n == "When the pigs fly" || n == "Well there goes one life" || n == "What the dog doin" || n == "THEY CAN DO THAT?"; }
     public static string AchIcon(string n) { string k; return ACH_ICON.TryGetValue(n, out k) ? k : "trophy"; }
     public static readonly (string n, string d, Func<State, bool> ok, int c)[] ACH = {
         ("First cut","Fell 1 tree",S=>S.total>=1,25),("Lumberjack","Fell 50 trees",S=>S.total>=50,100),("Forester","Fell 300 trees",S=>S.total>=300,600),
@@ -123,7 +124,8 @@ public static partial class Data
         ("When the pigs fly","Pet your boar 30 times in a row, sending it flying",S=>Game.petFlew=="boar",1000),
         ("Well there goes one life","Pet your cat 30 times in a row, sending it flying",S=>Game.petFlew=="cat",1000),
         ("What the dog doin","Pet your dog 30 times in a row, sending it flying",S=>Game.petFlew=="dog",1000),
-        ("Green fingers","Cut 1 herb",S=>S.picked>=1,100),("Herbalist","Cut 500 herbs",S=>S.picked>=500,5000),("Master alchemist","Clear all 10 herb districts",S=>S.lv["herb"]>=10,250000)};
+        ("Green fingers","Cut 1 herb",S=>S.picked>=1,100),("Herbalist","Cut 500 herbs",S=>S.picked>=500,5000),("Master alchemist","Clear all 10 herb districts",S=>S.lv["herb"]>=10,250000),
+        ("THEY CAN DO THAT?","Pet your salamander 30 times in a row, sending it flying",S=>Game.petFlew=="salamander",1000)};
 }
 
 // The bonus and cost formulas, word for word from index.html.
