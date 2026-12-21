@@ -243,7 +243,7 @@ public partial class Game
         return d;
     }
     void PetFace(float tx, float tz) { pet.yaw = Mathf.Atan2(tx - pet.x, tz - pet.z); }
-    void PetDrop() { petBusyK = null; if (petStk != null) petStk.Vis(false); if (petStkW != null) { Destroy(petStkW.gameObject); petStkW = null; } }
+    void PetDrop() { petBusyK = null; if (petStk != null) petStk.Vis(false); if (petStkW != null) petStkW.Vis(false); }
     void PetTick(float dt)
     {
         string want = S.pet != null && PETS.ContainsKey(S.pet) ? S.pet : null;
@@ -258,13 +258,13 @@ public partial class Game
             if (petBusyK == null && petT <= 0)
             {
                 float a = rnd(0, 6.28f), r = rnd(7, 16); petBusyK = "fetch"; petGoal = new Vector2(me.x + Mathf.Cos(a) * r, me.z + Mathf.Sin(a) * r);
-                petStkW = Sc.Mesh(Geo.Cylinder(.03f, .03f, .6f, 6), M.Std(0x7a5230)); petStkW.Rot(0, rnd(0, 3), Mathf.PI / 2); petStkW.At(petGoal.x, .06f, petGoal.y);
+                if (petStkW == null) petStkW = Sc.Mesh(Geo.Cylinder(.03f, .03f, .6f, 6), M.Std(0x7a5230)); petStkW.Vis(true); petStkW.Rot(0, rnd(0, 3), Mathf.PI / 2); petStkW.At(petGoal.x, .06f, petGoal.y);
             }
             if (petBusyK == "fetch")
             {
                 if (PetMove(petGoal.x, petGoal.y, 9, dt) < .7f)
                 {
-                    petBusyK = "ret"; Destroy(petStkW.gameObject); petStkW = null;
+                    petBusyK = "ret"; petStkW.Vis(false);
                     if (petStk == null) { petStk = Sc.Mesh(Geo.Cylinder(.03f, .03f, .5f, 6), M.Std(0x7a5230), pet.hd); petStk.Rot(0, 0, Mathf.PI / 2); petStk.At(0, -.1f, .28f); }
                     petStk.Vis(true);
                 }

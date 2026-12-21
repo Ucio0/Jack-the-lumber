@@ -81,13 +81,15 @@ public class State
         }
         return l;
     }
+    // an unreadable save is about to be overwritten by a new game: put a copy aside first
+    static void Keep(string raw) { PlayerPrefs.SetString(KEY + "-broken", raw); PlayerPrefs.Save(); }
     public static State Load()
     {
-        var S = new State();
+        var S = new State(); var raw = "";
         try
         {
-            var raw = PlayerPrefs.GetString(KEY, ""); if (raw == "") return S;
-            if (!(Json.Read(raw) is Dictionary<string, object> d) || !d.ContainsKey("up")) return S;
+            raw = PlayerPrefs.GetString(KEY, ""); if (raw == "") return S;
+            if (!(Json.Read(raw) is Dictionary<string, object> d) || !d.ContainsKey("up")) { Keep(raw); return S; }
             long L(string k) { return d.TryGetValue(k, out var v) && v is double x && !double.IsNaN(x) && !double.IsInfinity(x) ? (long)x : 0; }
             int I(string k) { return (int)L(k); }
             string Str(string k, string def) { return d.TryGetValue(k, out var v) && v is string x ? x : def; }
@@ -124,7 +126,7 @@ public class State
             if (d.TryGetValue("ch", out var chv) && chv is Dictionary<string, object> chd) S.ch = chd;
             foreach (var r in new[] { "wood", "mine" }) S.lv[r] = Mathf.Clamp(S.lv[r], 0, Data.NR);
         }
-        catch (Exception e) { Debug.LogWarning("Save could not be read: " + e.Message); }
+        catch (Exception e) { Keep(raw); Debug.LogWarning("Save could not be read: " + e.Message); }
         return S;
     }
 }
