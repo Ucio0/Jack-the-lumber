@@ -22,9 +22,21 @@ public static class Menu
         if (station != null) return;
         work = open; if (open) { Cursor.lockState = CursorLockMode.None; scroll = 0; }
     }
-    public static void OpenStation(string id) { if (id == "mirror") { Overlay.OpenMirror(); return; } if ((id == "gear" || id == "forge") && !Game.I.AtBench(id)) return; station = id; stScroll = 0; Cursor.lockState = CursorLockMode.None; }
-    public static void CloseStation() { station = null; Mini.Reset(); forgeHits = 0; forgeDone = null; }
+    public static void OpenStation(string id) { if (id == "mirror") { Overlay.OpenMirror(); return; } if ((id == "gear" || id == "forge") && !Game.I.AtBench(id)) return; if (id == "fish" && !Fishing.Begin()) return; station = id; stScroll = 0; Cursor.lockState = CursorLockMode.None; }
+    public static void CloseStation() { station = null; Fishing.Cancel(); Mini.Reset(); forgeHits = 0; forgeDone = null; }
     static void Done() { S.Save(); Village.I.Refresh(); }
+    // sell the fish of one rarity (r), or all of them (-1): the gold comes at today's price
+    static void SellFish(int r)
+    {
+        long c = 0; int n = 0;
+        S.fbag.RemoveAll(fs =>
+        {
+            if (!FishData.Parse(fs, out int fi, out float fw)) return true;
+            if (r >= 0 && FishData.FISH[fi].r != r) return false;
+            c += FishData.Price(fi, fw); n++; return true;
+        });
+        if (n == 0) return; Game.Earn(c); HUD.Toast("Sold " + n + " fish for " + N(c) + " gold", 3); Game.I.Sfx("sell", n); HUD.Coins(c);
+    }
 
     public static void Draw()
     {
@@ -670,6 +682,7 @@ public static class Menu
     static void Station(Event e)
     {
         if (station == "gamble") { Gamble(e); return; }
+        if (station == "fish") { Fishing.Draw(e); return; }
         if (station == "gear") { GearStation(); return; }
         if (station == "forge") { ForgeStation(); return; }
         if (Mini.On) { Mini.Draw(e); return; }
@@ -711,6 +724,25 @@ public static class Menu
                 title = "Carve bench";
                 foreach (var a in ART) { var aa = a; if (State.Get(S.art, a.k) != 0) rows.Add((null, null, null, null, null, a.n + " carved: " + a.d)); else rows.Add(("Carve: " + a.n, a.d, new[] { ("pl", a.pl), ("gold", a.g) }, () => Mini.Carve(aa), "Carve", null)); }
                 break;
+            case "fsell":
+                {
+                    title = "Fisherman"; int fTot = 0; var fCnt = new int[FishData.RAR.Length]; var fSum = new int[FishData.RAR.Length]; var fKg = new float[FishData.RAR.Length];
+                    foreach (var fsx in S.fbag) if (FishData.Parse(fsx, out int fIdx, out float fWt)) { int fr0 = FishData.FISH[fIdx].r, fPr = FishData.Price(fIdx, fWt); fCnt[fr0]++; fSum[fr0] += fPr; fKg[fr0] += fWt; fTot += fPr; }
+                    intro = "Fish bucket " + S.fbag.Count + "/" + FishData.BAGMAX + " · fish caught " + S.fn + " · species found " + S.fdex.Count + "/" + FishData.FISH.Length + ". Heavier fish are worth more gold. Catch them from the pier by the lake.";
+                    for (int fr = FishData.RAR.Length - 1; fr >= 0; fr--)
+                    {
+                        if (fCnt[fr] == 0) continue; int frr = fr;
+                        rows.Add((FishData.RAR[fr].n + " fish x" + fCnt[fr], FishData.Kg(fKg[fr]) + " in total · worth " + N(fSum[fr]) + " gold", null, () => SellFish(frr), "Sell", null));
+                    }
+                    if (S.fbag.Count > 1) rows.Add(("Sell all fish", "All " + S.fbag.Count + " fish for " + N(fTot) + " gold", null, () => SellFish(-1), "Sell all", null));
+                    if (S.fbag.Count == 0) rows.Add((null, null, null, null, null, "Your bucket is empty. Walk to the pier and press E to fish."));
+                    for (int fq = 0; fq < FishData.FISH.Length; fq++)
+                    {
+                        string fk = fq.ToString(); if (State.Get(S.fdex, fk) == 0) continue; var fsp = FishData.FISH[fq];
+                        rows.Add((null, null, null, null, null, fsp.n + " (" + FishData.RAR[fsp.r].n + ") · caught " + State.Get(S.fdex, fk) + " · biggest " + FishData.Kg(State.Get(S.fbest, fk) / 1000f)));
+                    }
+                }
+                break;
             case "gem":
                 title = "Jeweller"; intro = "You have " + State.Get(S.mat, "gem") + " gems, " + State.Get(S.mat, "iron") + " iron. Necklaces give 12%, rings 6%. Emeralds add luck, diamonds add damage; on helpers either one makes them faster.";
                 foreach (var st in new[] { "emerald", "diamond" })
@@ -730,7 +762,7 @@ public static class Menu
         if (e.type == EventType.ScrollWheel) { stScroll = Mathf.Clamp(stScroll + e.delta.y * 22, 0, Mathf.Max(0, h + 20 - H)); e.Use(); }
         float y = h + 20 < H ? (H - h) / 2 : 10 - stScroll;
         var card = new Rect(x, y, w, h); Panel(card, Hex("#1a140d"), Hex("#ffffff20"), 14);
-        float yy = y + 18; Icon(new Rect(x + 18, yy, 30, 30), station == "saw" ? "saw" : station == "house" ? "home" : station == "kiln" ? "bricks" : station == "cut" ? "cutter" : station == "carve" ? "chisel" : station == "alchemy" ? "cauldron" : "ring");
+        float yy = y + 18; Icon(new Rect(x + 18, yy, 30, 30), station == "saw" ? "saw" : station == "house" ? "home" : station == "kiln" ? "bricks" : station == "cut" ? "cutter" : station == "carve" ? "chisel" : station == "alchemy" ? "cauldron" : station == "fsell" ? "fish" : "ring");
         Text(new Rect(x + 56, yy, inner - 38, 30), title, 22, cream, true, TextAnchor.UpperLeft, false, true); yy += 32;
         if (intro != null) { float ih = TextH(intro, 12, inner); Text(new Rect(x + 18, yy, inner, ih), intro, 12, mute2, false, TextAnchor.UpperLeft, true); yy += ih + 4; }
         foreach (var r in rows)
@@ -785,7 +817,7 @@ public static class Menu
     }
     static string ActIcon(string label)
     {
-        switch (label) { case "Build": return "home"; case "Upgrade": return "up"; case "Cut": case "Carve": return "chisel"; case "Craft": return "ring"; case "Brew": return "cauldron"; case "Drink": return "p_elixir"; default: return "anvil"; }
+        switch (label) { case "Sell": case "Sell all": return "coin"; case "Build": return "home"; case "Upgrade": return "up"; case "Cut": case "Carve": return "chisel"; case "Craft": return "ring"; case "Brew": return "cauldron"; case "Drink": return "p_elixir"; default: return "anvil"; }
     }
     static float CostH((string k, int n)[] cost, float w)
     {
@@ -809,6 +841,7 @@ public static class Menu
     static string RowIcon(string t)
     {
         foreach (var p in POTIONS) if (t.EndsWith(BUFFS[p.k].n)) return p.k;
+        if (t.EndsWith(" fish") || t.Contains(" fish x")) return "fish";
         if (t.StartsWith("Necklace")) return "necklace"; if (t.StartsWith("Ring")) return "ring"; if (t.StartsWith("Refine planks")) return "plank"; if (t.StartsWith("Refine bricks")) return "bricks"; if (t.StartsWith("Build house")) return "home"; if (t.StartsWith("Upgrade")) return "up";
         if (t.StartsWith("Cut an emerald") || t.Contains("emerald")) return "emerald"; if (t.StartsWith("Cut a diamond") || t.Contains("diamond")) return "diamond";
         return "chisel";

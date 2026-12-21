@@ -36,6 +36,7 @@ public partial class Village
         W.baseObjs.Add(grp);
         Sellers();
         Undergrowth();
+        new Lake();
     }
 
     // the village is thousands of small boxes: merge the ones that never move (see Kit.Bake)
@@ -374,6 +375,7 @@ public partial class Village
         for (int i = 0; i < houses.Count; i++) if (i < S.houses) push(houses[i].x, houses[i].z, 2.9f);
         push(CARVE.x, CARVE.y - .8f, 1.9f); push(CUT.x, CUT.y - 1.2f, 1.7f); push(CUT.x + .5f, CUT.y + .9f, .9f);
         if (STATIONS.Exists(q => q.id == "alchemy")) { push(ALCHEMY.x, ALCHEMY.y - 1.6f, 2.2f); push(ALCHEMY.x, ALCHEMY.y + 1.6f, 2.2f); }
+        if (Lake.I != null) Lake.I.Collide(push);
         push(14, 8.8f, 2.2f); push(16.9f, 9, 1.6f); push(-14, 7.6f, 2.2f); push(12, -28.8f, 2.4f); push(12, -26, 1.1f);
     }
 }

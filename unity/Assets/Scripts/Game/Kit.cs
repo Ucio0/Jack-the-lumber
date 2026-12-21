@@ -277,6 +277,7 @@ public static class Kit
                 Box(i, .3f, .3f, .14f, Flat(0xf6f2e8), 0, 0, 0).Rot(0, 0, .3f);
                 foreach (var d in new[] { new Vector2(0, 0), new Vector2(-.08f, .08f), new Vector2(.08f, -.08f) }) Sc.Ball(.03f, W.black, d.x, d.y, .08f, i);
                 break;
+            case "fish": Sc.Ball(.2f, Flat(0x5aa8d8, .4f), -.04f, 0, 0, i, 1.4f, .85f, .5f); Sc.Mesh(Geo.Cone(.14f, .18f, 3), Flat(0x3a82b0, .5f), i).At(.24f, 0, 0).Rot(0, 0, Mathf.PI / 2).Sc3(1, 1, .4f); Sc.Ball(.03f, W.black, -.16f, .04f, .09f, i); break;
             case "gear": Box(i, .34f, .24f, .09f, red, 0, .05f, 0); Sc.Mesh(Geo.Cone(.24f, .24f, 4).RotateY(Mathf.PI / 4), red, i).At(0, -.18f, 0).Rot(Mathf.PI, 0, 0).Sc3(1, 1, .26f); Box(i, .06f, .34f, .11f, W.gold, 0, -.01f, 0); break;
         }
         if (id == "forge") foreach (var k in new[] { -1, 1 }) Box(i, .05f, .36f, .03f, steel, 0, .02f, -.04f).Rot(0, 0, k * .9f);

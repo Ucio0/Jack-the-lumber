@@ -36,6 +36,7 @@ public static class Snd
             case "anvil": bus = Synth.FX; T(1760, .5f, .2f, "triangle", 1750); T(2640, .35f, .1f, "sine", 2630); T(200, .09f, .5f, "triangle", 80); H(4000, .03f, .35f, "highpass"); break;
             case "perfect": { bus = Synth.UI; float q = Mathf.Pow(2, Mathf.Min(v, 8) / 12); float[] fs = { 1047, 1319, 1568 }; for (int i = 0; i < 3; i++) T(fs[i] * q, .25f, .2f, "sine", fs[i] * q, i * .06f); break; }
             case "achieve": bus = Synth.UI; { float[] fs = { 784, 988, 1175, 1568 }; for (int i = 0; i < 4; i++) { T(fs[i], i == 3 ? .8f : .18f, .22f, "triangle", fs[i], i * .1f); T(fs[i] * 2, .3f, .07f, "sine", fs[i] * 2, i * .1f + .03f); } H(7000, .25f, .1f, "highpass", .34f); } break;
+            case "splash": bus = Synth.FX; H(1500, .28f, .3f * v, "bandpass", 0, 1.2f); T(320, .12f, .12f * v, "sine", 110); break;
             case "tick": bus = Synth.UI; T(820, .03f, .06f, "square", 700); break;
             case "deny": bus = Synth.UI; T(150, .12f, .2f, "square", 110); break;
             case "bird": { bus = Synth.AMB; float f = rnd(2400, 3800); for (int i = 0; i < 3; i++) T(f * rnd(.9f, 1.15f), .09f, .035f, "sine", f * rnd(.8f, 1.3f), i * .13f); break; }

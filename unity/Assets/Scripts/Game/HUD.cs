@@ -137,13 +137,22 @@ public class HUD : MonoBehaviour
     // ---------- boss fights: the cinematic bars, the guardian's health and the player's HP
     static void CineBars()
     {
-        var c = Game.cine; var B = Game.bs; if (B == null) return;
+        var c = Game.cine; var B = Game.bs; if (c != null && c.fish) { FishBars(c); return; } if (B == null) return;
         Box(new Rect(0, 0, W, H * .12f), Color.black); Box(new Rect(0, H * .88f, W, H * .12f + 1), Color.black);
         float a = c.ttlT < 0 ? 0 : Mathf.Min(1, c.ttlT / .6f); if (a <= 0) return;
         float sz = Mathf.Clamp(W * .06f, 26, 46), y = H * .84f - sz * 1.3f;
         Text(new Rect(0, y - 20, W, 16), Spaced("District " + (B.D.ri + 1) + " guardian · " + B.D.n), 12, A(Hex("#ff9a7a"), a), true, TextAnchor.MiddleCenter);
         Text(new Rect(0, y + 2, W, sz * 1.3f), B.name, sz, new Color(0, 0, 0, .8f * a), true, TextAnchor.MiddleCenter, false, true);
         Text(new Rect(0, y, W, sz * 1.3f), B.name, sz, A(Hex("#fff3dc"), a), true, TextAnchor.MiddleCenter, false, true);
+    }
+    static void FishBars(Game.Cine c)
+    {
+        Box(new Rect(0, 0, W, H * .12f), Color.black); Box(new Rect(0, H * .88f, W, H * .12f + 1), Color.black);
+        float a = c.ttlT < 0 ? 0 : Mathf.Min(1, c.ttlT / .6f); if (a <= 0) return;
+        float sz = Mathf.Clamp(W * .06f, 26, 46), y = H * .84f - sz * 1.3f;
+        Text(new Rect(0, y - 20, W, 16), Spaced(c.sub), 12, A(c.col, a), true, TextAnchor.MiddleCenter);
+        Text(new Rect(0, y + 2, W, sz * 1.3f), c.ttl, sz, new Color(0, 0, 0, .8f * a), true, TextAnchor.MiddleCenter, false, true);
+        Text(new Rect(0, y, W, sz * 1.3f), c.ttl, sz, A(Hex("#fff3dc"), a), true, TextAnchor.MiddleCenter, false, true);
     }
     static string Spaced(string t) { var sb = new System.Text.StringBuilder(); foreach (var ch in t.ToUpperInvariant()) { sb.Append(ch); sb.Append('\u2009'); } return sb.ToString(); }
     static void BossBar()

@@ -40,6 +40,9 @@ public class State
     // kept across prestiges: prestige points ever gained, best districts cleared per realm, botanist unlocked / shown
     public int pts, bestW, bestM, herbOpen, herbSeen;
     public Dictionary<string, int> pot = new Dictionary<string, int>(); // bottled potions from the alchemy bench
+    public List<string> fbag = new List<string>(); // fish in the bucket, "species:grams"
+    public Dictionary<string, int> fdex = new Dictionary<string, int>(), fbest = new Dictionary<string, int>(); // caught per species, heaviest catch in grams
+    public int fn;
     public Dictionary<string, object> ch; // character from the creator (later batch); kept as raw data
 
     public State() { foreach (var s in Data.SHOP) up[s.k] = 0; foreach (var q in Data.PERKS) pk[q.k] = 0; }
@@ -72,8 +75,9 @@ public class State
         return new Dictionary<string, object> {
             {"coins",coins},{"run",run},{"life",life},{"t",t},{"clsT",clsT},{"chT",chT},{"acorns",acorns},{"rebirths",rebirths},{"total",total},{"mined",mined},{"picked",picked},{"houses",houses},{"hc",hc},{"pl",pl},{"br",br},{"pt",pt},
             {"extra",extra},{"cls",cls},{"rl",rl},{"pet",pet},{"pk",pk},{"ach",ach},{"up",up},{"inv",inv},{"made",made},{"cut",cut},{"cq",cq},{"art",art},{"gear",gear},{"geq",geq},{"mat",mat},{"fg",fg},
-            {"pts",pts},{"bestW",bestW},{"bestM",bestM},{"herbOpen",herbOpen},{"herbSeen",herbSeen},{"pot",pot},{"bk",bk},{"pets",pets},{"lv",lv},{"pg",pg},{"cos",new Dictionary<string,object>{{"own",cosOwn},{"eq",cosEq}}},{"acc",accL},{"ch",ch},{"wk",WkL()}};
+            {"pts",pts},{"bestW",bestW},{"bestM",bestM},{"herbOpen",herbOpen},{"herbSeen",herbSeen},{"pot",pot},{"bk",bk},{"pets",pets},{"lv",lv},{"pg",pg},{"cos",new Dictionary<string,object>{{"own",cosOwn},{"eq",cosEq}}},{"acc",accL},{"fbag",FbagL()},{"fdex",fdex},{"fbest",fbest},{"fn",fn},{"ch",ch},{"wk",WkL()}};
     }
+    List<object> FbagL() { var l = new List<object>(); foreach (var s in fbag) l.Add(s); return l; }
     List<object> WkL()
     {
         var l = new List<object>();
@@ -134,6 +138,8 @@ public class State
                         S.wk.Add(w);
                     }
             if (d.TryGetValue("ch", out var chv) && chv is Dictionary<string, object> chd) S.ch = chd;
+            if (d.TryGetValue("fbag", out var fbv) && fbv is List<object> fbl) foreach (var o in fbl) if (o is string fs && FishData.Parse(fs, out _, out _) && S.fbag.Count < FishData.BAGMAX) S.fbag.Add(fs);
+            Into("fdex", S.fdex); Into("fbest", S.fbest); S.fn = I("fn");
             foreach (var r in Data.REALMS) S.lv[r] = Mathf.Clamp(S.lv[r], 0, Data.Count(r));
             // older saves never counted lifetime points: take what is held plus what was spent on perks
             if (!d.ContainsKey("pts")) { int spent = 0; foreach (var q in Data.PERKS) for (int i = 0; i < Get(S.pk, q.k); i++) spent += Rules.Pseq(i) * q.c; S.pts = S.acorns + spent; }

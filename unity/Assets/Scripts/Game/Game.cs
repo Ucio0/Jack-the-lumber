@@ -308,7 +308,7 @@ public partial class Game : MonoBehaviour
         if ((Menu.station == "gear" || Menu.station == "forge") && !AtBench(Menu.station)) Menu.CloseStation();
         if (Overlay.Any) { if (Input.GetKeyDown(KeyCode.Escape)) Overlay.EscPause(); } // Esc again closes the pause menu
         else if (Input.GetKeyDown(KeyCode.Tab)) Menu.Toggle(!Menu.work);
-        else if (Menu.station != null && !Mini.Busy && (Input.GetKeyDown(KeyCode.Escape) || Input.GetKeyDown(KeyCode.E))) Menu.CloseStation();
+        else if (Menu.station != null && !Mini.Busy && (Input.GetKeyDown(KeyCode.Escape) || (Input.GetKeyDown(KeyCode.E) && !Fishing.Busy))) Menu.CloseStation();
         else if (Menu.work && Input.GetKeyDown(KeyCode.Escape)) Menu.Toggle(false);
         else if (Input.GetKeyDown(KeyCode.Escape) && Menu.station == null) Overlay.OpenPause(); // pauses the game with Resume, Settings and Exit
         bool was = menu; menu = Menu.Open || Overlay.Any; if (menu && !was) { Cursor.lockState = CursorLockMode.None; me.vx = me.vz = 0; }
@@ -374,7 +374,7 @@ public partial class Game : MonoBehaviour
         Settings.SetFree(false); var o = S; var n = new State();
         n.cls = o.cls; n.clsT = o.clsT; n.chT = o.chT; n.acorns = o.acorns + g; n.ach = o.ach; n.rebirths = o.rebirths + 1; n.ch = o.ch;
         n.life = o.life; n.total = o.total; n.mined = o.mined; n.picked = o.picked;
-        n.pts = o.pts + g; n.bestW = Mathf.Max(o.bestW, o.lv["wood"]); n.bestM = Mathf.Max(o.bestM, o.lv["mine"]); n.herbOpen = o.herbOpen; n.herbSeen = o.herbSeen;
+        n.fbag = o.fbag; n.fdex = o.fdex; n.fbest = o.fbest; n.fn = o.fn; n.pts = o.pts + g; n.bestW = Mathf.Max(o.bestW, o.lv["wood"]); n.bestM = Mathf.Max(o.bestM, o.lv["mine"]); n.herbOpen = o.herbOpen; n.herbSeen = o.herbSeen;
         n.coins = 150 * n.pk["head"]; // gold resets to 0; only the Head start perk grants coins
         S = n;
         CheckHerb(); ResetWorld(); Menu.Toggle(false); Travel("base", true);
@@ -618,7 +618,7 @@ public partial class Game : MonoBehaviour
             foreach (var kv in S.inv) S.mat[kv.Key] = State.Get(S.mat, kv.Key) + kv.Value; vil.Deliver(new Dictionary<string, int>(S.inv), new Vector2(me.x, me.z));
             foreach (var key in new List<string>(S.inv.Keys)) S.inv[key] = 0; S.extra = 0; Earn(c); cartT = 4; Sfx("sell", n); HUD.Floater("Cart sold " + n + " for " + c, Painter.Hex("#9fe8ff"), HUD.vw / 2, HUD.vh * .5f, 26, -80, 1500);
         }
-        HerbGateTick(dt); OrbTick(dt); CrewTick(dt); PetTick(dt); BossTick(dt); ThrowTick(dt);
+        HerbGateTick(dt); OrbTick(dt); CrewTick(dt); PetTick(dt); BossTick(dt); FishTick(dt); Fishing.Tick(dt); Lake.Tick(dt); ThrowTick(dt);
         // portals
         foreach (var q in wld.portals) if (q.g.gameObject.activeSelf) q.disc.localRotation *= Quaternion.AngleAxis(dt * .8f * Mathf.Rad2Deg, Vector3.forward);
         if (travelCD > 0) travelCD -= dt;

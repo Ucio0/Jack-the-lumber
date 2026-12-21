@@ -21,7 +21,7 @@ public partial class Game
     class Shot { public Transform m; public Vector3 v; public bool rock, poison; public float life, dmg, rx, rz; }
     class Spike { public Transform m; public float t; }
     class Bit { public Transform m; public float sx, sz, ex, ez, ey, t, dur, arc, sc, rx, ry; }
-    public class Cine { public float t, dur = 3.4f, a0, acc, ttlT = -1; public bool w1, hit; public List<Node> near; public Vector3 camPos; public Quaternion camRot; }
+    public class Cine { public bool fish; public string ttl, sub; public Color col; public float t, dur = 3.4f, a0, acc, ttlT = -1; public bool w1, hit; public List<Node> near; public Vector3 camPos; public Quaternion camRot; }
     public class Abil { public string n, d; public float strikes, slow, dust, thorns, regen, pull, shield, knock, scorch; public int col; }
 
     public static Boss bs; public static Cine cine;
