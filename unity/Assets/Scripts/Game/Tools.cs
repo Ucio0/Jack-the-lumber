@@ -165,7 +165,7 @@ public partial class Game
                 foreach (var t in list)
                     if (t.rock == o.pick && t.state == "up" && t.g.gameObject.activeSelf && Open(t.d) && !Blocked(t) && hypot(t.x - q.x, t.z - q.z) < (t.rock ? 1.3f : .8f * t.s) && q.y < (t.rock ? 1.8f : 6))
                     {
-                        hit = true; t.hp -= dmg * .5f; Sfx(t.rock ? "pick" : "chop"); // a throw is 1.1x a swing on trees and rocks, 2.2x on enemies Strike(t, false, q.x, q.z);
+                        hit = true; t.hp -= dmg * .5f; Sfx(t.rock ? "pick" : "chop"); Strike(t, false, q.x, q.z); // a throw is 1.1x a swing on trees and rocks, 2.2x on enemies
                         if (t.hp <= 0) { if (t.rock) Shatter(t); else Fell(t, true); }
                         break;
                     }
