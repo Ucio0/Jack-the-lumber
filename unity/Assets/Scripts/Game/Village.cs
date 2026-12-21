@@ -60,6 +60,34 @@ public class Village
         else Box(.09f, .09f, .16f, W.iron, 0, 0, .52f, t);
     }
 
+    // a table beside the carve bench showing the carvings you own, each built from its own silhouette
+    readonly List<Transform> figures = new List<Transform>();
+    void CarvingTable(Vector2 p)
+    {
+        Box(2.7f, .1f, .8f, W.plank, p.x, .85f, p.y);
+        foreach (var sx in new[] { -1, 1 }) foreach (var sz in new[] { -1, 1 }) Box(.1f, .8f, .1f, W.beam, p.x + sx * 1.22f, .4f, p.y + sz * .3f);
+        const float c = .036f; int n = Data.ART.Length;
+        for (int f = 0; f < n; f++)
+        {
+            var k = Data.ART[f].k; var g = Sc.Group(p.x + (f - (n - 1) / 2f) * .66f, .9f, p.y); var body = new List<Geo>(); var marks = new Dictionary<Color, List<Geo>>();
+            Box(.56f, .04f, .34f, W.beam, 0, .02f, 0, g);
+            for (int j = 0; j < 16; j++) for (int i = 0; i < 16; i++)
+            {
+                if (!Mini.InShape(k, (i + .5f) / 8 - 1, (j + .5f) / 8 - 1)) continue;
+                float x = (i - 7.5f) * c, y = .06f + (15.5f - j) * c;
+                body.Add(Geo.Box(c, c, .12f).Translate(x, y, 0));
+                var d = Mini.Detail(k, i, j); if (d == null) continue;
+                if (!marks.TryGetValue(d.Value, out var l)) marks[d.Value] = l = new List<Geo>();
+                l.Add(Geo.Box(c, c, .02f).Translate(x, y, .065f));
+            }
+            var col = Mini.ShapeCol(k);
+            Sc.Mesh(Geo.Merge(body), M.Std(Rgb(col), rough: .55f), g);
+            foreach (var m in marks) Sc.Mesh(Geo.Merge(m.Value), M.Std(Rgb(m.Key), rough: .5f), g);
+            figures.Add(g);
+        }
+    }
+    static int Rgb(Color c) { Color32 k = c; return k.r << 16 | k.g << 8 | k.b; }
+
     void Build()
     {
         var plank = W.plank; var beam = W.beam; var linen = W.linen; var gold = W.gold; var iron = W.iron; var glow = W.glow; var black = W.black; var stoneWall = W.stoneWall; var slate = W.slate;
@@ -208,6 +236,7 @@ public class Village
         foreach (var s in new[] { -1, 1 }) Box(.12f, .9f, .7f, beam, CARVE.x + s * 1, .45f, CARVE.y + .4f);
         Cyl(.22f, .26f, .7f, beam, CARVE.x - .5f, 1.3f, CARVE.y + .4f); Box(.3f, .3f, .3f, plank, CARVE.x + .5f, 1.1f, CARVE.y + .4f).RotY(.6f);
         W.Sign("CARVE BENCH", CARVE.x, 3.5f, CARVE.y + 1.2f, false);
+        CarvingTable(new Vector2(CARVE.x + 3.4f, CARVE.y + .8f));
         Shed(CUT.x, CUT.y, 3.2f, 2, M.Std(map: Tex.Cloth("#2a4a40"))); Box(2.4f, .12f, .9f, plank, CUT.x, .9f, CUT.y + .4f);
         foreach (var s in new[] { -1, 1 }) Box(.12f, .9f, .7f, beam, CUT.x + s * 1, .45f, CUT.y + .4f);
         foreach (var (dx, c) in new[] { (-.5f, 0x2fe07a), (.5f, 0xdff6ff) }) Sc.Mesh(Geo.Octahedron(.16f), M.Std(c, emissive: c, emissiveIntensity: .5f, metal: .2f, rough: .1f)).At(CUT.x + dx, 1.15f, CUT.y + .4f);
@@ -368,6 +397,7 @@ public class Village
         for (int i = 0; i < houses.Count; i++) foreach (var o in houses[i].parts) o.Vis(i < S.houses);
         SetBricks(shown["stone"] > 0 ? ((shown["stone"] * 2 - 1) % 120) + 1 : 0);
         for (int i = 0; i < necklaces.Count; i++) necklaces[i].Vis(i < shown["gem"]);
+        for (int i = 0; i < figures.Count; i++) figures[i].Vis(State.Get(S.art, Data.ART[i].k) != 0);
         for (int i = 0; i < rings.Count; i++) rings[i].Vis(i < shown["iron"]);
         PaintSigns();
     }
