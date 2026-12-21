@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Rendering;
 using static R;
 
 // Building blocks shared by the village and the depots. Everything is built in a parent group
@@ -8,6 +9,32 @@ public static class Kit
 {
     static World W { get { return World.I; } }
     static readonly Dictionary<string, Material> cache = new Dictionary<string, Material>();
+
+    // merge everything under root that never moves on its own into one mesh per material, so it is drawn in far fewer calls
+    public static void Bake(Transform root, ICollection<Transform> skip = null)
+    {
+        var sets = new Dictionary<(Material, ShadowCastingMode), List<CombineInstance>>(); var toRoot = root.worldToLocalMatrix;
+        foreach (var f in root.GetComponentsInChildren<MeshFilter>(true))
+        {
+            var r = f.GetComponent<MeshRenderer>(); if (r == null || f.name != "m") continue;
+            bool keep = false; for (var t = f.transform; t != root; t = t.parent) keep |= !t.gameObject.activeSelf || skip != null && skip.Contains(t);
+            if (keep) continue;
+            var mats = r.sharedMaterials;
+            for (int s = 0; s < f.sharedMesh.subMeshCount; s++)
+            {
+                var key = (mats[Mathf.Min(s, mats.Length - 1)], r.shadowCastingMode);
+                if (!sets.TryGetValue(key, out var l)) sets[key] = l = new List<CombineInstance>();
+                l.Add(new CombineInstance { mesh = f.sharedMesh, subMeshIndex = s, transform = toRoot * f.transform.localToWorldMatrix });
+            }
+            Object.Destroy(r); Object.Destroy(f);
+        }
+        foreach (var kv in sets)
+        {
+            var mesh = new Mesh { indexFormat = IndexFormat.UInt32 }; mesh.CombineMeshes(kv.Value.ToArray());
+            var go = new GameObject("baked"); go.transform.SetParent(root, false); go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            var r = go.AddComponent<MeshRenderer>(); r.sharedMaterial = kv.Key.Item1; r.shadowCastingMode = kv.Key.Item2; r.receiveShadows = true;
+        }
+    }
 
     public static Material Flat(int color, float rough = .85f, float metal = 0, int emissive = 0)
     {
