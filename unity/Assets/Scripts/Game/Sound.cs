@@ -29,6 +29,13 @@ public static class Snd
             case "slot": bus = Synth.UI; T(rnd(900, 1300), .04f, .16f, "square", 700); H(4000, .02f, .12f, "highpass"); break;
             case "jackpot": bus = Synth.UI; { float[] fs = { 523, 659, 784, 1047, 1319, 1568, 2093 }; for (int i = 0; i < fs.Length; i++) { T(fs[i], .3f, .2f, "triangle", fs[i], i * .07f); T(fs[i] * 2, .2f, .08f, "sine", fs[i] * 2, i * .07f + .02f); } for (int i = 0; i < 26; i++) { T(rnd(2400, 4200), .09f, .1f, "sine", rnd(2000, 3000), .3f + i * .05f); H(6000, .03f, .07f, "highpass", .3f + i * .05f); } T(70, .5f, .5f, "sine", 40); } break;
             case "lose": bus = Synth.UI; { float[] fs = { 392, 370, 349, 330 }; for (int i = 0; i < 4; i++) T(fs[i], i == 3 ? .9f : .32f, .22f, "sawtooth", fs[i] * (i == 3 ? .85f : 1), i * .34f); T(55, .8f, .5f, "sine", 30); H(300, .4f, .35f, "lowpass"); } break;
+            // crafting benches; v = how long the clean streak is, so good play climbs in pitch
+            case "chisel": { bus = Synth.FX; float k = rnd(.92f, 1.1f) * Mathf.Pow(2, Mathf.Min(v, 12) / 24); T(1500 * k, .07f, .2f, "square", 900 * k); H(3200 * k, .06f, .5f, "bandpass", 0, 2); T(160, .08f, .35f, "triangle", 70); break; }
+            case "carve": { bus = Synth.FX; float k = rnd(.9f, 1.1f) * Mathf.Pow(2, Mathf.Min(v, 12) / 24); H(900 * k, .12f, .7f, "bandpass", 0, 1.5f); T(320 * k, .1f, .4f, "triangle", 120); H(2600, .04f, .2f, "highpass", .05f); break; }
+            case "crack": bus = Synth.FX; H(1700, .1f, .8f, "bandpass", 0, 4); H(700, .3f, .6f, "lowpass", .03f); T(120, .25f, .5f, "sawtooth", 45); break;
+            case "anvil": bus = Synth.FX; T(1760, .5f, .2f, "triangle", 1750); T(2640, .35f, .1f, "sine", 2630); T(200, .09f, .5f, "triangle", 80); H(4000, .03f, .35f, "highpass"); break;
+            case "perfect": { bus = Synth.UI; float q = Mathf.Pow(2, Mathf.Min(v, 8) / 12); float[] fs = { 1047, 1319, 1568 }; for (int i = 0; i < 3; i++) T(fs[i] * q, .25f, .2f, "sine", fs[i] * q, i * .06f); break; }
+            case "tick": bus = Synth.UI; T(820, .03f, .06f, "square", 700); break;
             case "deny": bus = Synth.UI; T(150, .12f, .2f, "square", 110); break;
             case "bird": { bus = Synth.AMB; float f = rnd(2400, 3800); for (int i = 0; i < 3; i++) T(f * rnd(.9f, 1.15f), .09f, .035f, "sine", f * rnd(.8f, 1.3f), i * .13f); break; }
             case "step": Step(); break;

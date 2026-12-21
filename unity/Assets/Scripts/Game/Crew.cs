@@ -103,7 +103,7 @@ public partial class Game
                 void Go(float tx, float tz, bool direct = false)
                 {
                     var to = direct ? new Vector2(tx, tz) : Route(b, tx, tz); float dx = to.x - b.x, dz = to.y - b.z, d = hypot(dx, dz); if (d == 0) d = 1;
-                    float m = Mathf.Min(3.4f * quick * (1 + Rules.BonusHelp(w)) * (1 + .06f * (w.spd - 1)) * (w.tr == 3 ? 1.2f : 1) * dt, d);
+                    float m = Mathf.Min(2.4f * quick * (1 + Rules.BonusHelp(w)) * (1 + .04f * (w.spd - 1)) * (w.tr == 3 ? 1.2f : 1) * dt, d);
                     b.x += dx / d * m; b.z += dz / d * m; b.move = 1; b.face = Mathf.Atan2(dx, dz);
                 }
                 b.move = 0; b.cargo.Vis(b.load != null);
@@ -139,7 +139,7 @@ public partial class Game
                     else
                     {
                         w.st = (tg.rock ? "Mining in " : "Chopping in ") + dn; b.face = Mathf.Atan2(tg.x - b.x, tg.z - b.z);
-                        w.en -= dt * 100 / ((50 + w.end * 8) * (w.tr == 1 ? 1.3f : 1)); b.work += dt * quick * (1 + .14f * (w.str - 1)) * (1 + .07f * prof) * (w.en < 20 ? .6f : 1);
+                        w.en -= dt * 100 / Rules.WorkSeconds(w); b.work += dt * quick * (1 + .1f * (w.str - 1)) * (1 + .07f * prof) * (w.en < 20 ? .6f : 1);
                         if ((b.tap += dt) > .9f)
                         {
                             b.tap = 0;
@@ -150,7 +150,7 @@ public partial class Game
                                 tg.axis = Quaternion.AngleAxis(-tg.rotY * Mathf.Rad2Deg, Vector3.up) * V(dz / l, 0, -dx / l); tg.bendV += .5f; fx.Burst(tg.x - dx / l * .3f, 1.1f, tg.z - dz / l * .3f, fx.chipMat, 5, 2);
                             }
                         }
-                        if (b.work > 1 + Mathf.Min(tg.max, 60) * .22f)
+                        if (b.work > 2 + Mathf.Min(tg.max, 60) * .4f)
                         {
                             b.work = 0; var K = (tg.rock ? ROCKS : KINDS)[tg.k]; b.load = new Dictionary<string, int> { { K.item, K.drops } };
                             b.extra = ITEMS[K.item].v * K.drops * (DIST[tg.d].val * (1 + .06f * prof) * (1 + .04f * (w.str - 1)) - 1);

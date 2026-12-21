@@ -95,9 +95,36 @@ public class World
         floorMat = M.Std(map: Tex.ground, normal: Tex.groundN);
         floorMat.shader = M.Sh("TT/Ground"); floorMat.SetTexture("_Tex2", Tex.dirt); floorMat.SetTextureScale("_Tex2", new Vector2(18, 18)); // splat: dirt patches show through where the turbulence mask is high
         floor = Sc.Mesh(Geo.Plane(240, 240), floorMat, root, false); floor.Rot(-Mathf.PI / 2, 0, 0);
-        var dirt = M.Std(map: Tex.dirt, normal: Tex.dirtN, alphaMap: Tex.soft, transparent: true, depthWrite: false, offset: -2);
-        Action<float, float, float, float, float> patch = (px, pz, w, l, ry) => { var m = Sc.Mesh(Geo.Plane(w, l), dirt, root, false); m.Rot(-Mathf.PI / 2, 0, ry); m.At(px, .015f, pz); };
-        patch(-16, 0, 24, 3, 0); patch(16, 0, 24, 3, 0); patch(0, -3, 22, 17, 0); patch(0, -20, 3.4f, 16, 0);
+        // simple dirt paths from the middle to the portals and to the south gate
+        foreach (var to in new[] { new Vector2(-17, -10), new Vector2(17, -10), new Vector2(0, 10), new Vector2(0, -27) }) Path(new Vector2(0, -3), to, 2.2f);
+    }
+
+    // a narrow, slightly winding dirt track with ragged soft edges; the dirt keeps its real size along the whole length
+    Material pathMat; int paths;
+    public void Path(Vector2 a, Vector2 b, float width)
+    {
+        if (pathMat == null)
+        {
+            var p = new Painter(256, 256); p.Draw(Tex.dirtP, 0, 0, 256, 256);
+            p.Speck(500, new[] { "#4a3826", "#a89270", "#6a5236" }, 4, 3); p.Mottle(new[] { 8, 32 }, .3f); // pebbles and worn spots
+            for (int y = 0; y < 256; y++) for (int x = 0; x < 256; x++)
+                {
+                    float wobble = .09f * Mathf.Sin(y / 256f * TAU * 2) + .05f * Mathf.Sin(y / 256f * TAU * 7 + x * .05f) + .07f * (Mathf.PerlinNoise(x * .11f, y * .11f) - .5f);
+                    float edge = 1 - Mathf.Abs(x / 255f * 2 - 1) + wobble; var c = p.px[y * 256 + x]; c.a = Mathf.SmoothStep(0, 1, Mathf.Clamp01((edge - .08f) / .3f)); p.px[y * 256 + x] = c;
+                }
+            var t = p.ToTexture(true, true); t.wrapModeU = TextureWrapMode.Clamp;
+            pathMat = M.Std(0xb4a894, t, Tex.dirtN, transparent: true, depthWrite: false, offset: -3);
+            pathMat.SetTexture("_AlphaMap", Texture2D.whiteTexture); // the soft edge is in the colour map's own alpha
+        }
+        var d = b - a; float len = d.magnitude; var side = new Vector2(-d.y, d.x) / len; int n = Mathf.CeilToInt(len);
+        var g = new Geo { idx = new List<int>() };
+        for (int i = 0; i <= n; i++)
+        {
+            float u = i / (float)n; var c = a + d * u + side * (Mathf.Sin(u * Mathf.PI * 3) * .35f * Mathf.Sin(u * Mathf.PI));
+            foreach (var s in new[] { -1, 1 }) { var q = c + side * (s * width / 2); g.pos.Add(V(q.x, 0, q.y)); g.nrm.Add(Vector3.up); g.uv.Add(new Vector2((s + 1) / 2f, len * u / width)); }
+            if (i < n) { int k = i * 2; g.idx.AddRange(new[] { k, k + 1, k + 2, k + 1, k + 3, k + 2 }); }
+        }
+        Sc.Mesh(g, pathMat, null, false).At(0, .018f + .0004f * (paths++ % 12), 0);
     }
 
     // ---------- foliage geometry

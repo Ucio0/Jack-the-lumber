@@ -69,14 +69,15 @@ public partial class Game
         foreach (var w in helpers) if (w.g.gameObject.activeInHierarchy && (h = cand(w.x, w.z, .32f, 0, 1.95f)) != null) { h.hb = w; h.stand = 1.2f; }
         if (d.y < -.05f) { float l = o.y / -d.y; if (l < near && l > 3) { float gx = o.x + d.x * l, gz = o.z + d.z * l; if (Allowed(gx, gz)) best = new Hook { x = gx, y = 0, z = gz, stand = .3f }; } }
         best.flyT = Mathf.Clamp(Vector3.Distance(o, V(best.x, best.y, best.z)) / 60, .1f, .35f);
-        me.insp = 0; hook = best; Sfx("hookThrow"); hookCD = hookMax = HookCool(); Sfx("creak"); HUD.Flash(.15f);
+        me.insp = 0; drop = false; hook = best; Sfx("hookThrow"); hookCD = hookMax = HookCool(); Sfx("creak"); HUD.Flash(.15f);
     }
-    // Space while hooked: let go and keep your speed (mid-air too); during the throw it just reels back in
+    public static bool drop; // after letting go in the air you fall straight down, with no steering until you land
+    // Space while hooked: let go. In the air that stops you dead sideways and gravity does the rest
     public void HookCancel()
     {
-        if (hook == null) return; bool out_ = hook.fly < hook.flyT; hook = null; Sfx("step");
-        if (out_ || me.y <= 0) return;
-        me.vy = Mathf.Max(me.vy, 0) + 2.5f; fling = true;
+        if (hook == null) return; hook = null; Sfx("step");
+        if (me.y <= 0) return;
+        me.vx = me.vz = 0; me.vy = Mathf.Min(me.vy, 0); fling = false; drop = true;
     }
     // rope from the hand to the hook: sags and wiggles while slack, pulls straight once it bites
     void HookVis(Hook h, float p)

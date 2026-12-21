@@ -160,10 +160,12 @@ public static class Rules
     }
     public static string Wrl(Worker w) { return w.c == "miner" ? "mine" : "wood"; }
     public static int ProfLv(Worker w, int ri) { return Mathf.Min(10, Mathf.FloorToInt(Mathf.Sqrt(w.Px(ri) / 3))); }
-    public static float DutyOf(Worker w, float bf) { float mw = (50 + w.end * 8) * (w.tr == 1 ? 1.3f : 1), rt = (bf * 14 + (1 - bf) * 45) / (w.tr == 0 ? 1.5f : 1); return mw / (mw + rt); }
+    // seconds of work a full energy bar lasts
+    public static float WorkSeconds(Worker w) { return (30 + w.end * 5) * (w.tr == 1 ? 1.3f : 1); }
+    public static float DutyOf(Worker w, float bf) { float mw = WorkSeconds(w), rt = (bf * 14 + (1 - bf) * 45) / (w.tr == 0 ? 1.5f : 1); return mw / (mw + rt); }
     public static float WkRate(Worker w, int ri, float bf)
     {
-        return .16f * (1 + ri * .5f) * (1 + .14f * (w.str - 1) + RoofB(2) + S.up["crewstr"] * .05f) * (1 + .07f * ProfLv(w, ri)) * DutyOf(w, bf) * Boost() * (1 + S.up["train"] * .2f + S.pk["meals"] * .08f + RoofB(0)) * (1 + S.pk["dream"] * .25f) * (1 + RoofB(1)) * (1 + S.up["crewpay"] * .08f) * (1 + S.pk["wages"] * .06f) * (1 + Ab("crew")) * (S.pet == "cat" ? 1.05f : 1);
+        return .09f * (1 + ri * .5f) * (1 + .1f * (w.str - 1) + RoofB(2) + S.up["crewstr"] * .05f) * (1 + .07f * ProfLv(w, ri)) * DutyOf(w, bf) * Boost() * (1 + S.up["train"] * .2f + S.pk["meals"] * .08f + RoofB(0)) * (1 + S.pk["dream"] * .25f) * (1 + RoofB(1)) * (1 + S.up["crewpay"] * .08f) * (1 + S.pk["wages"] * .06f) * (1 + Ab("crew")) * (S.pet == "cat" ? 1.05f : 1);
     }
     static readonly Dictionary<string, float[]> GLOVB = new Dictionary<string, float[]> { { "leather", new float[] { 0, 0 } }, { "ember", new float[] { .05f, 0 } }, { "forest", new float[] { .05f, .03f } }, { "midnight", new float[] { .1f, .05f } } };
     static readonly Dictionary<string, float[]> ROOFB = new Dictionary<string, float[]> { { "terra", new float[] { 0, 0, 0, 0 } }, { "slate", new float[] { .05f, .05f, 0, .1f } }, { "moss", new float[] { .08f, .08f, .05f, .15f } }, { "royal", new float[] { .12f, .12f, .1f, .2f } } };

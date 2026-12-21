@@ -119,14 +119,6 @@ public class Village
                         for (int k = 0; k < 6; k++) Sc.Ball(.07f, M.Std(new[] { 0xd8452f, 0xf2c230, 0xf4efe2, 0x9a78e8 }[k % 4], rough: .6f), x + rnd(-.14f, .14f), .3f + rnd(0, .06f), zz + rnd(-.5f, .5f));
                     }
         }
-        {
-            var pathM = M.Std(0x8a8478, Tex.stone, offset: -5);
-            foreach (var d in new[] { SAW, KILN, HB, GEM, CARVE, CUT })
-            {
-                var from = new Vector2(0, -5); var to = new Vector2(d.x, d.y + 3.2f); var dir = to - from; float len = dir.magnitude;
-                var pth = Box(1.7f, .03f, len, pathM, (from.x + to.x) / 2, .03f, (from.y + to.y) / 2); pth.RotY(Mathf.Atan2(dir.x, dir.y));
-            }
-        }
         var shutterM = M.Std(0x3f6b52, Tex.plank, rough: .7f); var flowerCols = new[] { 0xd8452f, 0xf2c230, 0xf4efe2, 0xff8aa8 };
         var brickM = M.Std(map: Tex.brick, normal: Tex.brickN);
         for (int hi = 0; hi < 8; hi++)

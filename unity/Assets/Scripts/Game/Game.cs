@@ -445,6 +445,7 @@ public partial class Game : MonoBehaviour
         float sin = Mathf.Sin(me.yaw), cos = Mathf.Cos(me.yaw), k = ease(f != 0 || s != 0 ? 8 : 11, dt);
         if (hook != null && hook.fly >= hook.flyT) k = 0; else if (fling && me.y > 0) k *= .1f; // the hook and its swing own your speed
         me.vx += ((-sin * f + cos * s) / l * sp - me.vx) * k; me.vz += ((-cos * f - sin * s) / l * sp - me.vz) * k;
+        if (drop) { if (me.y > 0) me.vx = me.vz = 0; else drop = false; }
         if (hook != null) HookStep(dt);
         float ox = me.x, oz = me.z; me.x += me.vx * dt; me.z += me.vz * dt;
         if ((hook == null || hook.fly < hook.flyT) && (me.y > 0 || me.vy > 0)) { me.vy -= 24 * dt; me.y = Mathf.Max(0, me.y + me.vy * dt); if (me.y == 0) { me.vy = 0; fling = false; } }
