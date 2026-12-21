@@ -159,6 +159,7 @@ public static class Overlay
     static Texture2D menuBg; static bool menuBgTried;
     public static void OpenStart() { back = null; Show("start"); openFrame = Time.frameCount; }
     public static void OpenPause() { back = null; Show("pause"); openFrame = Time.frameCount; Game.S.Save(); }
+    public static void Resume() { if (open == "pause") open = null; }
     static void QuitGame()
     {
         Game.S.Save();
