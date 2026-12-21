@@ -62,8 +62,9 @@ public static class Menu
         string[][] tabs = { new[] { "up", "up", "Upgrades", "" }, new[] { "co", "palette", "Cosmetics", "" }, new[] { "cr", "people", "Crew", "" }, new[] { "rl", "urn", "Relics", RelicN() > 0 ? "· " + RelicN() : "" }, new[] { "pr", "acorn", "Prestige", S.acorns > 0 ? "· " + S.acorns : "" } };
         float tabsW = 6; foreach (var t in tabs) tabsW += TabW(t) + 4;
         string coins = N(S.coins); float chipW = 12 + 16 + 6 + TextW(coins, 15, true) + 12;
-        string bulkT = "Buy " + (Rules.bulk == 0 ? "max" : "×" + Rules.bulk); float bulkW = tab == "up" ? TextW(bulkT, 15, true) + 28 : 0, closeW = TextW("Close · Tab", 15, true) + 28;
-        float titleW = TextW("Workshop", 22, true, true) + 16, need = titleW + tabsW + 10 + chipW + 10 + (bulkW > 0 ? bulkW + 10 : 0) + closeW;
+        string bulkT = "Buy " + (Rules.bulk == 0 ? "max" : "×" + Rules.bulk); float bulkW = TextW("Buy max", 15, true) + 28, // room is kept on every tab so nothing moves
+             closeW = TextW("Close · Tab", 15, true) + 28;
+        float titleW = TextW("Workshop", 22, true, true) + 16, need = titleW + tabsW + 10 + chipW + 10 + bulkW + 10 + closeW;
         bool two = need > inner; hdrH = two ? 104 : 58;
         Box(new Rect(0, 0, W, hdrH), Hex("#14100aee")); Box(new Rect(0, hdrH - 1, W, 1), Hex("#ffffff14"));
         float y = 12, x = hx;
@@ -72,7 +73,7 @@ public static class Menu
         // right side
         float rx = hx + inner - closeW;
         if (Pill(new Rect(rx, y, closeW, 34), "Close · Tab", accent, Hex("#25170a"), 15)) Toggle(false);
-        if (bulkW > 0) { rx -= bulkW + 10; if (Pill(new Rect(rx, y, bulkW, 34), bulkT, Hex("#221d17"), Hex("#efe8da"), 15, true, Hex("#4a4030"))) Rules.bulk = Rules.bulk == 1 ? 10 : Rules.bulk == 10 ? 0 : 1; }
+        rx -= bulkW + 10; if (tab == "up") { if (Pill(new Rect(rx, y, bulkW, 34), bulkT, Hex("#221d17"), Hex("#efe8da"), 15, true, Hex("#4a4030"))) Rules.bulk = Rules.bulk == 1 ? 10 : Rules.bulk == 10 ? 0 : 1; }
         rx -= chipW + 10; var cr = new Rect(rx, y, chipW, 34); Box(cr, Hex("#ffffff10"), 17); Border(cr, Hex("#ffffff18"), 1, 17);
         Icon(new Rect(rx + 12, y + 9, 16, 16), "coin"); Text(new Rect(rx + 34, y, chipW, 34), coins, 15, Hex("#ffe9a8"), true, TextAnchor.MiddleLeft);
         // tabs
