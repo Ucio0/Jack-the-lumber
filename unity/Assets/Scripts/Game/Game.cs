@@ -306,7 +306,7 @@ public partial class Game : MonoBehaviour
     void Inputs()
     {
         if ((Menu.station == "gear" || Menu.station == "forge") && !AtBench(Menu.station)) Menu.CloseStation();
-        if (Overlay.Any) { if (Overlay.open == "pause" && Input.GetKeyDown(KeyCode.Escape)) Overlay.Resume(); } // Esc again closes the pause menu
+        if (Overlay.Any) { if (Input.GetKeyDown(KeyCode.Escape)) Overlay.EscPause(); } // Esc again closes the pause menu
         else if (Input.GetKeyDown(KeyCode.Tab)) Menu.Toggle(!Menu.work);
         else if (Menu.station != null && !Mini.Busy && (Input.GetKeyDown(KeyCode.Escape) || Input.GetKeyDown(KeyCode.E))) Menu.CloseStation();
         else if (Menu.work && Input.GetKeyDown(KeyCode.Escape)) Menu.Toggle(false);
