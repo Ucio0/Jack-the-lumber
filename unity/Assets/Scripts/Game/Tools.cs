@@ -130,7 +130,15 @@ public partial class Game
         if (throwCD > 0 || me.equip < .5f) { if (throwCD > 0) Sfx("deny"); return; }
         me.insp = 0; bool pick = tool == 1; var g = Sc.Group(); var inner = Sc.Group(0, 0, 0, g);
         Sc.Cyl(.03f, .035f, .9f, wld.beam, 0, 0, 0, inner, 8);
-        if (pick) { Sc.Box(.8f, .08f, .08f, metalMat, 0, .43f, 0, inner); Sc.Box(.1f, .2f, .08f, metalMat, .38f, .36f, 0, inner); Sc.Box(.1f, .2f, .08f, metalMat, -.38f, .36f, 0, inner); }
+        if (pick)
+        {
+            Sc.Box(.1f, .12f, .14f, metalMat, 0, .44f, 0, inner);
+            foreach (var side in new[] { 1, -1 }) // front and back arm, each drooping into a sharp point
+            {
+                Sc.Box(.07f, .085f, .3f, metalMat, 0, .43f, side * .2f, inner).Rot(side * .2f, 0, 0);
+                Sc.Mesh(Geo.Cone(.042f, .2f, 8), metalMat, inner).At(0, .375f, side * .435f).Rot(side * (Mathf.PI / 2 + .25f), 0, 0);
+            }
+        }
         else Sc.Box(.05f, .34f, .4f, metalMat, 0, .34f, .2f, inner);
         var d = CamDir(); var p = camP + d * .9f; p.y -= .22f; g.localPosition = p;
         thrown.Add(new Thrown { g = g, inner = inner, v = d * 30, life = 2, pick = pick });
@@ -157,7 +165,7 @@ public partial class Game
                 foreach (var t in list)
                     if (t.rock == o.pick && t.state == "up" && t.g.gameObject.activeSelf && Open(t.d) && !Blocked(t) && hypot(t.x - q.x, t.z - q.z) < (t.rock ? 1.3f : .8f * t.s) && q.y < (t.rock ? 1.8f : 6))
                     {
-                        hit = true; t.hp -= dmg; Sfx(t.rock ? "pick" : "chop"); Strike(t, false, q.x, q.z);
+                        hit = true; t.hp -= dmg * .5f; Sfx(t.rock ? "pick" : "chop"); // a throw is 1.1x a swing on trees and rocks, 2.2x on enemies Strike(t, false, q.x, q.z);
                         if (t.hp <= 0) { if (t.rock) Shatter(t); else Fell(t, true); }
                         break;
                     }

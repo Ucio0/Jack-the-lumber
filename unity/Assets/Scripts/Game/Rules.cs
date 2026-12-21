@@ -89,6 +89,7 @@ public static partial class Data
         {"First cut","tree"},{"Lumberjack","axe"},{"Forester","tree"},{"Woodland hero","log"},{"Pebble pusher","stone"},{"Quarryman","pick"},{"Deep miner","gem"},{"Rock hound","iron"},
         {"Pocket money","coin"},{"First sale","cart"},{"Merchant","moneybag"},{"Tycoon","trophy"},{"Millionaire","trophy"},{"Hired hand","worker"},{"Crew boss","people"},{"Five axes","axe"},{"Five picks","pick"},
         {"Homeowner","home"},{"Village","people"},{"Fifth house","home"},{"Full village","trophy"},{"Jeweller's friend","ring"},{"Forged","anvil"},{"Gear up","cap"},{"Full kit","shirt"},{"Pet owner","dog"},
+        {"When the pigs fly","flyboar"},{"Well there goes one life","flycat"},{"What the dog doin","flydog"},
         {"Pathfinder","compass"},{"Trailblazer","boots"},{"Halfway there","map"},{"Deep delver","compass"},{"Valley master","trophy"},{"Reborn","acorn"},{"Relic hunter","urn"},{"Rebirth three times","acorn"},{"Acorn hoarder","acorn"}};
     public static string AchIcon(string n) { string k; return ACH_ICON.TryGetValue(n, out k) ? k : "trophy"; }
     public static readonly (string n, string d, Func<State, bool> ok, int c)[] ACH = {
@@ -100,7 +101,11 @@ public static partial class Data
         ("Valley master","Clear all 30 districts",S=>Rules.Cl()>=30,100000),("Reborn","Rebirth once",S=>S.rebirths>=1,500),
         ("Woodland hero","Fell 1,000 trees",S=>S.total>=1000,2500),("Rock hound","Break 1,000 rocks",S=>S.mined>=1000,4000),("First sale","Earn 100 coins in total",S=>S.life>=100,20),("Millionaire","Earn 10,000,000 coins in total",S=>S.life>=10000000,50000),
         ("Fifth house","Build 5 houses",S=>S.houses>=5,600),("Full village","Build all 8 houses",S=>S.houses>=8,3000),("Forged","Forge your first axe or pickaxe",S=>S.fg["a"]+S.fg["p"]>=1,400),("Gear up","Find your first gear piece",S=>S.gear.Count>=1,500),
-        ("Pet owner","Adopt a companion",S=>S.pets.Count>=1,300),("Relic hunter","Collect 5 relics",S=>S.bk.Count>=5,2000),("Acorn hoarder","Hold 10 prestige points at once",S=>S.acorns>=10,1500),("Rebirth three times","Rebirth 3 times",S=>S.rebirths>=3,5000)};
+        ("Pet owner","Adopt a companion",S=>S.pets.Count>=1,300),("Relic hunter","Collect 5 relics",S=>S.bk.Count>=5,2000),("Acorn hoarder","Hold 10 prestige points at once",S=>S.acorns>=10,1500),("Rebirth three times","Rebirth 3 times",S=>S.rebirths>=3,5000),
+        // keep new ones at the end: saves remember achievements by their place in this list
+        ("When the pigs fly","Pet your boar 30 times in a row, sending it flying",S=>Game.petFlew=="boar",1000),
+        ("Well there goes one life","Pet your cat 30 times in a row, sending it flying",S=>Game.petFlew=="cat",1000),
+        ("What the dog doin","Pet your dog 30 times in a row, sending it flying",S=>Game.petFlew=="dog",1000)};
 }
 
 // The bonus and cost formulas, word for word from index.html.
