@@ -10,7 +10,7 @@ public static class Settings
     public static string season = "auto"; public static int steps = 1;
     public static readonly string[] ACTIONS = { "fwd", "back", "left", "right", "axe", "pick", "throw", "hook", "inspect", "sickle" };
     public static readonly Dictionary<string, string> KBN = new Dictionary<string, string> { { "fwd", "Forward" }, { "back", "Back" }, { "left", "Left" }, { "right", "Right" }, { "axe", "Axe" }, { "pick", "Pickaxe" }, { "throw", "Throw" }, { "hook", "Hook" }, { "inspect", "Inspect" }, { "sickle", "Sickle" } };
-    public static readonly Dictionary<string, KeyCode> KB0 = new Dictionary<string, KeyCode> { { "fwd", KeyCode.W }, { "back", KeyCode.S }, { "left", KeyCode.A }, { "right", KeyCode.D }, { "axe", KeyCode.Alpha1 }, { "pick", KeyCode.Alpha2 }, { "throw", KeyCode.F }, { "sickle", KeyCode.Alpha4 }, { "hook", KeyCode.Alpha3 }, { "inspect", KeyCode.G } };
+    public static readonly Dictionary<string, KeyCode> KB0 = new Dictionary<string, KeyCode> { { "fwd", KeyCode.W }, { "back", KeyCode.S }, { "left", KeyCode.A }, { "right", KeyCode.D }, { "axe", KeyCode.Alpha1 }, { "pick", KeyCode.Alpha2 }, { "throw", KeyCode.F }, { "sickle", KeyCode.Alpha3 }, { "hook", KeyCode.Q }, { "inspect", KeyCode.G } };
     public static readonly Dictionary<string, KeyCode> KB = new Dictionary<string, KeyCode>(KB0);
     static bool loaded;
     public static bool infGold; // test switch, not saved
@@ -30,6 +30,8 @@ public static class Settings
                     foreach (var kv in kd) if (KB.ContainsKey(kv.Key) && kv.Value is string name && System.Enum.TryParse(name, out KeyCode kc)) KB[kv.Key] = kc;
                 // old saves had throw on G and inspect on F: move them to the new keys
                 if (KB["throw"] == KeyCode.G && KB["inspect"] == KeyCode.F) { KB["throw"] = KeyCode.F; KB["inspect"] = KeyCode.G; }
+                // old saves had hook on 3 and sickle on 4: move them too, unless Q is already taken
+                if (KB["hook"] == KeyCode.Alpha3 && KB["sickle"] == KeyCode.Alpha4 && !new List<KeyCode>(KB.Values).Contains(KeyCode.Q)) { KB["hook"] = KeyCode.Q; KB["sickle"] = KeyCode.Alpha3; }
             }
         }
         catch { }
