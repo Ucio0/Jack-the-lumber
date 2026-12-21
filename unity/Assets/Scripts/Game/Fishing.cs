@@ -248,7 +248,7 @@ public partial class Village
 public partial class Game
 {
     // t: wait for a bite; tc: time since the cast began; reel: time since the fish was hooked (-1 = not yet)
-    public class Angling { public bool bite, bobOn; public float t, tc, reel = -1, pos = .15f, vel, zc = .5f, zt = .5f, rt, prog = .3f, age, w; public int i; public Vector3 bob; }
+    public class Angling { public bool bite, bobOn; public float t, tc, reel = -1, pos = .15f, vel, zc = .5f, zt = .5f, rt, prog = .3f, age, w; public int i; public Vector3 bob; public bool was, hooked, missed; public float on, click; public int combo, mile; }
     public static Angling fishing;
     const float CAST_END = 1.15f, REEL_END = .85f;
 
@@ -350,18 +350,20 @@ public partial class Game
         if (!g.bite)
         {
             if ((g.t -= dt) > 0) return;
-            var q = Fish.Roll(); g.i = q.i; g.w = q.w; g.bite = true; g.rt = 0; Sfx("splash"); Sfx("power"); return;
+            var q = Fish.Roll(); g.i = q.i; g.w = q.w; g.bite = true; g.rt = 0; Sfx("splash"); Sfx("power"); Sfx("perfect", 2); HUD.Flash(.18f);
+            fx.Wave(Fish.BOB.x, Fish.BOB.y, Fish.RAR[Fish.ALL[g.i].r].col, 2); fx.Burst(Fish.BOB.x, .2f, Fish.BOB.y, fx.sparkMat, 14, 2.5f); return;
         }
         var R_ = Fish.RAR[Fish.ALL[g.i].r]; g.age += dt;
-        bool hold = Input.GetMouseButton(0) || Input.GetKey(KeyCode.Space);
-        g.vel = clamp(g.vel + (hold ? 3.6f : -2.7f) * dt, -1.5f, 1.7f); g.pos += g.vel * dt;
+        bool hold = Input.GetMouseButton(0) || Input.GetKey(KeyCode.Space) || Input.GetKey(KeyCode.W), down = Input.GetKey(KeyCode.S);
+        g.vel = clamp(g.vel + (hold ? 3.6f : down ? -4.6f : -2.7f) * dt, -1.5f, 1.7f); g.pos += g.vel * dt;
         if (g.pos < 0) { g.pos = 0; g.vel = Mathf.Max(0, -g.vel * .3f); }
         if (g.pos > 1) { g.pos = 1; g.vel = Mathf.Min(0, -g.vel * .3f); }
         if ((g.rt -= dt) <= 0) { g.zt = rnd(Zone(R_) / 2, 1 - Zone(R_) / 2); g.rt = rnd(.45f, 1.3f) / R_.speed; }
         g.zc = Mathf.MoveTowards(g.zc, g.zt, .42f * R_.speed * dt);
         bool on = Mathf.Abs(g.pos - g.zc) <= Zone(R_) / 2;
         g.prog = clamp(g.prog + (on ? R_.gain * (1 + .12f * S.up["rod"]) : -R_.loss) * dt, 0, 1);
-        if (g.prog >= 1) Landed(g);
+        FishJuice(g, on, hold || down, Painter.Hex(R_.col), dt);
+        if (g.prog >= 1) { FishCheer(g); Landed(g); }
         else if (g.prog <= 0 && g.age > .8f) { StopFishing(); HUD.Toast("The fish got away...", 2.5f); Sfx("deny"); }
     }
 
@@ -436,27 +438,97 @@ public partial class Game
         if (c.t >= c.dur) { var sp = s.sp; var title = s.title; EndCine(); HUD.Toast("Caught: " + title + " (" + Fish.RAR[sp.r].n + ") - sell it to the fisherman", 4); }
     }
 
+    // ---------- the mini game's card: where it sits (screen units), shared by the drawing and the sparks
+    static Rect FishCard() { float h = Mathf.Min(360, UI.H * .58f); return new Rect(UI.W * .69f, (UI.H - h) / 2, 148, h); }
+    static Rect FishTrack(Rect c) { return new Rect(c.x + 16, c.y + 42, 66, c.height - 58); }
+
+    // a handful of sparks flying out of a point of the screen
+    static void Sparks(float x, float y, Color c, int n, float spread)
+    {
+        for (int i = 0; i < n; i++) HUD.Floater(Random.value < .5f ? "✦" : "●", c, x + Random.Range(-6f, 6f), y + Random.Range(-6f, 6f), Random.Range(9f, 17f), Random.Range(-spread, spread * .6f), Random.Range(380f, 700f), Random.Range(-spread, spread));
+    }
+
+    // sounds, splashes and sparks that reward keeping the cursor on the green zone
+    void FishJuice(Angling g, bool on, bool hold, Color col, float dt)
+    {
+        var card = FishCard(); var tr = FishTrack(card); float cy = tr.y + (1 - g.pos) * (tr.height - 14) + 7;
+        if (on)
+        {
+            if (!g.was) { Sfx("tick"); g.hooked = true; Sparks(tr.center.x, cy, Hex("#b6ffc8"), 6, 60); }
+            g.on += dt;
+            if (g.on >= .6f * (g.combo + 1))
+            {
+                g.combo++; Sfx("collect", g.combo);
+                HUD.Floater("x" + (g.combo + 1), Color.Lerp(Color.white, col, .5f), card.x - 26, cy, 18 + Mathf.Min(12, g.combo * 2), -60, 700);
+                Sparks(tr.center.x, cy, col, 4 + Mathf.Min(8, g.combo), 80); fx.Wave(Fish.BOB.x, Fish.BOB.y, Fish.RAR[Fish.ALL[g.i].r].col, .8f + Mathf.Min(1.2f, g.combo * .15f));
+            }
+            if (Random.value < dt * 14) Sparks(tr.center.x + Random.Range(-28f, 28f), cy, Hex("#fff3a8"), 1, 40);
+            if (Random.value < dt * 7) fx.Burst(Fish.BOB.x, .15f, Fish.BOB.y, fx.sparkMat, 3, 1.4f);
+        }
+        else
+        {
+            if (g.was) { Sfx("deny"); if (g.combo > 0) HUD.Floater("combo lost", Hex("#ff8a7a"), card.x - 40, cy, 14, 30, 600); }
+            g.on = 0; g.combo = 0;
+            if (g.hooked) g.missed = true;
+        }
+        g.was = on;
+        if ((g.click -= dt) <= 0 && (on || hold)) { g.click = on ? .085f : .17f; Sfx("reel"); }
+        if (g.mile < 3 && g.prog >= .25f * (g.mile + 2)) g.mile++; // the first quarter is where you start
+        else return;
+        Sfx("bonus", g.mile * 2); HUD.Flash(.1f); HUD.Floater(g.mile == 3 ? "Almost!" : g.mile == 2 ? "Great!" : "Nice!", Hex("#ffd23f"), card.center.x, card.y - 14, 22, -40, 800);
+        fx.Dust(Fish.BOB.x, .2f, Fish.BOB.y, 5, 0xcfeaff, .7f, .5f);
+    }
+
+    void FishCheer(Angling g)
+    {
+        var R_ = Fish.RAR[Fish.ALL[g.i].r]; var col = Painter.Hex(R_.col); var card = FishCard(); int r = Fish.ALL[g.i].r;
+        HUD.Flash(.3f + r * .08f); Sfx(r >= 2 ? "jackpot" : "achieve");
+        Sparks(card.center.x, card.center.y, col, 22 + r * 6, 220); Sparks(UI.W / 2, UI.H * .4f, Hex("#fff3a8"), 14, 240);
+        HUD.Floater("CAUGHT!", col, UI.W / 2, UI.H * .34f, 38 + r * 4, -50, 1100);
+        if (!g.missed) { HUD.Floater("PERFECT!", Hex("#ffd23f"), UI.W / 2, UI.H * .44f, 30, -40, 1300); Sfx("perfect", 4); }
+    }
+
     // ---------- drawing (called from the HUD)
     public void DrawFishing()
     {
         var g = fishing; var cream = Hex("#ffe9bd");
         if (g.reel >= 0) return; // the fish is on its way: nothing on screen but the throw
-        var col = g.bite ? Painter.Hex(Fish.RAR[Fish.ALL[g.i].r].col) : Color.white;
-        Text(new Rect(0, UI.H * .13f, UI.W, 40), g.bite ? "A bite!" : "Fishing", 32, Color.white, true, TextAnchor.MiddleCenter, false, true, true);
-        Text(new Rect(20, UI.H * .13f + 44, UI.W - 40, 24), g.bite ? "Hold the mouse or Space to raise the cursor. Keep it on the green zone!" : g.tc < CAST_END ? "Casting..." : "Waiting for a bite" + new string('.', 1 + (int)(Time.unscaledTime * 2.5f) % 3), 16, cream, true, TextAnchor.MiddleCenter, false, false, true);
-        if (g.bite)
-        {
-            float bh = Mathf.Min(330, UI.H * .52f), bw = 112, x = UI.W * .72f, y = (UI.H - bh) / 2;
-            var box = new Rect(x, y, bw, bh); Panel(box, Hex("#000000aa"), col, 16, 3);
-            var tr = new Rect(x + 11, y + 11, 56, bh - 22); Grad(tr, Hex("#1c4a6a"), Hex("#0a2236"), 9);
-            var R_ = Fish.RAR[Fish.ALL[g.i].r]; float zone = Zone(R_); bool on = Mathf.Abs(g.pos - g.zc) <= zone / 2;
-            var z = new Rect(tr.x, tr.y + (1 - g.zc - zone / 2) * tr.height, tr.width, zone * tr.height);
-            Box(z, Hex(on ? "#3fe06acc" : "#3fe06a66")); Box(new Rect(z.x, z.y, z.width, 3), Hex("#b6ffc8")); Box(new Rect(z.x, z.yMax - 3, z.width, 3), Hex("#b6ffc8"));
-            Box(new Rect(tr.x - 3, tr.y + (1 - g.pos) * (tr.height - 14), tr.width + 6, 14), Color.white, 5);
-            var pr = new Rect(tr.xMax + 10, tr.y, 16, tr.height); Box(pr, Hex("#00000099"), 8);
-            Grad(new Rect(pr.x, pr.yMax - pr.height * g.prog, pr.width, pr.height * g.prog), Hex("#ffd23f"), Hex("#ff8a2f"), 8);
-        }
+        float time = Time.unscaledTime;
         Text(new Rect(0, UI.H * .9f, UI.W, 20), "Esc to stop", 14, cream, true, TextAnchor.MiddleCenter, false, false, true);
+        if (!g.bite)
+        {
+            Text(new Rect(0, UI.H * .13f, UI.W, 30), g.tc < CAST_END ? "Casting..." : "Waiting for a bite" + new string('.', 1 + (int)(time * 2.5f) % 3), 22, cream, true, TextAnchor.MiddleCenter, false, true, true);
+            return;
+        }
+        var R_ = Fish.RAR[Fish.ALL[g.i].r]; var col = Painter.Hex(R_.col);
+        float zone = Zone(R_), pop = Mathf.Max(0, 1 - g.age / .35f), beat = .5f + .5f * Mathf.Sin(time * 11);
+        bool on = Mathf.Abs(g.pos - g.zc) <= zone / 2;
+        Text(new Rect(0, UI.H * .12f, UI.W, 50), "A BITE!", 34 + pop * 20 + beat * 2, Color.Lerp(Color.white, col, beat), true, TextAnchor.MiddleCenter, false, true, true);
+        Text(new Rect(20, UI.H * .12f + 52, UI.W - 40, 22), "Hold the mouse, Space or W to go up, S to go down", 15, cream, true, TextAnchor.MiddleCenter, false, false, true);
+
+        // the card slides in, and trembles while the fish is pulling away
+        var card = FishCard(); card.x += pop * pop * 80 + (on || g.age < .8f ? 0 : Mathf.Sin(time * 47) * 2.5f);
+        Box(new Rect(card.x - 5, card.y - 5, card.width + 10, card.height + 10), A(col, on ? .18f + .16f * beat : .08f), 22);
+        Panel(card, Hex("#0d1620e6"), col, 18, on ? 3 : 2);
+        Text(new Rect(card.x, card.y + 10, card.width, 24), g.combo > 0 ? "COMBO x" + (g.combo + 1) : on ? "Hold it!" : "Catch it!", g.combo > 0 ? 17 + Mathf.Min(5, g.combo) : 15, on ? Hex("#b6ffc8") : cream, true, TextAnchor.MiddleCenter, false, false, true);
+
+        var tr = FishTrack(card); Grad(tr, Hex("#2b78a8"), Hex("#081c30"), 12);
+        for (int i = 0; i < 9; i++) { float u = Mathf.Repeat(time * (.12f + i * .017f) + i * .37f, 1), d = 3 + i % 3 * 2; Box(new Rect(tr.x + 6 + Mathf.Repeat(i * 23.7f, tr.width - 16) + Mathf.Sin(time * 2 + i) * 3, tr.yMax - 8 - u * (tr.height - 16), d, d), A(Color.white, .22f), d / 2); }
+        var z = new Rect(tr.x, tr.y + (1 - g.zc - zone / 2) * tr.height, tr.width, zone * tr.height);
+        if (on) Box(new Rect(z.x - 4, z.y - 4, z.width + 8, z.height + 8), A(Hex("#6aff96"), .2f + .2f * beat), 12);
+        Grad(z, Hex(on ? "#7dffa4dd" : "#3fe06a77"), Hex(on ? "#22b455dd" : "#1f8a4477"), 9); Border(z, Hex("#c8ffd8"), 2, 9);
+        float fs = Mathf.Min(38, z.height); Icon(new Rect(z.center.x - fs / 2 + Mathf.Sin(time * 7) * 5, z.center.y - fs / 2, fs, fs), "fish");
+        var cur = new Rect(tr.x - 5, tr.y + (1 - g.pos) * (tr.height - 14), tr.width + 10, 14);
+        Box(new Rect(cur.x - 3, cur.y - 3, cur.width + 6, cur.height + 6), A(on ? Hex("#fff3a8") : Color.white, on ? .45f : .18f), 10);
+        Box(cur, on ? Hex("#ffe35a") : Color.white, 7); Box(new Rect(cur.x + 8, cur.y + 3, cur.width - 16, 3), A(Color.white, .8f), 2);
+
+        var pr = new Rect(tr.xMax + 16, tr.y, 34, tr.height); Box(pr, Hex("#000000aa"), 12);
+        var pc = g.prog < .5f ? Color.Lerp(Hex("#ff5a3f"), Hex("#ffd23f"), g.prog * 2) : Color.Lerp(Hex("#ffd23f"), Hex("#5dff7a"), g.prog * 2 - 1);
+        var fill = new Rect(pr.x + 3, pr.yMax - 3 - (pr.height - 6) * g.prog, pr.width - 6, (pr.height - 6) * g.prog);
+        Grad(fill, Color.Lerp(pc, Color.white, .35f), pc, 9);
+        if (fill.height > 6) Box(new Rect(fill.x, fill.y, fill.width, 4), A(Color.white, .5f + .4f * beat), 2);
+        for (int i = 1; i < 4; i++) Box(new Rect(pr.x + 4, pr.yMax - 3 - (pr.height - 6) * i / 4f, pr.width - 8, 2), A(Color.white, .3f));
+        Text(new Rect(pr.x - 6, pr.yMax - pr.height / 2 - 10, pr.width + 12, 20), Mathf.RoundToInt(g.prog * 100) + "%", 13, Color.white, true, TextAnchor.MiddleCenter, false, false, true);
     }
 }
 
