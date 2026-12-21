@@ -3,8 +3,10 @@ using UnityEngine;
 using static UI;
 
 // Two bench mini-games drawn inside the station dialog:
-//  - gem cutter and carve bench: chip the excess rock or wood away to reveal the gem or carving hidden inside; clean cuts mean higher quality
-//  - jeweller: stop the needle in the green zone to place each part of a ring or necklace
+//  - gem cutter and carve bench: chip the excess rock or wood away to reveal the gem or carving hidden inside; clean cuts mean higher quality.
+//    Every 4 clean strikes in a row give a strike back
+//  - jeweller: stop the needle in the green zone to place each part of a ring or necklace; the gold middle is a perfect hit
+// Fine work pays back part of the gold cost, flawless work pays back more than it cost.
 // Quality 0..100 is saved with the stone (State.cq) and the piece (Acc.q); 50 is the old flat bonus.
 public static class Mini
 {
@@ -21,12 +23,12 @@ public static class Mini
 
     // ---------- start
     // the caller has already taken the cost (Rules.Pays)
-    public static void Cut(string kind) { ChipStart(kind, 1); }
-    public static void Carve(Carving c) { art = c; ChipStart(c.k, 3); }
+    public static void Cut(string kind) { price = kind == "emerald" ? 60 : 150; ChipStart(kind, 1); }
+    public static void Carve(Carving c) { art = c; price = c.g; ChipStart(c.k, 3); }
     public static void Build(string type, string stone)
     {
         mode = 2; fin = false; gem = stone; piece = type; t0 = Time.unscaledTime; pops.Clear();
-        gemQ = TakeQ(stone); step = 0; bScore.Clear(); NewStep();
+        price = type == "ring" ? 150 : 300; ResetFx(); gemQ = TakeQ(stone); step = 0; bScore.Clear(); NewStep();
     }
     // the stone was already taken from the stock, so the stock still held n = count + 1 stones
     static int TakeQ(string k)
@@ -35,11 +37,45 @@ public static class Mini
         S.cq[k] = Mathf.Max(0, tot - q); return q;
     }
 
+    // ---------- rewards and juice
+    static int price, streak, bestStreak, bonus; static float shakeAt, shakeK, flashAt, lastTick; static Color flashC;
+    static void ResetFx() { streak = bestStreak = bonus = 0; shakeAt = flashAt = -9; lastTick = 0; }
+    static void Hit(float shake, Color flash) { shakeAt = flashAt = Time.unscaledTime; shakeK = shake; flashC = flash; }
+    static int Reward(int q) { return q >= 90 ? price * 3 / 2 + bestStreak * price / 50 : q >= 70 ? price / 2 : q >= 45 ? price / 5 : 0; }
+    static void Pay()
+    {
+        bonus = Reward(quality); if (bonus > 0) Game.Earn(bonus);
+        Game.I.Sfx(quality >= 90 ? "jackpot" : quality >= 45 ? "power" : "lose");
+        if (bonus > 0) HUD.Floater("Craft bonus +" + N(bonus) + " gold", goldT, HUD.vw / 2, HUD.vh * .3f, 26, -60, 2200);
+    }
+    // quality so far as a bar, with the marks where each reward starts
+    static void QBar(Rect r, float q)
+    {
+        Box(r, Hex("#2a2016"), 6);
+        var col = q >= 90 ? goldT : q >= 70 ? Hex("#8ee86a") : q >= 45 ? accent : Hex("#ff8a7a");
+        if (q > 0) Box(new Rect(r.x, r.y, r.width * Mathf.Clamp01(q / 100), r.height), col, 6);
+        foreach (var (at, name) in new[] { (45, "good"), (70, "fine"), (90, "flawless") })
+        {
+            float px = r.x + r.width * at / 100f; Box(new Rect(px - 1, r.y - 2, 2, r.height + 4), A(Color.white, .7f));
+            Text(new Rect(px - 40, r.yMax + 2, 80, 16), name, 11, q >= at ? goldT : mute2, q >= at, TextAnchor.MiddleCenter);
+        }
+    }
+    static string RewardLine(int q) { return fin ? (bonus > 0 ? "Craft bonus: +" + N(bonus) + " gold" : "No bonus this time. Reach good for one.") : q >= 45 ? "Finish now for +" + N(Reward(q)) + " gold" : "Reach good to earn a gold bonus"; }
+    static void Banner(float cx, float y)
+    {
+        float age = Time.unscaledTime - t0; int stars = quality >= 90 ? 3 : quality >= 70 ? 2 : quality >= 45 ? 1 : 0;
+        for (int i = 0; i < 3; i++)
+        {
+            bool on = i < stars && age > i * .25f; float sz = on ? 26 + 10 * Mathf.Clamp01(1 - (age - i * .25f) * 4) : 18;
+            Diamond(new Vector2(cx + (i - 1) * 44, y), sz, on ? goldT : Hex("#3a3024"));
+        }
+    }
+
     // ---------- draw
     public static void Draw(Event e)
     {
         Box(new Rect(0, 0, W, H), Hex("#0a0705e8"));
-        float w = Mathf.Min(460, W * .94f), h = mode == 2 ? 410 : 470, x = (W - w) / 2, y = Mathf.Max(6, (H - h) / 2), inner = w - 36;
+        float w = Mathf.Min(460, W * .94f), h = mode == 2 ? 480 : 540, x = (W - w) / 2, y = Mathf.Max(6, (H - h) / 2), inner = w - 36;
         Panel(new Rect(x, y, w, h), Hex("#1a140d"), Hex("#ffffff20"), 14);
         Text(new Rect(x + 18, y + 14, inner, 30), mode == 1 ? "Cutting the " + gem : mode == 3 ? "Carving: " + art.n : "Building a " + piece, 22, cream, true, TextAnchor.UpperLeft, false, true);
         var gc = mode == 3 ? ShapeCol(art.k) : GemCol(gem); float cx = x + w / 2;
@@ -51,7 +87,8 @@ public static class Mini
             float a = Time.unscaledTime - p.t; if (a > .8f) { pops.Remove(p); continue; }
             Text(new Rect(p.p.x - 60, p.p.y - 12 - a * 40, 120, 24), p.txt, 15, A(p.c, 1 - a / .8f), true, TextAnchor.MiddleCenter, false, false, true);
         }
-        Text(new Rect(x + 18, y + h - 96, inner, 28), status, 18, fin ? goldT : cream, true, TextAnchor.MiddleCenter);
+        Text(new Rect(x + 18, y + h - 118, inner, 28), status, 18, fin ? goldT : cream, true, TextAnchor.MiddleCenter);
+        Text(new Rect(x + 18, y + h - 90, inner, 22), RewardLine(fin ? quality : LiveQ), 14, bonus > 0 || LiveQ >= 45 ? goldT : mute2, true, TextAnchor.MiddleCenter);
         if (mode == 3 && fin) HUD.ArtFlyDraw();
         if (fin && Btn(new Rect(x + 18, y + h - 58, inner, 40), "Back", accent, Hex("#1a1008"), 15, true, 8, null, true)) { mode = 0; Game.I.Sfx("buy"); }
     }
@@ -96,7 +133,7 @@ public static class Mini
     static float Hs(int i, int j) { return Mathf.Abs(Mathf.Sin(i * 12.9898f + j * 78.233f) * 43758.55f) % 1f; }
     static void ChipStart(string key, int md)
     {
-        mode = md; fin = false; gem = key; t0 = Time.unscaledTime; pops.Clear(); deb.Clear(); fine = false; strikes = 26; shapeCells = excessCells = removedExcess = crackedN = 0;
+        mode = md; fin = false; gem = key; t0 = Time.unscaledTime; pops.Clear(); deb.Clear(); ResetFx(); fine = false; strikes = 26; shapeCells = excessCells = removedExcess = crackedN = 0;
         for (int j = 0; j < G; j++) for (int i = 0; i < G; i++)
         {
             rock[i, j] = true; cracked[i, j] = false; shape[i, j] = InShape(key, (i + .5f) / G * 2 - 1, (j + .5f) / G * 2 - 1);
@@ -105,29 +142,43 @@ public static class Mini
     }
     static void Strike(int hx, int hy, Rect gr)
     {
-        int r = fine ? 0 : 1, hurt = 0; strikes--;
+        int r = fine ? 0 : 1, hurt = 0, took = 0; strikes--;
         for (int dy = -r; dy <= r; dy++) for (int dx = -r; dx <= r; dx++)
         {
             int i = hx + dx, j = hy + dy; if (i < 0 || j < 0 || i >= G || j >= G || !rock[i, j]) continue;
             rock[i, j] = false; var cp = new Vector2(gr.x + (i + .5f) * CS, gr.y + (j + .5f) * CS);
-            if (shape[i, j]) { cracked[i, j] = true; crackedN++; hurt++; } else removedExcess++;
-            for (int k = 0; k < 3; k++) deb.Add((cp, new Vector2(Random.Range(-70f, 70f), Random.Range(-90f, -10f)), Time.unscaledTime, mode == 3 ? Hex("#8a5a30") : Hex("#8a8680")));
+            if (shape[i, j]) { cracked[i, j] = true; crackedN++; hurt++; } else { removedExcess++; took++; }
+            for (int k = 0; k < 5; k++) deb.Add((cp, new Vector2(Random.Range(-70f, 70f), Random.Range(-90f, -10f)), Time.unscaledTime, mode == 3 ? Hex("#8a5a30") : Hex("#8a8680")));
         }
-        Spark(new Vector2(gr.x + (hx + .5f) * CS, gr.y + hy * CS), hurt > 0 ? "Cracked!" : "Chip", hurt > 0 ? Hex("#ff8a7a") : cream);
-        Game.I.Sfx(hurt > 0 ? "deny" : "step"); Game.me.shake = Mathf.Max(Game.me.shake, hurt > 0 ? .25f : .08f);
-        if (strikes <= 0) FinishChip();
+        var top = new Vector2(gr.x + (hx + .5f) * CS, gr.y + hy * CS);
+        if (hurt > 0)
+        {
+            streak = 0; Spark(top, "Cracked!", Hex("#ff8a7a")); Game.I.Sfx("crack"); Hit(9, Hex("#ff3a2a"));
+        }
+        else if (took == 0) Spark(top, "Nothing there", mute2);
+        else
+        {
+            streak++; bestStreak = Mathf.Max(bestStreak, streak); Game.I.Sfx(mode == 3 ? "carve" : "chisel", streak); Hit(3, Color.clear);
+            Spark(top, took >= 9 ? "Great cut!" : streak > 1 ? "Clean x" + streak : "Clean", took >= 9 || streak >= 4 ? goldT : cream);
+            if (streak % 4 == 0) { strikes++; Spark(top + new Vector2(0, -20), "+1 strike", Hex("#8ee86a")); Game.I.Sfx("perfect", streak / 4); }
+        }
+        // everything spare is gone: finish on the spot
+        if (strikes <= 0 || removedExcess >= excessCells) FinishChip();
     }
     static float Clean { get { return excessCells > 0 ? removedExcess / (float)excessCells : 1; } }
+    static int LiveQ { get { if (mode == 2) return fin ? quality : bScore.Count == 0 ? 0 : Mathf.RoundToInt((gemQ + BuildAvg * 100) / 2); return Mathf.Clamp(Mathf.RoundToInt(100 * Clean * (1 - 1.5f * crackedN / (float)shapeCells)), 0, 100); } }
+    static float BuildAvg { get { float sum = 0; foreach (var v in bScore) sum += v; return bScore.Count > 0 ? sum / bScore.Count : 0; } }
     static void FinishChip()
     {
-        fin = true; quality = Mathf.Clamp(Mathf.RoundToInt(100 * Clean * (1 - 1.5f * crackedN / (float)shapeCells)), 3, 100);
+        fin = true; quality = Mathf.Max(3, LiveQ); t0 = Time.unscaledTime;
         if (mode == 1) { S.cut[gem]++; S.cq[gem] = State.Get(S.cq, gem) + quality; }
         else { S.art[art.k] = 1; S.cq["art_" + art.k] = quality; HUD.ArtFly(art.k); HUD.Floater(art.n, goldT, HUD.vw / 2, HUD.vh * .55f, 28, -40, 3200); }
-        S.Save(); Game.I.Sfx("power"); FinishFx();
+        Pay(); S.Save(); FinishFx();
     }
     static string ChipDraw(float x, float y, float w, float h, float cx, Color gc)
     {
-        var gr = new Rect(cx - G * CS / 2, y + 72, G * CS, G * CS); var mp = Event.current.mousePosition; int hx = -1, hy = -1;
+        float jolt = Mathf.Max(0, 1 - (Time.unscaledTime - shakeAt) / .18f) * shakeK;
+        var gr = new Rect(cx - G * CS / 2 + Mathf.Sin(Time.unscaledTime * 90) * jolt, y + 72 + Mathf.Cos(Time.unscaledTime * 77) * jolt, G * CS, G * CS); var mp = Event.current.mousePosition; int hx = -1, hy = -1;
         if (!fin && gr.Contains(mp)) { hx = (int)((mp.x - gr.x) / CS); hy = (int)((mp.y - gr.y) / CS); }
         if (!fin && hx >= 0 && strikes > 0 && Click(gr)) Strike(hx, hy, gr);
         Box(new Rect(gr.x - 6, gr.y - 6, gr.width + 12, gr.height + 12), Hex("#0d0906"), 10);
@@ -147,6 +198,7 @@ public static class Mini
             else c = Hex("#16100b");
             Box(cr, c);
         }
+        float fa = 1 - (Time.unscaledTime - flashAt) / .25f; if (fa > 0 && flashC.a > 0) Border(new Rect(gr.x - 8, gr.y - 8, gr.width + 16, gr.height + 16), A(flashC, fa), 5, 10);
         if (hx >= 0 && strikes > 0) { int r = fine ? 0 : 1; Border(new Rect(gr.x + (hx - r) * CS, gr.y + (hy - r) * CS, (2 * r + 1) * CS, (2 * r + 1) * CS), A(Color.white, .8f), 2); }
         foreach (var d in deb.ToArray()) // flying chips
         {
@@ -161,14 +213,16 @@ public static class Mini
             if (Btn(new Rect(x + 18 + bw + 8, by, bw, 34), "Fine", fine ? accent : Hex("#2a2016"), fine ? Hex("#1a1008") : cream, 14, true, 8, null, true)) fine = true;
             if (Btn(new Rect(x + 18 + 2 * (bw + 8), by, bw, 34), "Finish", Hex("#2a2016"), cream, 14, true, 8, Hex("#ffffff30"), true)) FinishChip();
         }
+        QBar(new Rect(x + 40, y + 352, w - 80, 14), fin ? quality : LiveQ);
+        if (fin) Banner(cx, y + 318);
         string nm = mode == 3 ? art.n : gem;
-        return fin ? "A " + QName(quality) + " " + nm + " (quality " + quality + "%)" : "Strikes left " + strikes + " · clean " + Mathf.RoundToInt(Clean * 100) + "%" + (crackedN > 0 ? " · cracked " + crackedN : "");
+        return fin ? "A " + QName(quality) + " " + nm + " (quality " + quality + "%)" : "Strikes " + strikes + " · cleared " + Mathf.RoundToInt(Clean * 100) + "%" + (crackedN > 0 ? " · cracked " + crackedN : "") + (streak > 1 ? " · streak " + streak : "");
     }
 
     // ---------- jeweller
     static int step; static float stepT, zc, zw, speed; static readonly List<float> bScore = new List<float>();
     static int Steps { get { return piece == "necklace" ? 5 : 3; } }
-    static void NewStep() { stepT = Time.unscaledTime; zc = Random.Range(.25f, .75f); zw = Mathf.Lerp(.24f, .12f, step / (float)(Steps - 1)); speed = .8f + step * .12f; }
+    static void NewStep() { stepT = Time.unscaledTime; zc = Random.Range(.25f, .75f); zw = Mathf.Lerp(.24f, .12f, step / (float)(Steps - 1)); speed = .8f + step * .12f; lastTick = 0; }
     static string BuildDraw(Event e, float x, float y, float w, float h, float cx, Color gc, float inner)
     {
         // the piece: a continuous band (ring) or chain (necklace) of overlapping links, one section per placed step,
@@ -198,30 +252,48 @@ public static class Mini
         // the needle
         float by = y + 262; var bar = new Rect(x + 18, by, inner, 22);
         Box(bar, Hex("#2a2016"), 6); Border(bar, Hex("#ffffff30"), 1, 6);
+        float lit = 1 - (Time.unscaledTime - flashAt) / .3f; if (lit > 0) Border(new Rect(bar.x - 4, bar.y - 4, bar.width + 8, bar.height + 8), A(flashC, lit), 4, 8);
         if (!fin)
         {
             var z = new Rect(bar.x + (zc - zw / 2) * inner, by, zw * inner, 22); Box(z, Hex("#55c878aa"), 5);
-            float m = Mathf.PingPong((Time.unscaledTime - stepT) * speed, 1);
+            float travel = (Time.unscaledTime - stepT) * speed, m = Mathf.PingPong(travel, 1);
+            if (e.type == EventType.Repaint && Mathf.Floor(travel) > lastTick) { lastTick = Mathf.Floor(travel); Game.I.Sfx("tick"); }
+            Box(new Rect(bar.x + (zc - zw * .15f) * inner, by, zw * .3f * inner, 22), goldT, 4); // the perfect middle
             Box(new Rect(bar.x + m * inner - 3, by - 4, 6, 30), Color.white, 3);
             string label = step == arcs ? "Set the stone" : "Place part " + (step + 1) + " of " + arcs;
             bool space = e.type == EventType.KeyDown && e.keyCode == KeyCode.Space; if (space) e.Use();
             if (Btn(new Rect(x + 18, y + h - 58, inner, 40), label, accent, Hex("#1a1008"), 15, true, 8, null, true) || space)
             {
-                float d = Mathf.Abs(m - zc), s = Mathf.Clamp01(1 - d / (zw * 1.5f)); bScore.Add(s); step++;
-                Spark(new Vector2(cx, by - 14), s > .85f ? "Perfect!" : s > .6f ? "Good" : "Sloppy", s > .85f ? goldT : s > .6f ? cream : Hex("#ff8a7a")); Game.I.Sfx("buy");
+                float d = Mathf.Abs(m - zc), s = d <= zw * .15f ? 1 : Mathf.Clamp01(1 - d / (zw * 1.5f)); bool perfect = s >= 1;
+                streak = perfect ? streak + 1 : 0; bestStreak = Mathf.Max(bestStreak, streak);
+                bScore.Add(s); step++;
+                Spark(new Vector2(cx, by - 14), perfect ? (streak > 1 ? "Perfect x" + streak + "!" : "Perfect!") : s > .6f ? "Good" : s > .25f ? "Sloppy" : "Missed!", perfect ? goldT : s > .6f ? cream : Hex("#ff8a7a"));
+                Game.I.Sfx("anvil"); if (perfect) Game.I.Sfx("perfect", streak); else if (s <= .25f) Game.I.Sfx("crack");
+                Hit(perfect ? 7 : 3, perfect ? goldT : s > .6f ? Hex("#8ee86a") : Hex("#ff3a2a"));
+                for (int k = 0; k < (perfect ? 22 : 8); k++) deb.Add((new Vector2(bar.x + m * inner, by), new Vector2(Random.Range(-110f, 110f), Random.Range(-150f, -30f)), Time.unscaledTime, perfect ? goldT : Hex("#c9bfa8")));
                 if (step >= Steps)
                 {
-                    float sum = 0; foreach (var v in bScore) sum += v;
-                    quality = Mathf.RoundToInt((gemQ + sum / Steps * 100) / 2);
+                    // three perfect hits in a row add a little on top
+                    quality = Mathf.Min(100, Mathf.RoundToInt((gemQ + BuildAvg * 100) / 2) + (bestStreak >= 3 ? 5 : 0));
                     S.acc.Add(new Acc { id = System.DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() + Random.value, t = piece, s = gem, q = quality });
-                    S.Save(); Village.I.PaintSigns(); fin = true; FinishFx(); Game.I.Sfx("power");
+                    fin = true; t0 = Time.unscaledTime; Pay(); S.Save(); Village.I.PaintSigns(); FinishFx();
                 }
                 else NewStep();
             }
+            Flying(); QBar(new Rect(x + 40, y + 304, inner - 44, 14), LiveQ);
             return label + " · stone is " + QName(gemQ);
         }
+        Flying(); QBar(new Rect(x + 40, y + 304, inner - 44, 14), quality); Banner(cx, y + 270);
         return "A " + QName(quality) + " " + gem + " " + piece + " (quality " + quality + "%)";
     }
 
+    static void Flying() // sparks off the hammer, and the bar flashing with the result
+    {
+        foreach (var d in deb.ToArray())
+        {
+            float a = Time.unscaledTime - d.t; if (a > .6f) { deb.Remove(d); continue; }
+            var p = d.p + d.v * a + new Vector2(0, 260 * a * a); Box(new Rect(p.x - 2.5f, p.y - 2.5f, 5, 5), A(d.c, 1 - a / .6f), 2.5f);
+        }
+    }
     static void FinishFx() { Game.me.shake = .5f; HUD.Flash(.4f); HUD.Toast(mode == 3 ? "A " + QName(quality) + " " + art.n + " is carved: " + Rules.ArtText(art) : "A " + QName(quality) + " " + gem + (mode == 2 ? " " + piece : "") + " is ready!", 3); }
 }

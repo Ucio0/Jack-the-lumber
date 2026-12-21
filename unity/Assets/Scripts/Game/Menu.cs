@@ -281,7 +281,7 @@ public static class Menu
     {
         sy += 12; string rl = Rules.Wrl(w); int mx = Mathf.Min(NR - 1, S.lv[rl]), ri = Mathf.Min(w.d, mx), off = rl == "mine" ? NR : 0;
         int pl = Rules.ProfLv(w, ri); float px = w.Px(ri), lo = pl * pl * 3, hi = (pl + 1) * (pl + 1) * 3;
-        string trait = "Trait: " + Rules.TRAITS[w.tr][0] + " · " + Rules.TRAITS[w.tr][1] + " · " + (w.c == "miner" ? "digs" : "chops") + " " + (1 + .14f * (w.str - 1)).ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) + "× speed";
+        string trait = "Trait: " + Rules.TRAITS[w.tr][0] + " · " + Rules.TRAITS[w.tr][1] + " · " + (w.c == "miner" ? "digs" : "chops") + " " + (1 + .1f * (w.str - 1)).ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) + "× speed";
         float inner = cw - 28; int barCols = inner >= 368 ? 2 : 1; float trH = TextH(trait, 12, inner);
         float h = 12 + 32 + 8 + 16 + 8 + (barCols == 2 ? 16 : 40) + 8 + 32 + 8 + 46 + 8 + trH + 12; var r = new Rect(x0, sy, cw, h);
         if (Vis(r))
