@@ -98,7 +98,7 @@ public static partial class Data
         {"orc",("Orc","+8% damage",new Dictionary<string,float>{{"dmg",.08f}})},
         {"dwarf",("Dwarf","+6% damage, +4% extra drops",new Dictionary<string,float>{{"dmg",.06f},{"drop",.04f}})},
         {"elf",("Elf","+7% walk speed, +5% swing speed",new Dictionary<string,float>{{"walk",.07f},{"swing",.05f}})}};
-    public static readonly Dictionary<string, string> UIC = new Dictionary<string, string> {
+    public static readonly Dictionary<string, string> UIC = new Dictionary<string, string> { { "rod", "rod" },
         {"axe","axe"},{"pick","pick"},{"swing","bolt"},{"luck","target"},{"bonus","gem"},{"bag","bag"},{"boots","boots"},{"reach","magnet"},{"luckorb","clover"},{"grapcd","hook"},{"grapr","chain"},
         {"long","hourglass"},{"sickle","sickle"},{"press","herb"},{"compost","seeds"},{"satchel","bag"},{"saw","saw"},{"cart","cart"},{"smelt","flame"},{"seeds","seeds"},{"geo","compass"},{"beaver","beard"},{"mole","worker"},{"train","scroll"},{"thrdmg","sword"},{"thrcd","hourglass"},{"boom","burst"},{"crewpay","coin"},{"crewstr","worker"},{"carry","crate"}};
     public const int HOUSEMAX = 8, HCMAX = 6, WMAX = 16, SMAX = 12;
@@ -111,7 +111,7 @@ public static partial class Data
         {"Homeowner","home"},{"Village","people"},{"Fifth house","home"},{"Full village","trophy"},{"Jeweller's friend","ring"},{"Forged","anvil"},{"Gear up","cap"},{"Full kit","shirt"},{"Pet owner","dog"},
         {"When the pigs fly","flyboar"},{"Well there goes one life","flycat"},{"What the dog doin","flydog"},{"THEY CAN DO THAT?","flysalamander"},
         {"Green fingers","herb"},{"Herbalist","sickle"},{"Master alchemist","cauldron"},
-        {"Pathfinder","compass"},{"Trailblazer","boots"},{"Halfway there","map"},{"Deep delver","compass"},{"Valley master","trophy"},{"Reborn","acorn"},{"Relic hunter","urn"},{"Rebirth three times","acorn"},{"Acorn hoarder","acorn"}};
+        {"Pathfinder","compass"},{"Trailblazer","boots"},{"Halfway there","map"},{"Deep delver","compass"},{"Valley master","trophy"},{"Reborn","acorn"},{"Master angler","fish"},{"Relic hunter","urn"},{"Rebirth three times","acorn"},{"Acorn hoarder","acorn"}};
     public static bool HiddenAch(string n) { return n == "When the pigs fly" || n == "Well there goes one life" || n == "What the dog doin" || n == "THEY CAN DO THAT?"; }
     public static string AchIcon(string n) { string k; return ACH_ICON.TryGetValue(n, out k) ? k : "trophy"; }
     public static readonly (string n, string d, Func<State, bool> ok, int c)[] ACH = {
@@ -129,7 +129,8 @@ public static partial class Data
         ("Well there goes one life","Pet your cat 30 times in a row, sending it flying",S=>Game.petFlew=="cat",1000),
         ("What the dog doin","Pet your dog 30 times in a row, sending it flying",S=>Game.petFlew=="dog",1000),
         ("Green fingers","Cut 1 herb",S=>S.picked>=1,100),("Herbalist","Cut 500 herbs",S=>S.picked>=500,5000),("Master alchemist","Clear all 10 herb districts",S=>S.lv["herb"]>=10,250000),
-        ("THEY CAN DO THAT?","Pet your salamander 30 times in a row, sending it flying",S=>Game.petFlew=="salamander",1000)};
+        ("THEY CAN DO THAT?","Pet your salamander 30 times in a row, sending it flying",S=>Game.petFlew=="salamander",1000),
+        ("Master angler","Catch every kind of fish",S=>S.fishDex.Count>=Fish.ALL.Length,25000)};
 }
 
 // The bonus and cost formulas, word for word from index.html.

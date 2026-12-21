@@ -103,6 +103,7 @@ public static partial class Data
         new ShopItem{g="Tools",k="axe",n="Sharper axe",d="Axe hits harder",c=30,m=1.8f},
         new ShopItem{g="Tools",k="pick",n="Tempered pickaxe",d="Pickaxe hits harder",c=30,m=1.8f},
         new ShopItem{g="Tools",k="sickle",n="Honed sickle",d="Sickle cuts harder",c=30,m=1.8f},
+        new ShopItem{g="Tools",k="rod",n="Better fishing rod",d="Wider green zone, faster catches and more rare fish",c=250,m=2.2f,max=5},
         new ShopItem{g="Tools",k="swing",n="Quick hands",d="Swing 10% faster",c=60,m=1.9f,max=10},
         new ShopItem{g="Tools",k="luck",n="Lucky strike",d="8% more chance of a double hit",c=120,m=2,max=8},
         new ShopItem{g="Tools",k="bonus",n="Rich veins",d="10% more chance of an extra drop",c=100,m=1.9f,max=10},
