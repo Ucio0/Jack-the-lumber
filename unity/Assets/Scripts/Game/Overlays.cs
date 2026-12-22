@@ -125,7 +125,7 @@ public static class Overlay
         y += 50;
         {
             if (Button(new Rect(ix, y + 10, inner, 40), Settings.free ? "Test: unlock everything  ON" : "Test: unlock everything  OFF", Settings.free ? Hex("#3a3216") : Hex("#221d17"), Settings.free ? accent : Hex("#3d3528"), Hex("#ffd66b"))) { Settings.SetFree(!Settings.free); Game.I.Sfx(Settings.free ? "power" : "deny"); }
-            string fm = "While this is on, every upgrade, craft and hire is free, whatever gold or materials you have. Turn it off and your real gold and materials come back and every price is the normal one again.";
+            string fm = "While this is on, every upgrade, craft and hire is free, every district is open, and you can press T to spawn the guardian of the district you stand in (no progress is saved from those fights). Turn it off and your real gold and materials come back and every price is the normal one again.";
             float fh = TextH(fm, 13, inner); Text(new Rect(ix, y + 54, inner, fh), fm, 13, mute, false, TextAnchor.UpperLeft, true); y += 54 + fh - 48;
         }
         y += 50;

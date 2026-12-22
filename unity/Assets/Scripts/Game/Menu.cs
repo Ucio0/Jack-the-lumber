@@ -134,9 +134,9 @@ public static partial class Menu
         if (t == null) return null;
         return System.Text.RegularExpressions.Regex.Replace(t, @"\d{1,3}(,\d{3}){3,}", m =>
         {
-            double v = double.Parse(m.Value.Replace(",", "")); string[] u = { "B", "T", "Qa", "Qi" }; int i = -1; v /= 1e6;
+            double v = double.Parse(m.Value.Replace(",", "")); string[] u = { "M", "B", "T", "Qa", "Qi" }; int i = 0; v /= 1e6;
             while (v >= 1000 && i < u.Length - 1) { v /= 1000; i++; }
-            return (v >= 100 ? v.ToString("0") : v.ToString("0.#")) + u[Mathf.Max(0, i)];
+            return (v >= 100 ? v.ToString("0") : v.ToString("0.#")) + u[i];
         });
     }
     static float CostW(Card c) { if (c.cost == null) return 0; return c.no ? 96 : TextW(CT(c.cost), 13, true) + 22; }

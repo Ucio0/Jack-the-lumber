@@ -13,7 +13,7 @@ public partial class Game : MonoBehaviour
     public static Game I;
     public static int Off() { return Data.First(realm); }
     public static int Cnt() { return Data.Count(realm); } // districts in this realm
-    public static bool Open(int i) { return i >= Off() && i < Off() + Cnt() && i - Off() <= Mathf.Min(S.level, Cnt() - 1); }
+    public static bool Open(int i) { return i >= Off() && i < Off() + Cnt() && (Settings.free || i - Off() <= Mathf.Min(S.level, Cnt() - 1)); } // the test switch opens every district
 
     public class Me { public float x, z = 7, y, vx, vz, vy, yaw, pitch, bob, swing, shake, kick, stop, equip = 1, fovK, pose, stun, insp, swayX, swayY, ly, lp, hp = 100, hpMax = 100, inv, hurtT = 9, rootT, poisT; public bool ko; }
     public static Me me = new Me();
@@ -143,6 +143,7 @@ public partial class Game : MonoBehaviour
     }
     void ClearDistrict(float dropX, float dropZ)
     {
+        if (Settings.free) { HUD.Toast("Test mode: guardian defeated (no progress or relic saved)", 4); HUD.Flash(.6f); Sfx("buy"); return; }
         int gi = Off() + S.level; var D = DIST[gi];
         if (State.Get(S.bk, gi.ToString()) == 0)
         {
