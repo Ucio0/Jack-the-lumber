@@ -8,7 +8,7 @@ using static Kit;
 public partial class Village
 {
     Transform carriage, flywheel, craneArm, rope, boulder, ram; readonly List<Transform> cogs = new List<Transform>(); Transform grind;
-    class Keeper { public Transform g, arm0, arm1, tool; public float speed, hit; public bool grind; }
+    class Keeper { public Transform g, arm0, arm1, tool, leg0, leg1; public float speed, hit; public bool grind, climb; }
     readonly List<Keeper> keepers = new List<Keeper>();
 
     Transform At(float x, float z) { return Sc.Group(x, 0, z); }
@@ -344,14 +344,28 @@ public partial class Village
             // braces, beard and gloves
             foreach (var s in new[] { -1, 1 }) Box(p, .06f, .56f, .04f, mine ? W.leather : W.black, s * .11f, 1.24f, .17f);
             Sc.Ball(.1f, mine ? W.linen : W.hair, 0, 1.62f, .08f, p, 1.1f, 1.2f, .7f);
+            if (!mine)
+            {   // Ripper the jack: broad chest, boulder shoulders and thick arms
+                Sc.Ball(.27f, W.plaidRed, 0, 1.22f, 0, p, 1.3f, .95f, .8f);
+                foreach (var s in new[] { -1, 1 }) { Sc.Ball(.14f, W.plaidRed, s * .31f, 1.46f, 0, p); arms[s < 0 ? 0 : 1].Sc3(1.45f, 1, 1.45f); }
+                p.Sc1(1.12f);
+                Label.Make("Ripper the jack", p, new Vector3(0, 2.2f, 0), .55f);
+            }
+            else
+            {   // Rocky the dwarf: short and stout with a big red beard
+                Sc.Ball(.17f, Kit.Flat(0xb5521d), 0, 1.56f, .1f, p, 1.25f, 1.7f, .8f);
+                p.Sc3(1.2f, .7f, 1.2f);
+                Label.Make("Rocky", p, new Vector3(0, 2.4f, 0), .55f);
+            }
             var tool = Sc.Group(0, -.66f, 0, arms[1]);
+            if (mine) tool.Vis(false);
             Cyl(tool, .022f, .026f, .7f, W.beam, 0, 0, .26f, 8).Rot(Mathf.PI / 2, 0, 0);
             if (mine) { var a = Sc.Mesh(Geo.Torus(.22f, .03f, 8, 20, 2.2f), W.iron, tool); a.At(0, 0, .36f); a.Rot(0, -Mathf.PI / 2, -1.1f); }
             else Box(tool, .045f, .24f, .15f, W.iron, 0, -.08f, .58f);
             // what they work on, on the counter in front of them
-            if (mine) Sc.Mesh(Geo.Dodecahedron(.22f), W.stoneWall, root).At(.3f, 1.14f, -3.55f);
+            if (mine) { for (int i = 0; i < 3; i++) Sc.Mesh(Geo.Dodecahedron(.42f), W.stoneWall, root).At(2.5f + i * .7f, .28f * (i + 1) - .34f, -4.45f).Sc3(1, .8f, 1); }   // three rocks for Rocky to climb
             else Sc.Mesh(Geo.Cylinder(.17f, .17f, .34f, 12), new[] { W.barkMats[0], W.stumpTop, W.stumpTop }, root).At(.3f, 1.17f, -3.55f);
-            keepers.Add(new Keeper { g = p, arm0 = arms[0], arm1 = arms[1], speed = mine ? 3.6f : 3f, hit = mine ? .96f : .94f });
+            keepers.Add(new Keeper { g = p, arm0 = arms[0], arm1 = arms[1], leg0 = p.GetChild(0), leg1 = p.GetChild(1), speed = mine ? 3.6f : 3f, hit = mine ? .96f : .94f, climb = mine });
         }
         HerbSeller();
     }
@@ -381,6 +395,24 @@ public partial class Village
     {
         foreach (var v in keepers)
         {
+            if (v.climb)
+            {   // Rocky walks to three rocks, climbs them slowly, then climbs back down, again and again
+                float T = Game.clock % 30f, x = 0, y = 0, face = 1.5708f; bool mv = false, top = false;
+                // waypoints: x, rock height, seconds to get there
+                float[,] w = { { 2.1f, 0, 3 }, { 2.5f, .28f, 2.5f }, { 3.2f, .56f, 2.5f }, { 3.9f, .84f, 2.5f }, { 3.9f, .84f, 2 }, { 3.2f, .56f, 2.5f }, { 2.5f, .28f, 2.5f }, { 2.1f, 0, 2.5f }, { 0, 0, 3 }, { 0, 0, 2.5f } };
+                float px = 0, py = 0, t = T; x = 0; y = 0;
+                for (int k = 0; k < w.GetLength(0); k++)
+                {
+                    float dur = w[k, 2];
+                    if (t < dur) { float u = Mathf.SmoothStep(0, 1, t / dur); x = Mathf.Lerp(px, w[k, 0], u); y = Mathf.Lerp(py, w[k, 1], u); mv = Mathf.Abs(w[k, 0] - px) > .01f || Mathf.Abs(w[k, 1] - py) > .01f; top = k == 4; if (k >= 5 && k <= 8) face = -1.5708f; if (k == 9) face = 0; if (k == 3 || k == 4) face = 1.5708f; if (mv && w[k, 1] != py) y += Mathf.Sin(u * Mathf.PI) * .12f; break; }
+                    t -= dur; px = w[k, 0]; py = w[k, 1];
+                }
+                v.g.localPosition = new Vector3(x, y, v.g.localPosition.z); v.g.localRotation = Quaternion.Euler(0, face * Mathf.Rad2Deg, 0);
+                float sw = mv ? Mathf.Sin(Game.clock * 4) * .5f : 0;
+                v.leg0.localRotation = R.EulerXYZ(sw, 0, 0); v.leg1.localRotation = R.EulerXYZ(-sw, 0, 0);
+                v.arm0.localRotation = R.EulerXYZ(top ? -2.8f : -sw * .6f, 0, top ? -.3f : -.08f); v.arm1.localRotation = R.EulerXYZ(top ? -2.8f : sw * .6f, 0, top ? .3f : .08f);
+                continue;
+            }
             if (v.grind)
             {   // round and round: the pestle stays upright in the bowl while the arm circles
                 float a = Game.clock * v.speed;
