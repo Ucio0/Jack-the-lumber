@@ -122,6 +122,7 @@ public partial class Game
 {
     public static readonly List<Beast> beasts = new List<Beast>(); public static Beast huntBoss, aimB;
     Transform huntRoot; float hSpawnT, hGateT; static readonly Dictionary<string, Material> hMats = new Dictionary<string, Material>();
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)] static void ResetHuntCache() { hMats.Clear(); } // a second Play without a domain reload must not reuse destroyed materials (they draw pink)
 
     static Material HM(int c, int em = 0)
     {
@@ -373,9 +374,9 @@ public partial class Game
         // regeneration over time from a hearty meal
         if (Rules.Pot("p_f3", 1) > 0 && me.hp < me.hpMax) me.hp = Mathf.Min(me.hpMax, me.hp + me.hpMax * .015f * dt);
         // keep every open district populated: deer in the middle, one kind of beast in each compass district
-        int cur = Hunt.Cur();
-        for (int d = 1; d <= 4; d++) if (huntGate[d] != null) huntGate[d].Vis(!Hunt.Beaten(d - 1));
-        if ((hGateT -= dt) <= 0 && HuntDist(me.x, me.z) == 0)
+        bool test = Settings.free; int cur = test ? 4 : Hunt.Cur(); // the test switch opens every district: no thorns, and every kind of beast spawns in its own district
+        for (int d = 1; d <= 4; d++) if (huntGate[d] != null) huntGate[d].Vis(!test && !Hunt.Beaten(d - 1));
+        if ((hGateT -= dt) <= 0 && !test && HuntDist(me.x, me.z) == 0)
             for (int d = 1; d <= 4; d++) if (!Hunt.Beaten(d - 1)) { var sp = HuntSpot(d) * (25.3f / 42f); if (hypot(me.x - sp.x, me.z - sp.y) < 5) { hGateT = 6; HUD.Toast("Thorns block the bridge to the " + HDIR[d] + ". Defeat " + Hunt.K[d - 1].boss + " first", 4); Sfx("deny"); break; } }
         if ((hSpawnT -= dt) <= 0)
         {

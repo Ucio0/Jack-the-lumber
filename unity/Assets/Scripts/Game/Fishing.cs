@@ -65,6 +65,7 @@ public static class Fish
     public class Body { public Transform g, tail; public float L, H, W; }
     static Geo ball, cone3, cone4, cone5, cone6, cone8, bead, rod;
     static readonly Dictionary<int, Material[]> mats = new Dictionary<int, Material[]>();
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)] static void ResetFishCache() { mats.Clear(); } // a second Play without a domain reload must not reuse destroyed materials (they draw pink)
     static Material eyeW, eyeB, crownM, lureM;
 
     static Texture2D Skin(Species sp)

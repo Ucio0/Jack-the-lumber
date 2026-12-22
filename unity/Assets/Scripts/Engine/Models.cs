@@ -9,6 +9,7 @@ using UnityEngine;
 public static class Models
 {
     static readonly Dictionary<string, Material> mats = new Dictionary<string, Material>();
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)] static void ResetModelsCache() { mats.Clear(); } // a second Play without a domain reload must not reuse destroyed materials (they draw pink)
 
     public static Geo Load(string name)
     {

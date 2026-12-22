@@ -9,6 +9,7 @@ public static class UI
     static Font sans, serif;
     static readonly Dictionary<long, GUIStyle> styles = new Dictionary<long, GUIStyle>();
     static readonly Dictionary<long, Texture2D> grads = new Dictionary<long, Texture2D>();
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)] static void ResetUICache() { grads.Clear(); } // a second Play without a domain reload must not reuse destroyed materials (they draw pink)
     public static Texture2D white;
 
     public static void Begin()

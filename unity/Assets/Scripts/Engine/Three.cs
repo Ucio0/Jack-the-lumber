@@ -374,6 +374,7 @@ public static class M
         shaders[name] = s; return s;
     }
     public static readonly Dictionary<Texture, Vector2> Rep = new Dictionary<Texture, Vector2>();
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)] static void ResetThreeCache() { Rep.Clear(); } // a second Play without a domain reload must not reuse destroyed materials (they draw pink)
 
     public static Material Std(int color = 0xffffff, Texture map = null, Texture normal = null, float rough = .95f, float metal = 0, int emissive = 0, Texture emissiveMap = null,
         float emissiveIntensity = 1, float alphaTest = 0, bool doubleSide = false, bool vcol = false, bool transparent = false, float opacity = 1, Texture alphaMap = null,
