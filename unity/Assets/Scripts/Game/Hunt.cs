@@ -5,7 +5,7 @@ using static UI;
 
 // The Skinner class and its realm, the Great Hunt: one big free-roaming district full of animals.
 // Deer run away, wolves fight back once hit, tigers and bears attack on sight and the last tier is a
-// tiger-bear mutant. Killing 20 of a tier lets you call its boss; beating the boss lets the next beast spawn.
+// flayed horror. Killing 20 of a tier lets you call its boss; beating the boss lets the next beast spawn.
 // Beasts drop pelts, bones and meat that are crafted into armor (health + less damage taken) and foods (timed buffs).
 // Every animal is built from simple shapes, so no art assets are needed.
 
@@ -26,10 +26,10 @@ public static class Hunt
     }
     public static readonly Kind[] K = {
         new Kind{n="Deer",pl="deer",boss="The Stag King",pelt="Deer pelt",bone="Antler",meat="Venison",col=0xa87848,col2=0xe3cfa8,mode=0,bw=.26f,bh=.28f,bl=.58f,leg=.72f,hits=4,dmg=14,speed=3.9f,range=1.6f,wind=.45f,cd=1.4f,sight=15,coin=12},
-        new Kind{n="Wolf",pl="wolves",boss="The Pack Alpha",pelt="Wolf pelt",bone="Wolf fang",meat="Wolf meat",col=0x7c8088,col2=0xb9bcc2,mode=1,bw=.24f,bh=.27f,bl=.55f,leg=.46f,hits=8,dmg=9,speed=6.6f,range=1.5f,wind=.35f,cd=1.1f,sight=18,coin=40},
+        new Kind{n="Wolf",pl="wolves",boss="The Pack Alpha",pelt="Wolf pelt",bone="Wolf fang",meat="Wolf meat",col=0x6e5549,col2=0x9a8272,mode=1,bw=.24f,bh=.27f,bl=.55f,leg=.46f,hits=8,dmg=9,speed=6.6f,range=1.5f,wind=.35f,cd=1.1f,sight=18,coin=40},
         new Kind{n="Tiger",pl="tigers",boss="The Great Tiger",pelt="Tiger pelt",bone="Tiger bone",meat="Tiger meat",col=0xd9822b,col2=0xf2e2c0,mode=2,bw=.36f,bh=.4f,bl=.85f,leg=.55f,hits=12,dmg=13,speed=6.2f,range=1.9f,wind=.45f,cd=1.6f,sight=24,coin=140},
-        new Kind{n="Bear",pl="bears",boss="The Elder Bear",pelt="Bear pelt",bone="Bear claw",meat="Bear meat",col=0x5a3a24,col2=0x7a5538,mode=2,bw=.6f,bh=.65f,bl=.92f,leg=.5f,hits=20,dmg=24,speed=4.8f,range=2.4f,wind=.7f,cd=2.0f,sight=22,coin=420},
-        new Kind{n="Mutant",pl="mutant beasts",boss="The Abomination",pelt="Mutant hide",bone="Mutant spike",meat="Mutant flesh",col=0x6b2f5f,col2=0xd9822b,mode=2,bw=.62f,bh=.68f,bl=1.05f,leg=.65f,hits=32,dmg=30,speed=6.8f,range=2.5f,wind=.5f,cd=1.3f,sight=30,coin=1400}};
+        new Kind{n="Bear",pl="bears",boss="The Elder Bear",pelt="Bear pelt",bone="Bear claw",meat="Bear meat",col=0x4a4442,col2=0x6a625c,mode=2,bw=.6f,bh=.65f,bl=.92f,leg=.5f,hits=20,dmg=24,speed=4.8f,range=2.4f,wind=.7f,cd=2.0f,sight=22,coin=420},
+        new Kind{n="Mutant",pl="mutant beasts",boss="The Abomination",pelt="Mutant hide",bone="Mutant spike",meat="Mutant flesh",col=0x6e2420,col2=0x9c6b58,mode=2,bw=.62f,bh=.68f,bl=1.05f,leg=.65f,hits=32,dmg=30,speed=6.8f,range=2.5f,wind=.5f,cd=1.3f,sight=30,coin=1400}};
 
     // ---- saved counters live in S.hunt: k# kills, boss# beaten, h#/b#/m# pelts, bones, meat, a<slot>_<tier> armor owned
     public static int Get(string k) { return State.Get(Game.S.hunt, k); }
@@ -135,102 +135,54 @@ public partial class Game
     static Transform Cn(Transform p, Material m, float rt, float rb, float h, float x, float y, float z) { return Sc.Cyl(rt, rb, h, m, x, y, z, p, 8); }
     void BuildBeast(Beast b)
     {
-        var K = Hunt.K[b.tier]; int t = b.tier; bool boss = b.boss; float s = boss ? 1.7f : 1f; b.sc = s;
+        if (b.tier > 0) { BuildHunter(b); return; }   // everything past the deer is sculpted (Beasts.cs)
+        var K = Hunt.K[b.tier]; bool boss = b.boss; float s = boss ? 1.7f : 1f; b.sc = s;
         var g = Sc.Group(0, 0, 0, huntRoot); b.g = g; g.Sc1(s);
-        Material fur = HM(K.col), fur2 = HM(K.col2), dark = HM(0x241a14), bone = HM(0xe8dcc0), eyeM = HM(0x111111);
-        float[] BW = { .24f, .21f, .32f, .5f, .55f }, BH = { .26f, .25f, .34f, .55f, .6f }, BL = { .55f, .56f, .8f, .88f, 1f }, LU = { .4f, .27f, .3f, .27f, .34f }, LL = { .42f, .27f, .27f, .25f, .3f }, LR = { .05f, .06f, .1f, .17f, .17f }, HR = { .15f, .15f, .24f, .3f, .3f };
-        float bw = BW[t], bh = BH[t], bl = BL[t], lu = LU[t], ll = LL[t], lr = LR[t], hr = HR[t], lg = lu + ll, y0 = lg + bh * .55f;
+        Material fur = HM(K.col), fur2 = HM(K.col2), dark = HM(0x241a14), bone = HM(0xe8dcc0);
+        const float bw = .24f, bh = .26f, bl = .55f, lu = .4f, ll = .42f, lr = .05f, hr = .15f, lg = lu + ll, y0 = lg + bh * .55f;
         b.radius = Mathf.Max(bw * 1.3f, bl * .75f) * s; b.eye = (y0 + bh * .6f) * s;
         // body: ribcage, belly, chest and haunch make a believable barrel instead of one egg
         Ba(g, fur, 0, y0, 0, bw, bh, bl); Ba(g, fur2, 0, y0 - bh * .4f, 0, bw * .88f, bh * .6f, bl * .85f);
         Ba(g, fur, 0, y0 + bh * .05f, bl * .45f, bw * 1.05f, bh * 1.05f, bl * .45f); Ba(g, fur, 0, y0, -bl * .55f, bw, bh * .95f, bl * .42f);
         // neck and head
-        float hy, hz; var head = Sc.Group(); b.head = head;
-        if (t == 0) { Cn(g, fur, .07f, .12f, bh * 2.1f, 0, y0 + bh * 1.2f, bl * .85f).Rot(.55f, 0, 0); hy = y0 + bh * 2.15f; hz = bl * 1.15f; }
-        else if (t == 1) { Ba(g, fur, 0, y0 + bh * .3f, bl * .75f, bw * .8f, bh * .8f, bw); Ba(g, fur2, 0, y0 + bh * .2f, bl * .7f, bw * 1.15f, bh, bw); hy = y0 + bh * .55f; hz = bl * 1.0f; }
-        else { Ba(g, fur, 0, y0 + bh * .25f, bl * .75f, bw * .85f, bh * .8f, bw * 1.1f); hy = y0 + bh * (t == 2 ? .3f : .45f); hz = bl * 1.0f; }
-        head.SetParent(g, false); head.localPosition = new Vector3(0, hy, hz);
+        Cn(g, fur, .07f, .12f, bh * 2.1f, 0, y0 + bh * 1.2f, bl * .85f).Rot(.55f, 0, 0);
+        var head = Sc.Group(0, y0 + bh * 2.15f, bl * 1.15f, g); b.head = head;
         Ba(head, fur, 0, 0, 0, hr, hr * .92f, hr * 1.15f);
-        float eyeY = hr * .22f, eyeX = hr * .5f; Material eyeC = t == 1 ? HM(0xf2c230, 0x806010) : t == 2 ? HM(0xb8e050, 0x506010) : t == 4 ? HM(0xff2a2a, 0xff2a2a) : eyeM;
-        if (boss) eyeC = HM(t == 0 ? 0xfff0a0 : t == 1 ? 0xff9a2a : t == 2 ? 0xff5a10 : t == 3 ? 0xff3a1a : 0xff2aff, t == 0 ? 0xc09010 : t == 1 ? 0xc05a00 : t == 2 ? 0xc03000 : t == 3 ? 0xc01a00 : 0xa000a0);
+        float eyeY = hr * .22f, eyeX = hr * .5f; var eyeC = boss ? HM(0xfff0a0, 0xc09010) : HM(0x111111);
         foreach (int sd in new[] { -1, 1 })
         {
-            Ba(head, eyeC, sd * eyeX, eyeY, hr * .78f, hr * (t == 1 ? .2f : .16f), hr * .13f, hr * .12f);
-            if (t == 0)
-            {
-                Ba(head, fur2, sd * hr * .5f, -hr * .25f, hr * 1.05f, hr * .28f, hr * .25f, hr * .6f);
-                Ba(head, fur, sd * hr * .95f, hr * .45f, -hr * .25f, hr * .18f, hr * .62f, hr * .1f).Rot(0, 0, -sd * .7f);
-                Material am = boss ? HM(0xffd23f, 0xb08010) : bone; float sc2 = boss ? 1.6f : 1f;
-                var a1 = Cn(head, am, .012f * sc2, .022f * sc2, .6f * sc2, sd * hr * .45f, hr * 1.5f, -hr * .3f); a1.Rot(-.1f, 0, -sd * .5f);
-                Cn(head, am, .01f * sc2, .016f * sc2, .3f * sc2, sd * hr * .4f + sd * .16f * sc2, hr * 1.9f * sc2, -hr * .1f).Rot(.5f, 0, -sd * 1f);
-                Cn(head, am, .01f * sc2, .016f * sc2, .26f * sc2, sd * hr * .9f + sd * .24f * sc2, hr * 2.4f * sc2, -hr * .25f).Rot(-.4f, 0, -sd * .8f);
-                if (boss) Cn(head, am, .01f, .016f, .3f, sd * hr * 1.7f, hr * 3f, -hr * .3f).Rot(0, 0, -sd * 1.2f);
-            }
-            else if (t == 1)
-            {
-                Cn(head, fur, 0, hr * .38f, hr * 1.0f, sd * hr * .55f, hr * 1.05f, -hr * .2f); Cn(head, bone, 0, .02f, .08f, sd * hr * .3f, -hr * .5f, hr * 1.9f).Rot(3.14f, 0, 0);
-                Ba(head, dark, sd * hr * .3f, -hr * .1f, hr * 2.25f, hr * .1f, hr * .1f, hr * .1f);
-            }
-            else if (t == 2)
-            {
-                Ba(head, fur2, sd * hr * .75f, -hr * .25f, hr * .2f, hr * .45f, hr * .55f, hr * .5f); Ba(head, fur, sd * hr * .7f, hr * .85f, -hr * .2f, hr * .28f, hr * .28f, hr * .14f); Ba(head, dark, sd * hr * .7f, hr * .85f, -hr * .3f, hr * .18f, hr * .18f, hr * .08f);
-                Cn(head, bone, 0, boss ? .045f : .028f, boss ? .3f : .16f, sd * hr * .3f, -hr * .75f, hr * 1.2f).Rot(3.14f, 0, 0);
-                for (int w = 0; w < 3; w++) Bx(head, bone, hr * .8f, .012f, .012f, sd * hr * 1.1f, -hr * .25f + w * .03f, hr * 1.3f).Rot(0, sd * .3f, (w - 1) * .15f);
-                Bx(head, dark, hr * .12f, .015f, hr * .5f, sd * hr * .3f, hr * .95f, hr * .4f);
-            }
-            else
-            {
-                Ba(head, fur, sd * hr * .75f, hr * .85f, -hr * .1f, hr * .22f, hr * .22f, hr * .12f);
-                if (t == 4) { Cn(head, bone, 0, .09f, boss ? 1.0f : .65f, sd * hr * .5f, hr * 1.4f, -hr * .1f).Rot(.3f, 0, -sd * .6f); Cn(head, bone, 0, .05f, .42f, sd * hr * .5f, -hr * .6f, hr * 1.2f).Rot(3f, 0, sd * .25f); }
-                else for (int c = 0; c < 3; c++) Cn(head, bone, 0, .018f, .09f, sd * hr * .2f + sd * c * .012f, -hr * .5f, hr * 1.7f).Rot(3.14f, 0, 0);
-            }
+            Ba(head, eyeC, sd * eyeX, eyeY, hr * .78f, hr * .16f, hr * .13f, hr * .12f);
+            Ba(head, fur2, sd * hr * .5f, -hr * .25f, hr * 1.05f, hr * .28f, hr * .25f, hr * .6f);
+            Ba(head, fur, sd * hr * .95f, hr * .45f, -hr * .25f, hr * .18f, hr * .62f, hr * .1f).Rot(0, 0, -sd * .7f);
+            Material am = boss ? HM(0xffd23f, 0xb08010) : bone; float sc2 = boss ? 1.6f : 1f;
+            var a1 = Cn(head, am, .012f * sc2, .022f * sc2, .6f * sc2, sd * hr * .45f, hr * 1.5f, -hr * .3f); a1.Rot(-.1f, 0, -sd * .5f);
+            Cn(head, am, .01f * sc2, .016f * sc2, .3f * sc2, sd * hr * .4f + sd * .16f * sc2, hr * 1.9f * sc2, -hr * .1f).Rot(.5f, 0, -sd * 1f);
+            Cn(head, am, .01f * sc2, .016f * sc2, .26f * sc2, sd * hr * .9f + sd * .24f * sc2, hr * 2.4f * sc2, -hr * .25f).Rot(-.4f, 0, -sd * .8f);
+            if (boss) Cn(head, am, .01f, .016f, .3f, sd * hr * 1.7f, hr * 3f, -hr * .3f).Rot(0, 0, -sd * 1.2f);
         }
-        if (t == 0) Ba(head, dark, 0, -hr * .15f, hr * 1.6f, hr * .14f, hr * .1f, hr * .1f);
-        else if (t == 1) { Bx(head, fur2, hr * .7f, hr * .55f, hr * 1.5f, 0, -hr * .25f, hr * 1.25f); Bx(head, dark, hr * .55f, hr * .12f, hr * 1.3f, 0, -hr * .55f, hr * 1.2f); }
-        else if (t == 2) { Bx(head, fur2, hr * .8f, hr * .55f, hr * .8f, 0, -hr * .3f, hr * .95f); Ba(head, HM(0xd88a8a), 0, -hr * .05f, hr * 1.38f, hr * .22f, hr * .15f, hr * .1f); }
-        else { Bx(head, HM(0xb89a70), hr * .8f, hr * .6f, hr * .8f, 0, -hr * .3f, hr * .95f); Ba(head, dark, 0, -hr * .1f, hr * 1.38f, hr * .22f, hr * .16f, hr * .12f); }
-        if (t == 4) { Ba(head, HM(0xff2a2a, 0xff2a2a), 0, hr * .55f, hr * .7f, hr * .13f, hr * .13f, hr * .1f); Ba(head, HM(0xff2a2a, 0xff2a2a), 0, hr * .35f, hr * .82f, hr * .09f, hr * .09f, hr * .09f); }
+        Ba(head, dark, 0, -hr * .15f, hr * 1.6f, hr * .14f, hr * .1f, hr * .1f);
         // tail
         var tail = Sc.Group(0, y0 + bh * .3f, -bl * .95f, g); b.tail = tail;
-        if (t == 0) Ba(tail, fur2, 0, 0, -.05f, .08f, .1f, .1f);
-        else if (t == 3) Ba(tail, fur, 0, 0, -.05f, .1f, .1f, .12f);
-        else if (t == 1) { Cn(tail, fur, .03f, .12f, bl * 1.0f, 0, -.15f, -bl * .35f).Rot(-1.1f, 0, 0); Ba(tail, dark, 0, -.5f, -bl * .85f, .07f, .07f, .1f); }
-        else { Cn(tail, fur, .035f, .06f, bl * .95f, 0, -.1f, -bl * .4f).Rot(-1.25f, 0, 0); for (int i = 0; i < 3; i++) Cn(tail, t == 4 ? fur2 : dark, .04f, .062f, .05f, 0, -.12f - i * .06f, -bl * (.25f + i * .17f)).Rot(-1.25f, 0, 0); if (t == 4) Ba(tail, HM(0x9bff4a, 0x4fa020), 0, -.4f, -bl * 1.0f, .12f, .12f, .12f); }
-        // markings
-        Material stripe = t == 2 ? (boss ? HM(0xff5a10, 0xa02a00) : dark) : HM(0xff8a2a, 0x802000);
-        if (t == 2 || t == 4) for (float zz = -bl * .72f; zz <= bl * .72f; zz += bl * .27f) { float r = Mathf.Sqrt(Mathf.Max(0, 1 - (zz / bl) * (zz / bl))); Ba(g, stripe, 0, y0, zz, bw * r * 1.012f, bh * r * 1.012f, .04f); }
-        if (t == 0) { for (int i = 0; i < 12; i++) { float a = i * 2.4f, zz = (i % 6 - 2.5f) * bl * .3f; Ba(g, fur2, Mathf.Sin(a) * bw * .7f, y0 + bh * (.55f + (i % 2) * .15f), zz, .035f, .02f, .035f); } Ba(g, fur2, 0, y0 + bh * .1f, -bl * .95f, bw * .6f, bh * .6f, .1f); }
-        if (t == 1) Ba(g, HM(0x4a4e55), 0, y0 + bh * .7f, -bl * .05f, bw * .9f, bh * .35f, bl * .6f);
-        if (t == 3) { Ba(g, fur, 0, y0 + bh * .55f, bl * .35f, bw * .85f, bh * .6f, bl * .45f); Ba(g, HM(0xb89a70), 0, y0 - bh * .1f, bl * .5f, bw * .5f, bh * .5f, .3f); }
-        if (t == 4)
-        {
-            Ba(g, fur, 0, y0 + bh * .55f, bl * .35f, bw * .85f, bh * .6f, bl * .45f);
-            for (int i = 0; i < 7; i++) { float zz = -bl * .7f + i * bl * .22f, r = Mathf.Sqrt(Mathf.Max(0, 1 - (zz / bl) * (zz / bl))); Cn(g, HM(0x9bff4a, 0x4fa020), 0, .09f, .38f + (i % 2) * .16f, 0, y0 + bh * r + .12f + (i > 2 && i < 5 ? bh * .5f : 0), zz); }
-            foreach (int sd in new[] { -1, 1 }) for (int i = 0; i < 3; i++) Bx(g, HM(0x9bff4a, 0x4fa020), .03f, .22f, .03f, sd * bw * .95f, y0 + (i - 1) * .12f, (i - 1) * bl * .3f).Rot(0, 0, sd * .5f);
-        }
+        Ba(tail, fur2, 0, 0, -.05f, .08f, .1f, .1f);
+        // spots and a pale rump
+        for (int i = 0; i < 12; i++) { float a = i * 2.4f, zz = (i % 6 - 2.5f) * bl * .3f; Ba(g, fur2, Mathf.Sin(a) * bw * .7f, y0 + bh * (.55f + (i % 2) * .15f), zz, .035f, .02f, .035f); }
+        Ba(g, fur2, 0, y0 + bh * .1f, -bl * .95f, bw * .6f, bh * .6f, .1f);
         // legs with a knee, so they can bend when walking
         b.legs = new Transform[4]; b.knees = new Transform[4];
         for (int i = 0; i < 4; i++)
         {
             int fr = i < 2 ? 1 : -1; var hip = Sc.Group((i % 2 == 0 ? -1 : 1) * bw * .62f, lg, fr * bl * (fr > 0 ? .55f : .5f), g); b.legs[i] = hip;
             Cn(hip, fur, lr, lr * .8f, lu + .08f, 0, -lu / 2 + .04f, 0); var knee = Sc.Group(0, -lu, 0, hip); b.knees[i] = knee;
-            Cn(knee, t == 0 || t == 1 ? fur2 : fur, lr * .8f, lr * .62f, ll + .02f, 0, -ll / 2, 0);
-            Bx(knee, t == 0 ? dark : fur2, lr * 1.8f, .07f, lr * (t >= 2 ? 3f : 2.4f), 0, -ll + .035f, lr * .6f);
-            if (t >= 2) for (int c = -1; c <= 1; c++) Cn(knee, bone, 0, .018f, .09f, c * lr * .5f, -ll + .05f, lr * 2f).Rot(1.4f, 0, 0);
+            Cn(knee, fur2, lr * .8f, lr * .62f, ll + .02f, 0, -ll / 2, 0);
+            Bx(knee, dark, lr * 1.8f, .07f, lr * 2.4f, 0, -ll + .035f, lr * .6f);
         }
-        // bosses are dressed up and stand in a glowing ring
+        // the boss is dressed up and stands in a glowing ring
         if (boss)
         {
-            var ringM = M.Basic(new Color(t == 0 ? 1 : t == 1 ? 1 : t == 2 ? 1 : t == 3 ? .9f : .8f, t == 0 ? .85f : t == 1 ? .6f : t == 2 ? .35f : t == 3 ? .25f : .2f, t == 0 ? .3f : t == 1 ? .2f : t == 2 ? .1f : t == 3 ? .15f : 1f, .28f), true, true, true, null, false, false);
-            Sc.Mesh(Geo.Circle(bl * 1.7f, 36), ringM, g, false).At(0, .05f, 0).Rot(-1.5708f, 0, 0);
-            if (t == 0) for (int i = 0; i < 6; i++) { float a = i * 1.05f; Ba(g, HM(0xfff0a0, 0xffd050), Mathf.Sin(a) * bl * 1.1f, y0 + bh * 2.2f + Mathf.Sin(a * 2) * .2f, Mathf.Cos(a) * bl * .8f, .07f, .07f, .07f); }
-            if (t == 1) { for (int i = 0; i < 8; i++) { float a = i * .785f; Cn(g, iron(), 0, .05f, .26f, Mathf.Sin(a) * bw * .9f, y0 + bh * .6f + Mathf.Cos(a) * bh * .6f, bl * .62f).Rot(Mathf.Cos(a) * 1.2f, 0, -Mathf.Sin(a) * 1.2f); } for (int i = 0; i < 4; i++) Bx(g, bone, .22f, .03f, .3f, 0, y0 + bh * .95f, -bl * .3f + i * bl * .25f); }
-            if (t == 2) foreach (int sd in new[] { -1, 1 }) for (int i = 0; i < 3; i++) Cn(g, bone, 0, .06f, .4f, sd * bw * .9f, y0 + bh * .6f, bl * (.35f - i * .3f)).Rot(0, 0, -sd * .9f);
-            if (t == 3) { foreach (int sd in new[] { -1, 1 }) { Bx(g, HM(0x6a6e72), .5f, .22f, .55f, sd * bw * .95f, y0 + bh * .8f, bl * .35f).Rot(0, 0, sd * .3f); Cn(g, bone, 0, .06f, .3f, sd * bw * 1.05f, y0 + bh * 1.05f, bl * .35f); } for (int i = 0; i < 4; i++) Bx(g, HM(0xff3a1a, 0xc01a00), .22f, .03f, .1f, 0, y0 + bh * 1.05f, -bl * .3f + i * bl * .25f); Ba(g, bone, 0, y0 + bh * 1.1f, bl * .4f, .12f, .1f, .1f); }
-            if (t == 4) { var h2 = Sc.Group(bw * 1.1f, y0 + bh * .5f, bl * .6f, g); Ba(h2, fur, 0, 0, 0, hr * .8f, hr * .75f, hr * .9f); Ba(h2, HM(0xff2a2a, 0xff2a2a), -hr * .3f, hr * .2f, hr * .6f, .05f, .05f, .05f); Ba(h2, HM(0xff2a2a, 0xff2a2a), hr * .3f, hr * .2f, hr * .6f, .05f, .05f, .05f); Cn(h2, bone, 0, .06f, .5f, 0, hr * .9f, 0); for (int i = 0; i < 5; i++) Cn(g, HM(0xff4aff, 0xa000a0), 0, .07f, .5f, (i - 2) * bw * .5f, y0 + bh * 1.25f, -bl * .5f).Rot(0, 0, (i - 2) * .25f); }
+            Sc.Mesh(Geo.Circle(bl * 1.7f, 36), M.Basic(new Color(1, .85f, .3f, .28f), true, true, true, null, false, false), g, false).At(0, .05f, 0).Rot(-1.5708f, 0, 0);
+            for (int i = 0; i < 6; i++) { float a = i * 1.05f; Ba(g, HM(0xfff0a0, 0xffd050), Mathf.Sin(a) * bl * 1.1f, y0 + bh * 2.2f + Mathf.Sin(a * 2) * .2f, Mathf.Cos(a) * bl * .8f, .07f, .07f, .07f); }
         }
     }
-    static Material iron() { return HM(0x8c9297); }
 
     Beast SpawnBeast(int tier, bool boss, float x, float z)
     {
