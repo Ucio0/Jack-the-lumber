@@ -19,11 +19,11 @@ public partial class Game
         Ab("Bad breath","A burning stench, and roars that throw you back",0xff3a20,scorch:7,knock:7),
         Ab("Ancient vigor","Heals, shields itself and shakes the earth",0xffe08a,regen:.012f,shield:13,knock:8,strikes:3.5f) };
 
-    class Pool { public Transform m; public float x, z, t; }
+    class Pool { public Transform m; public Spr s; public float x, z, t; }
     readonly List<Pool> pools = new List<Pool>();
     Material poisonMat, fangMat;
 
-    void HerbClear() { foreach (var o in pools) Del(o.m); pools.Clear(); }
+    void HerbClear() { foreach (var o in pools) { Del(o.m); if (o.s != null) o.s.Kill(); } pools.Clear(); SplashClear(); }
     Material Poison() { if (poisonMat == null) poisonMat = M.Std(0x8aff3a, emissive: 0x3a9010, emissiveIntensity: 1.4f, rough: .2f); return poisonMat; }
 
     // a lobbed glob of venom: it leaves a pool that burns whoever stands in it
@@ -31,8 +31,8 @@ public partial class Game
     {
         float tx = me.x + me.vx * .35f + rnd(-spread, spread), tz = me.z + me.vz * .35f + rnd(-spread, spread), dx = tx - sx, dz = tz - sz, dh = hypot(dx, dz);
         float time = Mathf.Max(.7f, dh / 13), vy = (.2f - sy + .5f * 14 * time * time) / time;
-        var m = Sc.Mesh(Geo.Sphere(.38f, 12, 9), Poison()); m.At(sx, sy, sz);
-        shots.Add(new Shot { m = m, v = V(dx / time, vy, dz / time), life = 5, dmg = 10, poison = true });
+        var m = Sc.Group(sx, sy, sz); var drop = AcidLoad() ? AcidSprite(acidDrop, 0, 0, 0, .85f, m) : null;
+        shots.Add(new Shot { m = m, spr = drop, v = V(dx / time, vy, dz / time), life = 5, dmg = 10, poison = true });
     }
     // a ring of seeds thrown out every way
     void SeedBurst(int n)
@@ -45,17 +45,18 @@ public partial class Game
     }
     void AddPool(float x, float z)
     {
-        var m = Sc.Mesh(Geo.Circle(2.1f, 26).RotateX(-Mathf.PI / 2), M.Basic(new Color(.45f, 1f, .2f, .42f), transparent: true, depthWrite: false)); m.At(x, .08f, z);
-        pools.Add(new Pool { m = m, x = x, z = z });
+        var m = Sc.Mesh(Geo.Circle(2.1f, 26).RotateX(-Mathf.PI / 2), M.Basic(new Color(.45f, 1f, .2f, .16f), transparent: true, depthWrite: false)); m.At(x, .03f, z); // a faint mark of how far the pool reaches
+        pools.Add(new Pool { m = m, s = AcidGround(x, z, 5.2f), x = x, z = z });
     }
     void PoolTick(float dt)
     {
+        SplashTick(dt);
         for (int i = pools.Count - 1; i >= 0; i--)
         {
             var o = pools[i]; o.t += dt; o.m.Sc3(Mathf.Min(1, .3f + o.t * 2) * (o.t > 5 ? Mathf.Max(0, 6 - o.t) : 1), 1, Mathf.Min(1, .3f + o.t * 2) * (o.t > 5 ? Mathf.Max(0, 6 - o.t) : 1));
-            if (Random.value < dt * 5) fx.Dust(o.x + rnd(-1.4f, 1.4f), .25f, o.z + rnd(-1.4f, 1.4f), 1, 0x8aff3a, .5f, .1f);
+            AcidPoolFrame(o.s, o.t, 6);
             if (hypot(me.x - o.x, me.z - o.z) < 2.1f && me.y < .5f && bs != null && !bs.dead) me.poisT = 3;
-            if (o.t > 6) { Del(o.m); pools.RemoveAt(i); }
+            if (o.t > 6) { Del(o.m); if (o.s != null) o.s.Kill(); pools.RemoveAt(i); }
         }
     }
     // a little walking sapling of the guardian's own kind
