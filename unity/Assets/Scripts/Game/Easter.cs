@@ -107,7 +107,7 @@ public partial class Game
         if (!easterBuilt && wld != null) BuildEaster(); if (!easterBuilt) return;
         if (ratG == null) BuildRat();
         RatTick(dt);
-        if (goG == null) BuildGold(); GoldTick(dt);
+        if (goG == null) BuildRoach(); RoachTick(dt);
         ratHop = Mathf.Max(0, ratHop - dt); ratBody.At(0, Mathf.Abs(Mathf.Sin(ratHop * 14)) * .25f * Mathf.Min(1, ratHop), 0); ratG.RotY(Mathf.Atan2(me.x - RAT.x, me.z - RAT.z) * (hypot(me.x - RAT.x, me.z - RAT.z) < 10 ? 1 : 0) + Mathf.Sin(clock * .8f) * .2f);
         if (ez != null) EzTick(dt);
         bool daniel = S.daniel == 0; if (daniel && danFly && ez == null) { danFly = false; danG.SetParent(eRail, false); danG.localRotation = Quaternion.AngleAxis(180, new Vector3(0, 1, 1).normalized); danG.Sc1(.9f); danG.localPosition = new Vector3(0, .3f, -.3f); }
@@ -179,7 +179,7 @@ public partial class Game
         ratLabel = Label.Make("Lost Ratone", Sc.Group(0, .95f, 0, ratG), Vector3.zero, .6f);
     }
     // Gold: left half shiny gold, right half dark cockroach. Stands on two legs and holds a poster of his master
-    void BuildGold()
+    void BuildRoach()
     {
         goG = Sc.Group(GOLD.x, 0, GOLD.z, eRoot); goBody = Sc.Group(0, 0, 0, goG);
         var gold = Kit.Flat(0xffc928, .25f, 1f, 0x4a3200); var roach = Kit.Flat(0x4a2812, .5f); var dark = Kit.Flat(0x15151a); var paper = Kit.Flat(0xf4eedc);
@@ -201,7 +201,7 @@ public partial class Game
         goPoster.Vis(false);
         goLabel = Label.Make("Gold", Sc.Group(0, 1.05f, 0, goG), Vector3.zero, .6f);
     }
-    void GoldTick(float dt)
+    void RoachTick(float dt)
     {
         bool here = State.Get(S.dx, "goldGone") == 0 || (ez != null && ez.kind == 7);
         goG.Vis(here); if (!here) return;
