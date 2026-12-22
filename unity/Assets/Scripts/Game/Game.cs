@@ -239,7 +239,7 @@ public partial class Game : MonoBehaviour
     void LuckyPay(Node t)
     {
         bool gold = t.gold > 0; if (gold) { GoldEnd(t, true); S.dx["g"] = State.Get(S.dx, "g") + 1; }
-        string it = t.Kd.item; long c = (long)((gold ? 60 : 20) * DIST[t.d].val * 3);
+        string it = t.Kd.item; long c = (long)(20 * DIST[t.d].val * 3);
         S.coins += c; S.run += c; S.life += c;
         for (int i = 0; i < 20; i++) Spill(it, t.x + rnd(-.5f, .5f), rnd(.3f, .6f), t.z + rnd(-.5f, .5f), DIST[t.d].val);
         for (int i = 0; i < 5; i++) Spill("gem", t.x + rnd(-.5f, .5f), rnd(.3f, .6f), t.z + rnd(-.5f, .5f), 1);
