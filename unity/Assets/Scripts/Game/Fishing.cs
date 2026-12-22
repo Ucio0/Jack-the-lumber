@@ -43,7 +43,7 @@ public static class Fish
         Sp("Abyss Angler",4,40,100,1.3f,.5f,"#10183a","#3a2a6a","#6a3ad8","spots","#6ae8ff",null,"lure,spike,glow"),
         Sp("Aurora Leviathan",4,60,120,1.7f,.28f,"#27c8d8","#d8a0ff","#8af0ff","glowlines","#ffffffaa",null,"crown,whisk,glow"),
         Sp("Golden Marlin",4,25,60,1.6f,.3f,"#ffc928","#fff4c0","#ffe070","scales","#b8861e66",null,"crown,glow"),
-        Sp("Whale",0,120,300,3.1f,.55f,"#3e3e48","#c9c9d4","#2a2a32","glowlines","#ff6a20dd",null,"glow") }; // the rare golden catch and the whale (Common difficulty, the fisherman has seen it before) (appended last so old saves keep their fish)
+        Sp("Whale",0,4,12,.8f,.4f,"#3e3e48","#c9c9d4","#2a2a32","glowlines","#ff6a20dd",null,"glow") }; // the rare golden catch and the whale (Common difficulty, the fisherman has seen it before) (appended last so old saves keep their fish)
     const int GOLDEN_FISH = 15; public const int WHALE = 16;
 
     public static string Kg(float w) { return (w < 10 ? w.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) : w.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)) + " kg"; }
