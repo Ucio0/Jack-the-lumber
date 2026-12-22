@@ -341,6 +341,8 @@ public partial class Game : MonoBehaviour
     public bool BenchPrompt { get { return nearSt != null && (nearSt.id == "gear" || nearSt.id == "forge"); } }
     public void Interact()
     {
+        if (ez != null) return;
+        if (EasterInteract()) return;
         if (HuntSellValue(true) > 0) return;
         if (SellAll()) return;
         if (nearSt != null && !menu) { if (nearSt.id == "fish") StartFishing(); else Menu.OpenStation(nearSt.id); return; }
@@ -492,7 +494,7 @@ public partial class Game : MonoBehaviour
         if ((achT += dt) > .5f) { achT = 0; if (!Settings.free) CheckAch(); }
         HUD.BarTick(dt);
         me.yaw += ((Key(KeyCode.LeftArrow) ? 1 : 0) - (Key(KeyCode.RightArrow) ? 1 : 0)) * 2.2f * dt;
-        bool free = !menu && cine == null;
+        bool free = !menu && cine == null && ez == null;
         float f = (free && (Settings.Held("fwd") || Key(KeyCode.UpArrow)) ? 1 : 0) - (free && (Settings.Held("back") || Key(KeyCode.DownArrow)) ? 1 : 0);
         float s = (free && Settings.Held("right") ? 1 : 0) - (free && Settings.Held("left") ? 1 : 0);
         if (me.stun > 0) { me.stun -= dt; f = s = 0; }
@@ -511,7 +513,7 @@ public partial class Game : MonoBehaviour
         if (realm == "herb") foreach (var t in wld.herbs) if (t.state == "up") push(t.x, t.z, .6f * t.s);
         if (realm == "mine") { foreach (var x in new[] { -2.4f, 0, 2.4f }) push(x, -6.2f, 1.8f); }
         if (realm != "base" && realm != "hunt") { foreach (var x in new[] { -1.8f, 0, 1.8f }) push(x, -3.8f, 1.3f); push(-1.6f, 10, .55f); push(1.6f, 10, .55f); }
-        else if (realm == "base") vil.Collide(push);
+        else if (realm == "base") { vil.Collide(push); EasterCollide(push); }
         if (realm == "hunt") foreach (var sd in huntSolid) push(sd.x, sd.z, sd.y);
         if (!Allowed(me.x, me.z))
         {
@@ -623,6 +625,7 @@ public partial class Game : MonoBehaviour
         nearSt = null; if (realm == "base" && !menu) foreach (var q in vil.STATIONS) if (hypot(me.x - q.x, me.z - q.z) < q.r) { nearSt = q; break; }
         HUD.prompt = sellReady ? "Sell all your resources for " + Pay() + " gold, press E" : nearSt != null ? "Press E: " + nearSt.n : null;
         if (realm == "hunt" && !menu && hypot(me.x, me.z - MARKET_Z) < 5.8f) { long hv = HuntSellValue(false); HUD.prompt = hv > 0 ? "Sell your spare loot for " + Rules.N(hv) + " gold, press E" : "Hunter's market: keeps what armor and food still need"; }
+        EasterPrompt();
         cartT -= dt;
         if (S.up["cart"] > 0 && S.Bag() >= S.Cap() && cartT <= 0 && hypot(me.x, me.z) >= 6)
         {
@@ -630,7 +633,7 @@ public partial class Game : MonoBehaviour
             foreach (var kv in S.inv) S.mat[kv.Key] = State.Get(S.mat, kv.Key) + kv.Value; vil.Deliver(new Dictionary<string, int>(S.inv), new Vector2(me.x, me.z));
             foreach (var key in new List<string>(S.inv.Keys)) S.inv[key] = 0; S.extra = 0; Earn(c); cartT = 4; Sfx("sell", n); HUD.Floater("Cart sold " + n + " for " + c, Painter.Hex("#9fe8ff"), HUD.vw / 2, HUD.vh * .5f, 26, -80, 1500);
         }
-        GoldTick(dt); HerbGateTick(dt); OrbTick(dt); CrewTick(dt); PetTick(dt); BossTick(dt); ThrowTick(dt); FishTick(dt); CatchTick(dt);
+        GoldTick(dt); EasterTick(dt); HerbGateTick(dt); OrbTick(dt); CrewTick(dt); PetTick(dt); BossTick(dt); ThrowTick(dt); FishTick(dt); CatchTick(dt);
         // portals
         foreach (var q in wld.portals) if (q.g.gameObject.activeSelf) q.disc.localRotation *= Quaternion.AngleAxis(dt * .8f * Mathf.Rad2Deg, Vector3.forward);
         if (travelCD > 0) travelCD -= dt;
@@ -661,6 +664,7 @@ public partial class Game : MonoBehaviour
         var cr = EulerYXZ(me.pitch + me.kick * .022f * Mathf.Cos(me.kick * 5), me.yaw, Mathf.Sin(me.bob) * .006f * amt + Mathf.Sin(clock * 53) * q * .12f);
         eyeP = cp;
         if (fishing != null && cine == null) { cp = fishCamP; cr = fishCamQ; eyeP = cp; }
+        else if (ez != null) { cp = ez.cam; cr = ez.rot; eyeP = cp; }
         else if (cine != null) { cp = cine.camPos; cr = cine.camRot; eyeP = cp; }
         else if (third)
         {   // behind and a little above and to the right, so the crosshair still shows what the hook and throw will hit
