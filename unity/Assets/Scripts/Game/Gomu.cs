@@ -75,7 +75,7 @@ public partial class Game
         if (!z.f3 && t > 6.3f) { z.f3 = true; Sfx("deny"); me.shake = .2f; }
         if (t > 8.8f && z.a0 == 0) { z.a0 = 1; Sfx("hookThrow", .6f); }
         ezSub = t < 1.2f ? "" : t < 2.8f ? "" : t < 3.8f ? "Mmm... chewy" : t < 6.3f ? "Gomu Gomu no..." : t < 8.8f ? "isn't this copy righted??" : t < 9.6f ? "" : "...forget I said anything.";
-        var end = V(TBL.x + 5.6f, 3f, TBL.z + 1f), look = V(TBL.x + .5f, 1.2f, TBL.z + .6f); EzLook(Vector3.Lerp(Eye(), end, Smooth(t / 1.2f)), look);
+        var end = V(TBL.x + 5.6f, 3f, TBL.z + 1f); var look = V(TBL.x + .5f, 1.2f, TBL.z + .6f); EzLook(Vector3.Lerp(Eye(), end, Smooth(t / 1.2f)), look);
         if (t >= z.dur)
         {
             ez = null; ezSub = null; Destroy(gomuHero.root.gameObject); foreach (var a in gomuArm) Destroy(a.gameObject); Destroy(gomuFist.gameObject); Destroy(gomuGum.gameObject); gomuHero = null;
