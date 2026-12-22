@@ -38,7 +38,7 @@ public partial class Game
         }
         balStr = Kit.Box(rail, 3.0f, .04f, .04f, rope, 0, .02f, -.75f);
         // ---- Daniel, lying along the rail with his hard hat first
-        danG = Sc.Group(0, .3f, -.3f, rail); danG.Rot(1.5708f, 0, 0); danG.Sc1(.9f);
+        danG = Sc.Group(0, .3f, -.3f, rail); danG.localRotation = Quaternion.AngleAxis(180, new Vector3(0, 1, 1).normalized); danG.Sc1(.9f);
         var gr = Kit.Flat(0x7fc83a); var grd = Kit.Flat(0x5fa82a); var wh = Kit.Flat(0xf4f4ee); var hel = Kit.Flat(0x4aa8e8);
         foreach (int sd in new[] { -1, 1 }) {
             Kit.Box(danG, .09f, .6f, .09f, gr, sd * .18f, .3f, 0); Kit.Box(danG, .22f, .06f, .3f, grd, sd * .18f, .03f, .06f);   // thin legs, big flat feet
@@ -98,7 +98,7 @@ public partial class Game
     {
         if (!easterBuilt && wld != null) BuildEaster(); if (!easterBuilt) return;
         if (ez != null) EzTick(dt);
-        bool daniel = S.daniel == 0; if (daniel && danFly && ez == null) { danFly = false; danG.SetParent(eRail, false); danG.Rot(1.5708f, 0, 0); danG.Sc1(.9f); danG.localPosition = new Vector3(0, .3f, -.3f); }
+        bool daniel = S.daniel == 0; if (daniel && danFly && ez == null) { danFly = false; danG.SetParent(eRail, false); danG.localRotation = Quaternion.AngleAxis(180, new Vector3(0, 1, 1).normalized); danG.Sc1(.9f); danG.localPosition = new Vector3(0, .3f, -.3f); }
         if (ez == null || ez.kind != 1) { danG.Vis(daniel); danTag.Vis(daniel); }
         danPh += dt; if (daniel && !danFly) danG.localPosition = new Vector3(0, .3f + Mathf.Sin(danPh * 2) * .015f, -.3f);
         if (balAnim >= 0) { balAnim += dt; float p = balAnim < .5f ? balAnim / .5f : Mathf.Max(0, 1 - (balAnim - .5f) / .15f); BalPull(p); if (balAnim > .7f) { balAnim = -1; BalPull(0); } }
