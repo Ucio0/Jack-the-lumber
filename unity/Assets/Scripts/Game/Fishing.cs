@@ -219,25 +219,35 @@ public partial class Village
         foreach (var q in STATIONS) if (q.id == "fish" || q.id == "fsell") Sc.Mesh(Geo.Ring(1.15f, 1.27f, 40), ringM, lake, false).Rot(-Mathf.PI / 2, 0, 0).At(q.x, .05f, q.z);
     }
 
-    // the fisherman: a long bald head, huge staring eyes, purple sleeves and an orange apron, a pistol in one hand and a fish in the other
+    // the fisherman (Whentofish): a tall bald faceted head, huge staring eyes, purple shirt, orange apron, a pistol aimed at you and a big fish held up in the other hand
     void BuildFisherman(Transform hut)
     {
-        var man = Sc.Group(.2f, 0, -.1f, hut); var skin = Kit.Flat(0xd2ac80, .9f); var shirt = Kit.Flat(0x38378a, .9f); var apron = Kit.Flat(0xe8832a, .9f);
-        var dark = Kit.Flat(0x16161c, .6f); var white = Kit.Flat(0xf4f4f8, .3f); var gun = Kit.Flat(0x4a4e58, .4f, .6f);
+        var man = Sc.Group(.2f, 0, -.1f, hut); var skin = Kit.Flat(0xd6b088, .95f); var skinD = Kit.Flat(0xb8906a, .95f); var shirt = Kit.Flat(0x34348c, .9f); var apron = Kit.Flat(0xe8832a, .9f); var strap = Kit.Flat(0x2a2a44, .9f);
+        var dark = Kit.Flat(0x14141a, .6f); var white = Kit.Flat(0xfafafc, .3f); var gun = Kit.Flat(0x2a2c34, .35f, .6f);
+        System.Func<Geo, Material, Transform, Transform> Facet = (g, m, par) => Sc.Mesh(g.Flat(), m, par);   // flat shaded, low poly
         foreach (int sd in new[] { -1, 1 }) { Kit.Box(man, .2f, .85f, .22f, Kit.Flat(0x2a2a3a), sd * .14f, .43f, 0); Kit.Box(man, .2f, .1f, .32f, dark, sd * .14f, .05f, .05f); }
-        Kit.Box(man, .62f, .62f, .34f, shirt, 0, 1.13f, 0); Kit.Box(man, .5f, .62f, .05f, apron, 0, 1.0f, .19f); Kit.Box(man, .5f, .3f, .05f, apron, 0, 1.45f, .19f);   // orange apron over a purple shirt
-        foreach (int sd in new[] { -1, 1 }) Kit.Box(man, .07f, .45f, .05f, dark, sd * .15f, 1.5f, .2f);
-        Kit.Box(man, .12f, .14f, .12f, skin, 0, 1.52f, 0);
-        var head = Sc.Group(0, 1.9f, .02f, man); Sc.Mesh(Geo.Sphere(.25f, 9, 7), skin, head).Sc3(.95f, 1.45f, .9f);                          // long, bald, faceted head
-        foreach (int sd in new[] { -1, 1 }) { Sc.Ball(.095f, white, sd * .1f, .12f, .2f, head); Sc.Ball(.03f, dark, sd * .1f, .12f, .285f, head); Sc.Ball(.018f, white, sd * .1f + .012f, .13f, .31f, head); }   // wide, startled eyes
-        Kit.Box(man, .06f, .2f, .06f, skin, 0, 1.88f, .28f).Rot(.25f, 0, 0).SetParent(head, true);
-        Kit.Box(head, .2f, .03f, .03f, Kit.Flat(0x5a1818), 0, -.14f, .21f); Kit.Box(head, .15f, .02f, .02f, white, 0, -.125f, .225f);    // gritted teeth
-        // right arm: pistol aimed straight at whoever comes to sell
-        var ar = Sc.Group(-.36f, 1.4f, 0, man); ar.Rot(-1.5f, 0, .12f); Kit.Box(ar, .17f, .4f, .17f, shirt, 0, -.2f, 0); var fo = Sc.Group(0, -.4f, 0, ar); Kit.Box(fo, .15f, .38f, .15f, shirt, 0, -.19f, 0); Sc.Ball(.09f, skin, 0, -.42f, 0, fo);
-        Kit.Box(fo, .06f, .2f, .09f, gun, 0, -.52f, .0f); Kit.Box(fo, .045f, .05f, .3f, gun, 0, -.6f, .0f).Rot(1.5708f, 0, 0).SetParent(fo, true);
-        // left arm: holds a big fish up beside his head
-        var al = Sc.Group(.36f, 1.4f, 0, man); al.Rot(.3f, 0, -.9f); Kit.Box(al, .17f, .4f, .17f, shirt, 0, -.2f, 0); var fl = Sc.Group(0, -.4f, 0, al); fl.Rot(-1.2f, 0, 0); Kit.Box(fl, .15f, .38f, .15f, shirt, 0, -.19f, 0); Sc.Ball(.09f, skin, 0, -.42f, 0, fl);
-        var sp = Fish.ALL[6]; var fish = Fish.Make(6, sp.lo + (sp.hi - sp.lo) * .5f, man); fish.g.Rot(0, 0, Mathf.PI / 2).At(.78f, 1.5f, .3f);
+        Kit.Box(man, .62f, .62f, .34f, shirt, 0, 1.12f, 0);                                                                                 // purple shirt
+        Kit.Box(man, .48f, .66f, .06f, apron, 0, .98f, .19f); Kit.Box(man, .48f, .34f, .06f, apron, 0, 1.4f, .19f);                          // orange apron with a bib
+        foreach (int sd in new[] { -1, 1 }) { Kit.Box(man, .08f, .36f, .06f, strap, sd * .18f, 1.58f, .17f).Rot(0, 0, sd * -.18f); Kit.Box(man, .08f, .06f, .36f, strap, sd * .2f, 1.7f, 0); }
+        Kit.Box(man, .15f, .26f, .15f, skin, 0, 1.58f, 0);                                                                                  // neck
+        var head = Sc.Group(0, 1.98f, .02f, man); var hm = Facet(Geo.Sphere(.3f, 9, 7), skin, head); hm.Sc3(.82f, 1.5f, .82f);                // tall bald peanut head
+        foreach (int sd in new[] { -1, 1 })
+        {
+            Facet(Geo.Sphere(.135f, 7, 5), white, head).At(sd * .115f, .12f, .21f); Facet(Geo.Sphere(.036f, 5, 4), dark, head).At(sd * .105f, .12f, .335f);    // huge round eyes, tiny pupils
+            Kit.Box(head, .06f, .13f, .05f, skinD, sd * .245f, -.02f, 0);                                                                                      // ears
+            Kit.Box(head, .13f, .02f, .03f, skinD, sd * .12f, .27f, .22f).Rot(0, 0, sd * -.15f);                                                              // heavy brows
+        }
+        Facet(Geo.Cone(.05f, .16f, 4), skinD, head).At(0, -.04f, .27f).Rot(1.7f, 0, 0);                                                                       // nose
+        Kit.Box(head, .2f, .035f, .03f, Kit.Flat(0x4a1818), 0, -.2f, .21f); Kit.Box(head, .15f, .022f, .03f, white, 0, -.18f, .22f);                       // gritted teeth
+        // right arm: pistol pointed straight at whoever comes to sell
+        var ar = Sc.Group(-.38f, 1.4f, 0, man); ar.Rot(-1.45f, 0, .08f); Kit.Box(ar, .17f, .38f, .17f, shirt, 0, -.19f, 0); var fo = Sc.Group(0, -.38f, 0, ar); Kit.Box(fo, .15f, .34f, .15f, shirt, 0, -.17f, 0); Kit.Box(fo, .12f, .13f, .12f, skin, 0, -.4f, 0);
+        Kit.Box(fo, .055f, .3f, .075f, gun, 0, -.55f, .04f); Kit.Box(fo, .05f, .075f, .15f, gun, 0, -.46f, -.06f); Kit.Box(fo, .02f, .02f, .02f, dark, 0, -.7f, .06f);
+        // left arm: lifts a big fish up beside his head
+        var al = Sc.Group(.38f, 1.4f, 0, man); al.Rot(0, 0, 2.0f); Kit.Box(al, .17f, .38f, .17f, shirt, 0, -.19f, 0); var fl = Sc.Group(0, -.38f, 0, al); fl.Rot(0, 0, 1.0f); Kit.Box(fl, .15f, .34f, .15f, shirt, 0, -.17f, 0); Kit.Box(fl, .13f, .13f, .13f, skin, 0, -.4f, 0);
+        var fish = Sc.Group(.8f, 1.95f, .12f, man); fish.Rot(0, 0, -.12f); var tan = Kit.Flat(0xb8a07c, .8f); var tanD = Kit.Flat(0x6a5a46, .8f);
+        Facet(Geo.Sphere(.4f, 9, 7), tan, fish).Sc3(.24f, 1, .42f); Facet(Geo.Cone(.07f, .34f, 5), tan, fish).At(0, .55f, 0);                              // long body and pointed snout
+        Kit.Box(fish, .04f, .24f, .22f, tanD, 0, -.5f, 0).Rot(0, 0, .5f); Kit.Box(fish, .04f, .24f, .22f, tanD, 0, -.5f, 0).Rot(0, 0, -.5f);               // forked tail
+        Kit.Box(fish, .03f, .3f, .16f, tanD, .08f, .05f, .1f).Rot(0, 0, -.4f); Facet(Geo.Sphere(.03f, 5, 4), dark, fish).At(.07f, .36f, .15f);              // fin and eye
     }
 
     void Splash(float x, float z, float size) { FX.I.Wave(x, z, 0xffffff, size); Game.I.Sfx("splash"); }
