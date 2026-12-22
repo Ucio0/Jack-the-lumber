@@ -62,7 +62,7 @@ public partial class Village
         const float c = .036f; int n = Data.ART.Length;
         for (int f = 0; f < n; f++)
         {
-            var k = Data.ART[f].k; var g = Sc.Group(p.x + (f - (n - 1) / 2f) * .44f, .9f, p.y); g.Sc1(.7f); var body = new List<Geo>(); var marks = new Dictionary<Color, List<Geo>>();
+            var k = Data.ART[f].k; var g = Sc.Group(p.x + (f - (n - 1) / 2f) * .4f, .9f, p.y); g.Sc1(.7f); var body = new List<Geo>(); var marks = new Dictionary<Color, List<Geo>>();
             Box(.56f, .04f, .34f, W.beam, 0, .02f, 0, g);
             for (int j = 0; j < 16; j++) for (int i = 0; i < 16; i++)
             {
