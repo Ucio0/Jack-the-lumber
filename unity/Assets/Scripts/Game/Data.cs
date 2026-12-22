@@ -88,7 +88,7 @@ public static partial class Data
             }
         }
         for (int i = 0; i < NH; i++)
-            l.Add(new District { n = HERB_DN[i], herb = true, k = i, ri = i, rl = "herb", goal = 24 + i * 8, hp = 14f * Mathf.Pow(1.55f, i) / HERBS[i].hp, val = 8 + 6 * i, reward = 200 * (2 + 3 * i) });
+            l.Add(new District { n = HERB_DN[i], herb = true, k = i, ri = i, rl = "herb", goal = 24 + i * 8, hp = 14f * Mathf.Pow(1.42f, i) / HERBS[i].hp, val = 8 + 6 * i, reward = 200 * (2 + 3 * i) });
         return l.ToArray();
     }
 
