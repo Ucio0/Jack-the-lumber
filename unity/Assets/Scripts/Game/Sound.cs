@@ -16,6 +16,7 @@ public static class Snd
             case "chop": { bus = Synth.FX; float k = rnd(.9f, 1.12f); H(1100 * k, .11f, .8f); T(170 * k, .14f, .6f, "triangle", 70); H(3200, .04f, .25f, "highpass"); break; }
             case "pick": { bus = Synth.FX; float k = rnd(.95f, 1.06f); T(2100 * k, .16f, .12f, "square", 2050 * k); T(3150 * k, .22f, .12f); T(190, .09f, .4f, "triangle", 80); H(2500, .06f, .45f, "bandpass"); break; }
             case "creak": bus = Synth.FX; T(190, 1.2f, .09f * v, "sawtooth", 55); for (int i = 0; i < 7; i++) H(1800, .05f, .3f * v, "bandpass", i * i * .022f, 6); break;
+            case "howl": bus = Synth.FX; T(300, .5f, .12f, "triangle", 590); T(590, 1, .16f, "triangle", 340, .45f); T(595, 1, .06f, "sine", 344, .48f); break;
             case "crash": bus = Synth.FX; H(420, 1, 1 * v); T(95, .6f, .7f * v, "sine", 35); H(2600, .7f, .18f * v, "highpass", .04f); break;
             case "shatter": bus = Synth.FX; H(900, .45f, .9f * v, "bandpass", 0, .7f); T(120, .3f, .6f * v, "triangle", 45); for (int i = 0; i < 9; i++) H(rnd(1500, 4500), .05f, .35f * v, "bandpass", rnd(.02f, .4f), 5); break;
             case "hookThrow": bus = Synth.FX; H(2600, .18f, .4f, "bandpass", 0, 2); T(420, .22f, .1f, "sawtooth", 1500); break;
