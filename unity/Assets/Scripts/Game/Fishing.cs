@@ -207,13 +207,34 @@ public partial class Village
             f.g.Rot(0, 0, -Mathf.PI / 2).At(-1.2f + k * .6f, 2.2f - f.L * .5f, -.9f);
         }
         foreach (var s in new[] { -1, 1 }) Sc.Cyl(.25f, .22f, .42f, beam, s * 1.7f, .21f, 1.3f, hut, 12);
-        var man = W.Person(M.Std(map: Tex.Cloth("#2f5d78")), "cap"); man.SetParent(hut, false); man.At(.2f, 0, -.1f);
-        Kit.Board(hut, "FISHERMAN", 0, 3.15f, 1.0f, .7f);
+        BuildFisherman(hut);
+        Kit.Board(hut, "WHENTOFISH", 0, 3.15f, 1.0f, .7f);
 
         STATIONS.Add(new Station { id = "fish", x = lx - R_ - 1.5f, z = lz, r = 2.4f, n = "Fish in the lake" });
-        STATIONS.Add(new Station { id = "fsell", x = hx, z = hz + 1.9f, r = 3, n = "Fisherman: sell your fish" });
+        STATIONS.Add(new Station { id = "fsell", x = hx, z = hz + 1.9f, r = 3, n = "Whentofish: sell your fish" });
         var ringM = M.Basic(new Color(1, .82f, .25f, .35f), transparent: true);
         foreach (var q in STATIONS) if (q.id == "fish" || q.id == "fsell") Sc.Mesh(Geo.Ring(1.15f, 1.27f, 40), ringM, lake, false).Rot(-Mathf.PI / 2, 0, 0).At(q.x, .05f, q.z);
+    }
+
+    // the fisherman: a long bald head, huge staring eyes, purple sleeves and an orange apron, a pistol in one hand and a fish in the other
+    void BuildFisherman(Transform hut)
+    {
+        var man = Sc.Group(.2f, 0, -.1f, hut); var skin = Kit.Flat(0xd2ac80, .9f); var shirt = Kit.Flat(0x38378a, .9f); var apron = Kit.Flat(0xe8832a, .9f);
+        var dark = Kit.Flat(0x16161c, .6f); var white = Kit.Flat(0xf4f4f8, .3f); var gun = Kit.Flat(0x4a4e58, .4f, .6f);
+        foreach (int sd in new[] { -1, 1 }) { Kit.Box(man, .2f, .85f, .22f, Kit.Flat(0x2a2a3a), sd * .14f, .43f, 0); Kit.Box(man, .2f, .1f, .32f, dark, sd * .14f, .05f, .05f); }
+        Kit.Box(man, .62f, .62f, .34f, shirt, 0, 1.13f, 0); Kit.Box(man, .5f, .62f, .05f, apron, 0, 1.0f, .19f); Kit.Box(man, .5f, .3f, .05f, apron, 0, 1.45f, .19f);   // orange apron over a purple shirt
+        foreach (int sd in new[] { -1, 1 }) Kit.Box(man, .07f, .45f, .05f, dark, sd * .15f, 1.5f, .2f);
+        Kit.Box(man, .12f, .14f, .12f, skin, 0, 1.52f, 0);
+        var head = Sc.Group(0, 1.9f, .02f, man); Sc.Mesh(Geo.Sphere(.25f, 9, 7), skin, head).Sc3(.95f, 1.45f, .9f);                          // long, bald, faceted head
+        foreach (int sd in new[] { -1, 1 }) { Sc.Ball(.095f, white, sd * .1f, .12f, .2f, head); Sc.Ball(.03f, dark, sd * .1f, .12f, .285f, head); Sc.Ball(.018f, white, sd * .1f + .012f, .13f, .31f, head); }   // wide, startled eyes
+        Kit.Box(man, .06f, .2f, .06f, skin, 0, 1.88f, .28f).Rot(.25f, 0, 0).SetParent(head, true);
+        Kit.Box(head, .2f, .03f, .03f, Kit.Flat(0x5a1818), 0, -.14f, .21f); Kit.Box(head, .15f, .02f, .02f, white, 0, -.125f, .225f);    // gritted teeth
+        // right arm: pistol aimed straight at whoever comes to sell
+        var ar = Sc.Group(-.36f, 1.4f, 0, man); ar.Rot(-1.5f, 0, .12f); Kit.Box(ar, .17f, .4f, .17f, shirt, 0, -.2f, 0); var fo = Sc.Group(0, -.4f, 0, ar); Kit.Box(fo, .15f, .38f, .15f, shirt, 0, -.19f, 0); Sc.Ball(.09f, skin, 0, -.42f, 0, fo);
+        Kit.Box(fo, .06f, .2f, .09f, gun, 0, -.52f, .0f); Kit.Box(fo, .045f, .05f, .3f, gun, 0, -.6f, .0f).Rot(1.5708f, 0, 0).SetParent(fo, true);
+        // left arm: holds a big fish up beside his head
+        var al = Sc.Group(.36f, 1.4f, 0, man); al.Rot(.3f, 0, -.9f); Kit.Box(al, .17f, .4f, .17f, shirt, 0, -.2f, 0); var fl = Sc.Group(0, -.4f, 0, al); fl.Rot(-1.2f, 0, 0); Kit.Box(fl, .15f, .38f, .15f, shirt, 0, -.19f, 0); Sc.Ball(.09f, skin, 0, -.42f, 0, fl);
+        var sp = Fish.ALL[6]; var fish = Fish.Make(6, sp.lo + (sp.hi - sp.lo) * .5f, man); fish.g.Rot(0, 0, Mathf.PI / 2).At(.78f, 1.5f, .3f);
     }
 
     void Splash(float x, float z, float size) { FX.I.Wave(x, z, 0xffffff, size); Game.I.Sfx("splash"); }
@@ -268,7 +289,7 @@ public partial class Game
     public void StartFishing()
     {
         if (fishing != null || cine != null) return;
-        if (S.fish.Count >= Fish.BAG) { HUD.Toast("Your fish bucket is full. Sell your fish to the fisherman first.", 3); Sfx("deny"); return; }
+        if (S.fish.Count >= Fish.BAG) { HUD.Toast("Your fish bucket is full. Sell your fish to Whentofish first.", 3); Sfx("deny"); return; }
         fishing = new Angling { t = rnd(1.6f, 4) * (1 - .08f * S.up["rod"]) }; menu = true;
         me.vx = me.vz = 0; FaceTo(Fish.BOB.x, Fish.BOB.y); me.pitch = -.2f; me.swing = 0; MakeAngler(); Sfx("step");
     }
@@ -438,7 +459,7 @@ public partial class Game
         if (s.pop && Random.value < dt * (4 + s.sp.r * 3)) fx.Burst(px + rnd(-.5f, .5f), py + rnd(-.3f, .5f), pz + rnd(-.5f, .5f), fx.sparkMat, 2, 1.2f);
         var target = Vector3.Lerp(s.look0, V(s.at.x + s.f.x * .3f, 1.55f * s.hh, s.at.y + s.f.y * .3f), e);
         CamLook(V(s.at.x + Mathf.Sin(a) * rr + Mathf.Sin(c.t * 53) * shake, cy + Mathf.Sin(c.t * 61) * shake, s.at.y + Mathf.Cos(a) * rr), target);
-        if (c.t >= c.dur) { var sp = s.sp; var title = s.title; EndCine(); HUD.Toast("Caught: " + title + " (" + Fish.RAR[sp.r].n + ") - sell it to the fisherman", 4); }
+        if (c.t >= c.dur) { var sp = s.sp; var title = s.title; EndCine(); HUD.Toast("Caught: " + title + " (" + Fish.RAR[sp.r].n + ") - sell it to Whentofish", 4); }
     }
 
     // ---------- the mini game's card: where it sits (screen units), shared by the drawing and the sparks
@@ -556,7 +577,7 @@ public static partial class Menu
         float y = h + 20 < H ? (H - h) / 2 : 10 - stScroll;
         Panel(new Rect(x, y, w, h), Hex("#1a140d"), Hex("#ffffff20"), 14);
         float yy = y + 18;
-        Text(new Rect(x + 18, yy, inner, 30), "Fisherman", 22, cream, true, TextAnchor.UpperLeft, false, true); yy += 32;
+        Text(new Rect(x + 18, yy, inner, 30), "Whentofish", 22, cream, true, TextAnchor.UpperLeft, false, true); yy += 32;
         Text(new Rect(x + 18, yy, inner, 36), "Fish bucket " + S.fish.Count + "/" + Fish.BAG + " · fish caught " + S.fishN + " · species found " + S.fishDex.Count + "/" + Fish.ALL.Length + ". Heavier fish are worth more gold.", 12, mute2, false, TextAnchor.UpperLeft, true); yy += 40;
         bool Row(string title, Color col, string sub, string label)
         {

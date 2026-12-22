@@ -59,9 +59,12 @@ public partial class Game
         Kit.Box(xqG, 1.3f, .75f, .08f, black, 0, 1.45f, 1.4f);
         scrOn = M.Std(0x1a2a46, emissive: 0x3aa0ff, emissiveIntensity: 1.1f); scrOff = M.Std(0x0a0a0c);
         xqScreen = Kit.Box(xqG, 1.18f, .63f, .02f, scrOn, 0, 1.45f, 1.355f);
-        for (int i = 0; i < 6; i++) Kit.Box(xqG, .2f + (i % 3) * .25f, .03f, .015f, Kit.Flat(0xc8f0ff, .5f, 0, 0x88c8ff), -.35f + (i % 2) * .1f, 1.65f - i * .1f, 1.34f);
+        for (int i = 0; i < 6; i++) { float w = .3f + (i % 3) * .22f; Kit.Box(xqG, w, .03f, .015f, Kit.Flat(0xc8f0ff, .5f, 0, 0x88c8ff), -.52f + w / 2, 1.7f - i * .1f, 1.333f); } // lines of text kept inside the screen
         Kit.Box(xqG, .75f, .04f, .26f, Kit.Flat(0x222228), 0, .84f, .75f); Kit.Box(xqG, .12f, .04f, .18f, Kit.Flat(0x222228), .6f, .84f, .78f);
-        foreach (int k in new[] { -1, 0, 1 }) Kit.Cyl(xqG, .06f, .06f, .2f, Kit.Flat(k == 0 ? 0x27c24a : k < 0 ? 0xd8452f : 0x2f6ad8), -1.0f + k * .14f, .93f, 1.2f, 8);
+        // a computer tower on the desk instead of the loose chips
+        Kit.Box(xqG, .32f, .62f, .5f, Kit.Flat(0x1c1c24, .5f, .4f), -1.0f, 1.14f, 1.2f); Kit.Box(xqG, .26f, .05f, .02f, Kit.Flat(0x08080c), -1.0f, 1.34f, .94f); Kit.Box(xqG, .26f, .05f, .02f, Kit.Flat(0x08080c), -1.0f, 1.26f, .94f);
+        Kit.Box(xqG, .05f, .05f, .02f, Kit.Flat(0x27c24a, .4f, 0, 0x27c24a), -1.1f, 1.08f, .94f); Kit.Box(xqG, .08f, .08f, .02f, Kit.Flat(0x3a3a46, .4f, .5f), -.92f, 1.0f, .94f);
+        Kit.Box(xqG, .02f, .4f, .36f, Kit.Flat(0x3aa0ff, .3f, 0, 0x3aa0ff), -.84f, 1.12f, 1.2f); // glowing side window
         xqChair = Sc.Group(0, 0, 0, xqG);
         Kit.Box(xqChair, .8f, .1f, .8f, black, 0, .55f, 0); Kit.Box(xqChair, .8f, .95f, .12f, Kit.Flat(0x8a1a1a), 0, 1.05f, -.4f); Kit.Cyl(xqChair, .06f, .06f, .5f, iron, 0, .3f, 0, 8);
         for (int i = 0; i < 5; i++) { var a = i * 1.2566f; Kit.Box(xqChair, .5f, .05f, .08f, iron, Mathf.Sin(a) * .25f, .08f, Mathf.Cos(a) * .25f).RotY(a); }
