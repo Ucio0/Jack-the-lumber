@@ -18,7 +18,7 @@ public partial class Game
     public class Minion : Node { public float t, cd; }
     public class Att { public string type, phase = "wind"; public float t; public int n; public bool done; public Tele tele; public List<Tele> teles; public List<Vector2> pts; public Vector2 target, from; }
     public class Tele { public Transform m, f; public Material mm, fm; public float t, life; public bool kill; }
-    class Shot { public Transform m; public Spr spr; public Vector3 v; public bool rock, poison; public float life, dmg, rx, rz; }
+    class Shot { public Transform m; public Vector3 v; public bool rock, poison; public float life, dmg, rx, rz; }
     class Spike { public Transform m; public float t; }
     class Bit { public Transform m; public float sx, sz, ex, ez, ey, t, dur, arc, sc, rx, ry; }
     public class Cine { public float t, dur = 3.4f, a0, acc, ttlT = -1; public bool w1, hit, fish; public List<Node> near; public Vector3 camPos; public Quaternion camRot; }
@@ -55,7 +55,6 @@ public partial class Game
         Ab("Gravity well","Pulls you in and shoves you out",0x6a70ff,pull:3.5f,knock:8), Ab("Mithril armor","Invulnerable phases and thorns",0xaad0f0,shield:12,thorns:10), Ab("Heart's fury","Poison, strikes, healing and shockwaves",0xffe040,dust:3,strikes:3.5f,regen:.008f,knock:9) };
 
     static void Del(Transform t) { if (t != null) Destroy(t.gameObject); }
-    static void DelShot(Shot o) { if (o.spr != null) o.spr.Kill(); Del(o.m); }
 
     Tele Telegraph(float x, float z, float r, int col = 0xff3a2a, float life = 1.2f)
     {
@@ -149,7 +148,7 @@ public partial class Game
     {
         if (cine != null && cine.near != null) foreach (var t in cine.near) if (t.state == "up") t.g.Sc1(1);
         EndCine(); RestoreNodes(); if (bs != null) Del(bs.g); bs = null;
-        foreach (var o in shots) DelShot(o); shots.Clear(); foreach (var o in spikes) Del(o.m); spikes.Clear();
+        foreach (var o in shots) Del(o.m); shots.Clear(); foreach (var o in spikes) Del(o.m); spikes.Clear();
         foreach (var o in minions) Del(o.g); minions.Clear(); HerbClear(); foreach (var o in teles) KillTele(o); teles.Clear();
     }
 
@@ -178,7 +177,6 @@ public partial class Game
         {
             if ((bs.dp -= dt) <= 0) { bs.dp = .1f; fx.Dust(me.x + rnd(-3, 3), rnd(.3f, 2.6f), me.z + rnd(-3, 3), 2, a.col, 1.4f, 1.2f); }
             me.hp -= dps * dt; me.hurtT = 0; if (a.slow > 0) me.rootT = Mathf.Max(me.rootT, .25f);
-            if (Poisonous(a)) GasSplashes(dt);
         }
         else if (a.slow > 0 && dd < bs.r + 16) { me.rootT = Mathf.Max(me.rootT, .25f); if ((bs.dp -= dt) <= 0) { bs.dp = .12f; fx.Dust(me.x + rnd(-3, 3), rnd(.3f, 2.4f), me.z + rnd(-3, 3), 1, a.col, 1.4f, 1.2f); } }
         if (a.scorch > 0 && dd < bs.r + 6) { if ((bs.dp -= dt) <= 0) { bs.dp = .1f; fx.Dust(me.x + rnd(-2, 2), rnd(.3f, 2), me.z + rnd(-2, 2), 2, a.col, 1, 1); } me.hp -= dps * dt; me.hurtT = 0; }
@@ -218,9 +216,8 @@ public partial class Game
     {
         float tx = me.x + me.vx * .3f, tz = me.z + me.vz * .3f, ty = 1.3f + me.y, dx = tx - sx, dz = tz - sz, dh = hypot(dx, dz); if (dh == 0) dh = 1;
         float T_ = Mathf.Max(.5f, dh / (rock ? 13 : 16)), gr = 14, vy = (ty - sy + .5f * gr * T_ * T_) / T_;
-        var m = rock ? Sc.Group(sx, sy, sz) : Sc.Mesh(coneGeo, coneMat); m.At(sx, sy, sz);
-        var spr = rock ? BoulderSprite(0, 0, 0, 1.5f, m) : null;
-        shots.Add(new Shot { m = m, spr = spr, v = V(dx / T_, vy, dz / T_), rock = rock, life = 5, dmg = rock ? 16 : 10 });
+        var m = Sc.Mesh(rock ? rockShot : coneGeo, rock ? bs.mat : coneMat); m.At(sx, sy, sz);
+        shots.Add(new Shot { m = m, v = V(dx / T_, vy, dz / T_), rock = rock, life = 5, dmg = rock ? 16 : 10 });
     }
     void AddMinion(float x, float z)
     {
@@ -254,7 +251,7 @@ public partial class Game
         fx.Flare(bs.x, bs.hy * .7f, bs.z, bs.rock ? 0xfff0c8 : 0xffe0a0, 10, .6f); fx.Wave(bs.x, bs.z, 0xffd060, 10); fx.Burst(bs.x, bs.hy * .6f, bs.z, bs.rock ? fx.sparkMat : fx.chipMat, 60, 8);
         string item = bs.Kd.item; for (int i = 0; i < 18; i++) Spill(item, bs.x + rnd(-4, 4), rnd(1, 3), bs.z + rnd(-4, 4), DIST[bs.di].val * 2);
         if (Random.value < .5f) Gem(bs.x, bs.z);
-        foreach (var o in shots) DelShot(o); shots.Clear(); foreach (var m in new List<Minion>(minions)) MinionDie(m); HerbClear();
+        foreach (var o in shots) Del(o.m); shots.Clear(); foreach (var m in new List<Minion>(minions)) MinionDie(m); HerbClear();
         foreach (var o in teles) KillTele(o); teles.Clear(); foreach (var o in spikes) Del(o.m); spikes.Clear();
         if (aimT == bs) aimT = null; HUD.Toast("Guardian defeated!", 4);
     }
@@ -327,12 +324,12 @@ public partial class Game
             if (hit || p.y < .2f || o.life < 0)
             {
                 if (hit) Hurt(o.dmg, p.x - o.v.x, p.z - o.v.z, 9);
-                if (o.poison) { if (p.y < .6f || hit) AddPool(p.x, p.z); }
-                else if (o.rock) BoulderHit(p.x, p.z); else fx.Burst(p.x, .4f, p.z, fx.chipMat, 8, 2.5f);
-                if (!o.poison && !o.rock) fx.Dust(p.x, .2f, p.z, 3, 0xa89068, .7f, .2f); DelShot(o); shots.Remove(o);
+                if (o.poison) { if (p.y < .6f || hit) AddPool(p.x, p.z); fx.Burst(p.x, .4f, p.z, fx.leafFall[2], 10, 2.5f); }
+                else if (o.rock) { fx.Shards(p.x, .4f, p.z, bs != null ? bs.mat : wld.rockMats[0], 8, 3, .05f, .14f); fx.Burst(p.x, .5f, p.z, fx.sparkMat, 6, 3); } else fx.Burst(p.x, .4f, p.z, fx.chipMat, 8, 2.5f);
+                fx.Dust(p.x, .2f, p.z, 3, 0xa89068, .7f, .2f); Del(o.m); shots.Remove(o);
             }
         }
-        PoolTick(dt); HeldRockTick();
+        PoolTick(dt);
         for (int i = spikes.Count - 1; i >= 0; i--)
         {
             var o = spikes[i]; o.t += dt; float u = o.t < .14f ? o.t / .14f : o.t < .55f ? 1 : Mathf.Max(0, 1 - (o.t - .55f) / .3f);
@@ -411,7 +408,7 @@ public partial class Game
                 else
                 {
                     ax = -.8f; int total = T0 == "throw" ? 1 : 3;
-                    if (at.n < total && at.t > w + at.n * .22f) { at.n++; int k = at.n - 1; float sy = bs.rock ? HeldRockY() : bs.hy, sx = bs.x + fwx * bs.r * .6f, sz = bs.z + fwz * bs.r * .6f; FireShot(bs.rock, sx + (k - 1) * .8f, sy, sz); Sfx("chop"); }
+                    if (at.n < total && at.t > w + at.n * .22f) { at.n++; int k = at.n - 1; float sy = bs.hy, sx = bs.x + fwx * bs.r * .6f, sz = bs.z + fwz * bs.r * .6f; FireShot(bs.rock, sx + (k - 1) * .8f, sy, sz); Sfx("chop"); }
                 }
                 if (at.t > w + .9f) { bs.att = null; bs.cd = rnd(1, 1.9f) * tune; }
             }
