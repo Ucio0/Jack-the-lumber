@@ -153,15 +153,8 @@ public partial class Village
         lake = Sc.Group(); W.baseObjs.Add(lake);
         float lx = Fish.LAKE.x, lz = Fish.LAKE.y, R_ = Fish.RAD; var beam = W.beam; var plank = W.plank;
         var sand = Sc.Mesh(Geo.Circle(R_ + 1.7f, 56).RotateX(-Mathf.PI / 2), M.Std(map: Tex.Cloth("#b3996a")), lake, false); sand.At(lx, .03f, lz);
-        var wp = new Painter(256, 256); wp.FillRect(0, 0, 256, 256, "#3b8fbd");
-        for (int i = 0; i < 46; i++)
-        {
-            float x = rnd(0, 256), y = rnd(0, 256), rx = rnd(8, 24), ry = rnd(2, 6); var path = new List<Vector2>();
-            for (int k = 0; k <= 16; k++) { float a = k / 16f * TAU; path.Add(new Vector2(x + Mathf.Cos(a) * rx, y + Mathf.Sin(a) * ry)); }
-            wp.Stroke(path, 1.5f, new Color(.75f, .91f, 1, rnd(.12f, .4f)));
-        }
-        wp.Mottle(new[] { 16, 64 }, .2f);
-        water = M.Std(map: Tex.Make(wp, new Vector2(3, 3)), rough: .1f, metal: .25f, emissive: 0x0a3350, emissiveIntensity: .4f);
+        // flowing water (the world root is mirrored on Z, so the shader gets -z): drifting ripples, sun glints, a sky tint and a foam line at the shore (see Shaders/Water.shader)
+        water = new Material(M.Sh("TT/Water")); water.SetVector("_Center", new Vector4(lx, -lz, 0, R_)); water.SetVector("_Flow", new Vector4(.35f, .12f, 0, 0));
         Sc.Mesh(Geo.Circle(R_, 56).RotateX(-Mathf.PI / 2), water, lake, false).At(lx, .07f, lz);
         var rock = Geo.Dodecahedron(1);
         for (int i = 0; i < 30; i++)
@@ -256,7 +249,7 @@ public partial class Village
     void LakeTick(float dt)
     {
         if (Game.realm != "base") { foreach (var j in jumpers) UnityEngine.Object.Destroy(j.f.g.gameObject); jumpers.Clear(); bobber.Vis(false); return; }
-        float clock = Game.clock; water.SetTextureOffset("_MainTex", new Vector2(clock * .012f % 1, clock * .007f % 1));
+        float clock = Game.clock;
         var fg = Game.fishing; bobber.Vis(fg != null && fg.bobOn);
         if (fg != null)
         {
