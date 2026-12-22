@@ -107,7 +107,7 @@ public partial class Game : MonoBehaviour
     // the inner fence can only be crossed at its gate
     bool Allowed(float x, float z)
     {
-        float r = hypot(x, z); if (realm == "base") return r < World.BASE_R; if (realm == "hunt") return r < 58 && !HuntWater(x, z); if (r <= 26.6f) return true;
+        float r = hypot(x, z); if (realm == "base") return r < World.BASE_R; if (realm == "hunt") return r < 62 && !HuntWater(x, z) && HuntOpenAt(x, z); if (r <= 26.6f) return true;
         int i = World.SectorOf(x, z); if (r > ROUT || !Open(i + Off())) return false; float SEC = Data.Sec(realm);
         // keep a body-width away from a locked district so the fog wall can never be touched
         float da = .7f / r, a0 = Mathf.Atan2(x, z); foreach (var sg in new[] { -da, da }) { if (!Open(World.SectorOf(r * Mathf.Sin(a0 + sg), r * Mathf.Cos(a0 + sg)) + Off())) return false; }
