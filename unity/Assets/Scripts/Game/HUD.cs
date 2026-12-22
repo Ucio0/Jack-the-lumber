@@ -100,7 +100,7 @@ public class HUD : MonoBehaviour
         if (Game.cine != null) { CineBars(); Floaters(); return; }
         if (Game.fishing != null) { g.DrawFishing(); Floaters(); return; }
         Names(); Bars(); Floaters(); BossBar(); PlayerHp(); PotionAnim();
-        Wallet(S); Goal(S); Realms(S); Buffs(S); Map(S);
+        Wallet(S); Goal(S); Realms(S); if (Game.realm == "hunt") Hunt.Overlay(); Buffs(S); Map(S);
         Box(new Rect(W / 2 - 3, H / 2 - 3, 6, 6), Hex("#ffffffcc"), 3);
         if (!string.IsNullOrEmpty(prompt) && !Menu.Open)
         {
@@ -252,6 +252,7 @@ public class HUD : MonoBehaviour
     static void Goal(State S)
     {
         float w = Mathf.Min(230, W * .55f), x = 8, y = 50; string b, sm; float prog = -1; string ic = null;
+        if (Game.realm == "hunt") { Hunt.GoalCard(x, y, w); return; }
         string nm = Game.realm == "mine" ? "Mine" : Game.realm == "herb" ? "Herb Wilds" : "Forest"; int NR = Game.Cnt();
         if (Game.realm == "base") { ic = "home"; b = "Your base"; sm = "Portals lead to the Forest and the Mine"; }
         else
@@ -273,10 +274,11 @@ public class HUD : MonoBehaviour
     static void Realms(State S)
     {
         float x = 8, y = 116;
-        foreach (var (r, ic, nm) in new[] { ("base", "home", "Base"), ("wood", "tree", "Forest"), ("mine", "pick", "Mine"), ("herb", "herb", "Herbs") })
+        foreach (var (r, ic, nm) in new[] { ("base", "home", "Base"), ("wood", "tree", "Forest"), ("mine", "pick", "Mine"), ("herb", "herb", "Herbs"), ("hunt", "deer", "Hunt") })
         {
             if (r == "herb" && S.herbOpen == 0) continue;
-            string sub = r == "base" ? "Home" : S.lv[r] >= Data.Count(r) ? "Cleared" : "Level " + (S.lv[r] + 1);
+            if (r == "hunt" && S.cls != "skinner" && Hunt.Get("seen") == 0) continue;
+            string sub = r == "hunt" ? (Hunt.All() ? "Cleared" : "Tier " + (Hunt.Cur() + 1)) : r == "base" ? "Home" : S.lv[r] >= Data.Count(r) ? "Cleared" : "Level " + (S.lv[r] + 1);
             float tw = TextW(nm, 12) + 16, w = Mathf.Max(tw, TextW(sub, 10)) + 18, h = 36; var rr = new Rect(x, y, w, h); bool on = r == Game.realm;
             if (on) Box(new Rect(rr.x - 3, rr.y - 3, rr.width + 6, rr.height + 6), Hex("#ffc43b22"), 11);
             Box(rr, on ? Hex("#3a2a10e6") : Hex("#14100bd9"), 8); Border(rr, on ? Hex("#ffd66b") : Hex("#ffffff30"), 1, 8);
@@ -423,7 +425,7 @@ public class HUD : MonoBehaviour
             for (int i = 0; i < 20; i++) { float a0 = i / 20f * Mathf.PI * 2, a1 = (i + 1) / 20f * Mathf.PI * 2; Tri(c0, c0 + new Vector2(Mathf.Cos(a0), Mathf.Sin(a0)) * rr, c0 + new Vector2(Mathf.Cos(a1), Mathf.Sin(a1)) * rr, col); }
         }
         Disc(Fix(0, 0), 118, Hex("#ffffff88")); Disc(Fix(0, 0), 116, Hex("#122016c0"));
-        if (Game.realm != "base")
+        if (Game.realm != "base" && Game.realm != "hunt")
             for (int i = 0; i < Game.Cnt(); i++)
             {
                 float a = Mathf.PI / 2 - World.GateAngle(i), ox = -me.x * z, oz = -me.z * z, h = Data.Sec(Game.realm) / 2 * Mathf.Deg2Rad;

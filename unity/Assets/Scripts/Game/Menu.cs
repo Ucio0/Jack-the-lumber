@@ -50,6 +50,7 @@ public static partial class Menu
             case "cr": Crew(); Companions(); break;
             case "rl": Relics(); break;
             case "bk": BookTab(); break;
+            case "hu": HuntTab(); break;
             case "pr": Prestige(); break;
         }
         contentH = sy - top + 24; UI.clickTop = 0;
@@ -62,6 +63,7 @@ public static partial class Menu
     {
         float inner = Mathf.Min(948, W - 32), hx = (W - inner) / 2;
         string[][] tabs = { new[] { "up", "up", "Upgrades", "" }, new[] { "co", "palette", "Cosmetics", "" }, new[] { "cr", "people", "Crew", "" }, new[] { "bk", "scroll", "Book", Book.DoneCount() > 0 ? "· " + Book.DoneCount() : "" }, new[] { "rl", "urn", "Relics", RelicN() > 0 ? "· " + RelicN() : "" }, new[] { "pr", "acorn", "Prestige", S.acorns > 0 ? "· " + S.acorns : "" } };
+        if (S.cls == "skinner" || Hunt.Get("seen") > 0) { var tl = new System.Collections.Generic.List<string[]>(tabs); tl.Insert(3, new[] { "hu", "deer", "Hunt", "" }); tabs = tl.ToArray(); }
         float tabsW = 6; foreach (var t in tabs) tabsW += TabW(t) + 4;
         string coins = N(S.coins); float chipW = 12 + 16 + 6 + TextW(coins, 15, true) + 12;
         string bulkT = "Buy " + (Rules.bulk == 0 ? "max" : "×" + Rules.bulk); float bulkW = TextW("Buy max", 15, true) + 28, // room is kept on every tab so nothing moves

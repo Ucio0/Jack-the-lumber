@@ -24,7 +24,7 @@ public partial class Game : MonoBehaviour
     public class Orb { public Transform g, item, ring; public Label tag; public float x, z, life; public string type; }
     public static readonly List<Orb> orbs = new List<Orb>();
     public void Sfx(string name, float v = 1) { Snd.Play(name, v); }
-    static readonly Dictionary<string, string> REALM_NAMES = new Dictionary<string, string> { { "base", "Your base" }, { "wood", "The Forest" }, { "mine", "The Mine" }, { "herb", "The Herb Wilds" } };
+    static readonly Dictionary<string, string> REALM_NAMES = new Dictionary<string, string> { { "base", "Your base" }, { "wood", "The Forest" }, { "mine", "The Mine" }, { "herb", "The Herb Wilds" }, { "hunt", "The Great Hunt" } };
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     static void Boot()
@@ -76,7 +76,7 @@ public partial class Game : MonoBehaviour
     // ---------- realms
     public void Travel(string r, bool quiet = false)
     {
-        var prev = realm; if (r == prev && !quiet) return; BossClear(); StopFishing(); hook = null;
+        var prev = realm; if (r == prev && !quiet) return; BossClear(); if (prev == "hunt" && r != "hunt") HuntClear(); StopFishing(); hook = null;
         realm = r; S.rl = r; wld.cullKey = null;
         foreach (var t in wld.trees) t.g.Vis(r == "wood");
         foreach (var t in wld.rocks) t.g.Vis(r == "mine");
@@ -95,9 +95,9 @@ public partial class Game : MonoBehaviour
         if (r == "base")
         {
             if (quiet || prev == "base") { me.x = 0; me.z = 8; me.yaw = 0; }
-            else { var q = prev == "mine" ? new Vector2(17, -10) : prev == "herb" ? World.HERB_GATE : new Vector2(-17, -10); me.x = q.x * .8f; me.z = q.y * .8f; FaceTo(0, 0); }
+            else { var q = prev == "mine" ? new Vector2(17, -10) : prev == "herb" ? World.HERB_GATE : prev == "hunt" ? World.HUNT_GATE : new Vector2(-17, -10); me.x = q.x * .8f; me.z = q.y * .8f; FaceTo(0, 0); }
         }
-        else { me.x = 0; me.z = 5.5f; me.yaw = 0; tool = r == "mine" ? 1 : r == "herb" ? SICKLE : 0; me.equip = 0; me.swing = 0; }
+        else { me.x = 0; me.z = 5.5f; me.yaw = 0; tool = r == "mine" ? 1 : r == "herb" ? SICKLE : 0; if (r == "hunt") { me.x = 0; me.z = 0; } me.equip = 0; me.swing = 0; }
         travelCD = 1.4f;
         if (!quiet) { HUD.Flash(.8f); HUD.Toast(REALM_NAMES[r], 2.5f); if (r == "base") vil.FlyIn(new Vector2(me.x, me.z)); }
         lockKey = ""; HerbGateSync(); ApplyLocks(); wld.PaintGates(); S.Save();
@@ -107,7 +107,7 @@ public partial class Game : MonoBehaviour
     // the inner fence can only be crossed at its gate
     bool Allowed(float x, float z)
     {
-        float r = hypot(x, z); if (realm == "base") return r < World.BASE_R; if (r <= 26.6f) return true;
+        float r = hypot(x, z); if (realm == "base") return r < World.BASE_R; if (realm == "hunt") return r < 58; if (r <= 26.6f) return true;
         int i = World.SectorOf(x, z); if (r > ROUT || !Open(i + Off())) return false; float SEC = Data.Sec(realm);
         // keep a body-width away from a locked district so the fog wall can never be touched
         float da = .7f / r, a0 = Mathf.Atan2(x, z); foreach (var sg in new[] { -da, da }) { if (!Open(World.SectorOf(r * Mathf.Sin(a0 + sg), r * Mathf.Cos(a0 + sg)) + Off())) return false; }
@@ -332,7 +332,7 @@ public partial class Game : MonoBehaviour
         else if (Input.GetKeyDown(KeyCode.Space) && cine == null && hook == null && me.y <= .02f && me.stun <= 0) { me.vy = 8.2f; me.y = .02f; Sfx("step"); }
         if (Settings.Down("throw")) ThrowTool();
         if (Settings.Down("hook")) Grapple();
-        if (Input.GetKeyDown(KeyCode.T) && BossReady) SpawnBoss();
+        if (Input.GetKeyDown(KeyCode.T)) { if (BossReady) SpawnBoss(); else if (realm == "hunt") HuntCallBoss(); }
         if (Input.GetKeyDown(KeyCode.E)) Interact();
     }
     public void Select(int i) { if (i == tool) return; tool = i; me.equip = 0; me.swing = 0; Sfx("step"); }
@@ -366,8 +366,8 @@ public partial class Game : MonoBehaviour
     public void PickClass(string c)
     {
         bool first = string.IsNullOrEmpty(S.cls); if (!first && S.cls != c) S.clsT = System.DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(); S.cls = c; if (first) S.coins += 50;
-        Travel(c == "miner" ? "mine" : c == "botanist" ? "herb" : "wood");
-        HUD.Toast(c == "miner" ? "Miner chosen. Break rocks, sell ore at the depot" : c == "botanist" ? "Botanist chosen. Cut herbs with your sickle, sell them or brew them" : "Lumberjack chosen. Fell trees, sell logs at the depot", 5); S.Save();
+        Travel(c == "miner" ? "mine" : c == "botanist" ? "herb" : c == "skinner" ? "hunt" : "wood");
+        HUD.Toast(c == "skinner" ? "Skinner chosen. Hunt beasts for pelts, bones and meat, then craft armor and food at your base" : c == "miner" ? "Miner chosen. Break rocks, sell ore at the depot" : c == "botanist" ? "Botanist chosen. Cut herbs with your sickle, sell them or brew them" : "Lumberjack chosen. Fell trees, sell logs at the depot", 5); S.Save();
     }
     // Settings > Hard reset: erase the save and start over at the character creator
     public void HardReset()
@@ -381,7 +381,7 @@ public partial class Game : MonoBehaviour
         Settings.SetFree(false); var o = S; var n = new State();
         n.cls = o.cls; n.clsT = o.clsT; n.chT = o.chT; n.acorns = o.acorns + g; n.ach = o.ach; n.rebirths = o.rebirths + 1; n.ch = o.ch;
         n.life = o.life; n.total = o.total; n.mined = o.mined; n.picked = o.picked;
-        n.dx = o.dx; n.fish = o.fish; n.fishDex = o.fishDex; n.fishBest = o.fishBest; n.fishN = o.fishN;
+        n.dx = o.dx; n.hunt = o.hunt; n.fish = o.fish; n.fishDex = o.fishDex; n.fishBest = o.fishBest; n.fishN = o.fishN;
         n.pts = o.pts + g; n.bestW = Mathf.Max(o.bestW, o.lv["wood"]); n.bestM = Mathf.Max(o.bestM, o.lv["mine"]); n.herbOpen = o.herbOpen; n.herbSeen = o.herbSeen;
         n.coins = 150 * n.pk["head"]; // gold resets to 0; only the Head start perk grants coins
         S = n;
@@ -509,7 +509,7 @@ public partial class Game : MonoBehaviour
         if (realm == "mine") foreach (var t in wld.rocks) if (t.state == "up") push(t.x, t.z, 1.35f);
         if (realm == "herb") foreach (var t in wld.herbs) if (t.state == "up") push(t.x, t.z, .6f * t.s);
         if (realm == "mine") { foreach (var x in new[] { -2.4f, 0, 2.4f }) push(x, -6.2f, 1.8f); }
-        if (realm != "base") { foreach (var x in new[] { -1.8f, 0, 1.8f }) push(x, -3.8f, 1.3f); push(-1.6f, 10, .55f); push(1.6f, 10, .55f); }
+        if (realm != "base" && realm != "hunt") { foreach (var x in new[] { -1.8f, 0, 1.8f }) push(x, -3.8f, 1.3f); push(-1.6f, 10, .55f); push(1.6f, 10, .55f); }
         else vil.Collide(push);
         if (!Allowed(me.x, me.z))
         {
@@ -572,11 +572,12 @@ public partial class Game : MonoBehaviour
             }
             else if (t.state != "absorbed") { t.age += dt; if (t.age > 40 / ((1 + S.up["geo"] * .3f) * (1 + S.pk["soil"] * .08f)) && Dist(t) > 8) { t.lucky = Random.value < .001f; Revive(t); } }
         }
-        HerbTick(dt, aim);
+        HerbTick(dt, aim); HuntTick(dt, fwx, fwz);
         if (bs != null && bs.state == "up" && !bs.dead && !bs.cine) aim(bs, bs.r + 2.6f, bs.r * .85f);
         foreach (var m in minions) aim(m, 2.9f, .75f);
         float was = me.swing; bool right = aimT != null && me.stun <= 0 && tool == ToolOf(aimT);
-        if (right && !menu)
+        if (realm == "hunt") HuntSwing(dt, was);
+        else if (right && !menu)
         {
             if (me.stop > 0) me.stop -= dt; else me.swing += dt * (Rules.Buff("coffee") ? 2.1f : 1.4f) * (1 + S.up["swing"] * .1f) * (1 + Rules.ToolB(1)) * (1 + Rules.GloveB(0)) * (1 + Rules.Ab("swing")) * (1 + Rules.Pot("p_swift", .25f));
             if (Mathf.Floor(me.swing - .68f) > Mathf.Floor(was - .68f))

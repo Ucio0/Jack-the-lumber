@@ -8,7 +8,7 @@ public partial class World
 {
     public List<Node> herbs = new List<Node>();
     public List<Transform> dHerb = new List<Transform>();
-    public static readonly Vector2 HERB_GATE = new Vector2(7, -17);
+    public static readonly Vector2 HERB_GATE = new Vector2(7, -17), HUNT_GATE = new Vector2(-27, 12);
     const int HV = 3; // variants per herb
     readonly Geo[][][] herbGeo = new Geo[NH][][]; // [kind][variant] = stems, leaves, blooms
     Material[][] herbMats; Geo bundleGeo;

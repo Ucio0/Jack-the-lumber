@@ -43,8 +43,8 @@ public static partial class Data
     // what differs between the three classes, by realm: perk prefix, tool upgrade and class name
     public static string Pre(string rl) { return rl == "mine" ? "m" : rl == "herb" ? "h" : "w"; }
     public static string ToolUp(string rl) { return rl == "mine" ? "pick" : rl == "herb" ? "sickle" : "axe"; }
-    public static string ClassOf(string rl) { return rl == "mine" ? "miner" : rl == "herb" ? "botanist" : "lumberjack"; }
-    public static string RealmOf(string cls) { return cls == "miner" ? "mine" : cls == "botanist" ? "herb" : "wood"; }
+    public static string ClassOf(string rl) { return rl == "mine" ? "miner" : rl == "herb" ? "botanist" : rl == "hunt" ? "skinner" : "lumberjack"; }
+    public static string RealmOf(string cls) { return cls == "miner" ? "mine" : cls == "botanist" ? "herb" : cls == "skinner" ? "hunt" : "wood"; }
     public static bool IsHerb(string item) { foreach (var k in HERBS) if (k.item == item) return true; return false; }
 
     public static readonly Kind[] KINDS = {
@@ -143,7 +143,8 @@ public static partial class Data
         {"base",new Env{fog=0xb8a890,dens=.012f,floor=0xffffff,sun=3.4f}},
         {"wood",new Env{fog=0xac9c88,dens=.015f,floor=0xffffff,sun=3.4f}},
         {"mine",new Env{fog=0x8c7c70,dens=.019f,floor=0x8a8078,sun=2.7f}},
-        {"herb",new Env{fog=0x8aa884,dens=.017f,floor=0xb8e0a0,sun=3.1f}}};
+        {"herb",new Env{fog=0x8aa884,dens=.017f,floor=0xb8e0a0,sun=3.1f}},
+        {"hunt",new Env{fog=0x9aa68a,dens=.014f,floor=0xd4dcb4,sun=3.2f}}};
     // leaf colour per kind per season
     public static readonly Vector3[][] LEAFK = {
         new[]{new Vector3(1.1f,1.25f,.9f),new Vector3(1,1,1),new Vector3(1.2f,.9f,.6f),new Vector3(2.1f,2.4f,2.8f)},

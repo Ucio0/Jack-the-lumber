@@ -166,7 +166,7 @@ public partial class Game
         foreach (var b in helpers) if (b.pick > 0 && realm != Rules.Wrl(b.w)) EndPick(b);
         foreach (var b in helpers) Speak(b, dt);
         float quick = (1 + S.up["train"] * .2f + S.pk["meals"] * .08f) * (1 + Rules.Ab("crew")) * (S.pet == "cat" ? 1.05f : 1);
-        if (realm != "base")
+        if (realm != "base" && realm != "hunt")
         {
             var nodes = realm == "wood" ? wld.trees : realm == "herb" ? wld.herbs : wld.rocks; string want = Data.ClassOf(realm);
             foreach (var b in helpers)
