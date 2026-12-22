@@ -11,6 +11,22 @@ public class Hands
     public Material head, glove, heroSkin; public Camera cam;
     public static Hands I;
 
+    // The sickle outline, shared by the hand, the thrown tool and the crew's tool. The blade starts as a short tang, runs up and curls round
+    // into a hook that narrows to a point; the sharp edge is the inside of the curl. frac < 1 gives only the strip along that edge,
+    // sign -1 mirrors it. The tang starts at the origin and the shape grows up the y axis.
+    public static Shape2 SickleShape(float frac = 1f, float sign = 1f, bool tang = true)
+    {
+        const float Ro = .15f, w0 = .02f, wm = .036f, yc = .06f, sweep = 3.75f; const int N = 28;
+        var sh = new Shape2(); float cx = Ro, cy = yc; bool first = true;
+        System.Action<float, float> to = (x, y) => { x *= sign; if (first) { sh.MoveTo(x, y); first = false; } else sh.LineTo(x, y); };
+        System.Func<float, float> w = t => (w0 + wm * Mathf.Sin(Mathf.Min(1, t * 1.6f) * Mathf.PI / 2)) * (1 - Mathf.Pow(t, 2.2f));
+        if (tang) to(0, 0);
+        for (int i = 0; i <= N; i++) { float t = i / (float)N, a = Mathf.PI - t * sweep, ri = Ro - w(t), r = ri + w(t) * frac; to(cx + Mathf.Cos(a) * r, cy + Mathf.Sin(a) * r); }
+        for (int i = N - 1; i >= 0; i--) { float t = i / (float)N, a = Mathf.PI - t * sweep, ri = Ro - w(t); to(cx + Mathf.Cos(a) * ri, cy + Mathf.Sin(a) * ri); }
+        if (tang) to(w0, 0);
+        return sh;
+    }
+
     public Hands(World W, Camera main)
     {
         I = this;
@@ -45,12 +61,16 @@ public class Hands
             var es = new Shape2().MoveTo(.095f, -.072f).LineTo(.142f, -.116f).QuadTo(.198f, 0, .142f, .116f).LineTo(.095f, .072f).QuadTo(.128f, 0, .095f, -.072f);
             var e1 = Sc.Mesh(Geo.Extrude(es, .046f, .007f, .007f, 2).Translate(0, 0, -.023f), trim, axeHead, false); e1.At(0, .45f, 0); e1.Rot(0, Mathf.PI / 2, 0);
             edges = new Transform[4]; edges[0] = e1; int n = 1;
-            // the sickle: a long crescent on a ferrule, with its cutting edge along the inside
-            var sk = new Shape2().MoveTo(-.025f, -.03f).QuadTo(-.05f, .2f, .11f, .22f).QuadTo(.27f, .21f, .29f, .02f).QuadTo(.22f, .15f, .11f, .15f).QuadTo(.02f, .145f, .025f, -.03f).LineTo(-.025f, -.03f);
-            var sm = Sc.Mesh(Geo.Extrude(sk, .022f, .006f, .006f, 2).Translate(0, 0, -.011f), head, sickleHead, false); sm.At(0, .47f, 0); sm.Rot(0, Mathf.PI / 2, 0);
-            var se = new Shape2().MoveTo(.29f, .02f).QuadTo(.22f, .15f, .11f, .15f).QuadTo(.02f, .145f, .025f, .02f).QuadTo(.05f, .128f, .11f, .133f).QuadTo(.21f, .135f, .29f, .02f);
-            var e3 = Sc.Mesh(Geo.Extrude(se, .032f, .005f, .005f, 2).Translate(0, 0, -.016f), trim, sickleHead, false); e3.At(0, .47f, 0); e3.Rot(0, Mathf.PI / 2, 0); edges[3] = e3;
-            Sc.Mesh(Geo.Cylinder(.033f, .033f, .07f, 14), head, sickleHead, false).At(0, .46f, 0);
+            // the sickle: a short tang and a hooked blade whose sharp edge is the inside of the curl
+            var sk = SickleShape(1); var se = SickleShape(.4f, 1, false);
+            var sm = Sc.Mesh(Geo.Extrude(sk, .022f, .006f, .006f, 2).Translate(0, 0, -.011f), head, sickleHead, false); sm.At(0, .45f, 0); sm.Rot(0, Mathf.PI / 2, 0);
+            var e3 = Sc.Mesh(Geo.Extrude(se, .03f, .005f, .005f, 2).Translate(0, 0, -.015f), trim, sickleHead, false); e3.At(0, .45f, 0); e3.Rot(0, Mathf.PI / 2, 0); edges[3] = e3;
+            var c3 = Sc.Mesh(Geo.Extrude(sk, .03f, .01f, .01f, 2).Translate(0, 0, -.015f), trim, sickleHead, false); c3.At(0, .45f, 0); c3.Rot(0, Mathf.PI / 2, 0);
+            var ferrule = Sc.Mesh(Geo.Cylinder(.034f, .03f, .075f, 14), head, sickleHead, false); ferrule.At(0, .46f, 0);
+            coats = new Transform[3]; coats[2] = c3;
+            // cosmetic finish coats: the same outlines a little fatter, so the finish covers the whole head instead of a strip
+            var cA = Sc.Mesh(Geo.Extrude(sh, .045f, .012f, .012f, 2).Translate(0, 0, -.0225f), trim, axeHead, false); cA.At(0, .45f, 0); cA.Rot(0, Mathf.PI / 2, 0); coats[0] = cA;
+            var cP = Sc.Mesh(Geo.Extrude(pk, .045f, .012f, .012f, 2).Translate(0, 0, -.0225f), trim, pickHead, false); cP.At(0, .46f, 0); cP.Rot(0, Mathf.PI / 2, 0); coats[1] = cP;
             sickleHead.Vis(false);
             foreach (var s in new[] { -1, 1 }) // the outer third of each pick arm
             {
@@ -88,14 +108,14 @@ public class Hands
         SetLayer(root);
     }
     // forge tier look: head colour, emissive and the gem set into tiers 3 and up
-    Material gemM; Transform[] gems, edges, bands; Transform glint;
+    Material gemM; Transform[] gems, edges, bands, coats; Transform glint;
     public Material trim; public bool tipped; // the glazed tip
     public void Look(int tier, Color col, int em, int gem, bool showGem, Color? finish)
     {
         if (gemM == null)
         {
             gemM = M.Std(0xffffff, emissive: 0xffffff, emissiveIntensity: 1.6f); gems = new Transform[3]; int i = 0;
-            foreach (var (h, y) in new[] { (axeHead, .52f), (pickHead, .53f), (sickleHead, .53f) }) { var o = Sc.Mesh(Geo.Octahedron(.03f), gemM, h, false); o.localPosition = new Vector3(0, y, 0); o.gameObject.layer = LAYER; gems[i++] = o; }
+            foreach (var (h, y) in new[] { (axeHead, .52f), (pickHead, .53f), (sickleHead, .51f) }) { var o = Sc.Mesh(Geo.Octahedron(.03f), gemM, h, false); o.localPosition = new Vector3(0, y, h == sickleHead ? .04f : 0); o.gameObject.layer = LAYER; gems[i++] = o; }
         }
         // higher levels are smoother and glow a little in their own colour
         head.SetColor("_Color", col); head.SetColor("_EmissionColor", C(em) + col * (tier > 0 ? .06f + .025f * tier : 0));
@@ -103,7 +123,7 @@ public class Hands
         // a bought finish glazes the tip in its own colour and the rest stays the forged metal
         var tip = finish ?? Color.Lerp(col, Color.white, .6f); tipped = finish.HasValue || tier > 0;
         trim.SetColor("_Color", tip); trim.SetColor("_EmissionColor", tip * (finish.HasValue ? .22f : .35f)); trim.SetFloat("_Glossiness", .93f);
-        foreach (var e in edges) e.Vis(tipped); foreach (var b in bands) b.Vis(tier > 0 && handle.gameObject.activeSelf);
+        foreach (var e in edges) e.Vis(tipped && !finish.HasValue); foreach (var c in coats) c.Vis(finish.HasValue); foreach (var b in bands) b.Vis(tier > 0 && handle.gameObject.activeSelf);
         float cycle = Game.clock % 2.2f, k = tier > 0 && handle.gameObject.activeSelf && cycle < .35f ? Mathf.Sin(cycle / .35f * Mathf.PI) : 0;
         glint.Vis(k > 0); glint.Sc1(Mathf.Max(.001f, k)); glint.localPosition = axeHead.gameObject.activeSelf ? new Vector3(0, .5f, -.16f) : new Vector3(0, .42f, -.2f);
         gemM.SetColor("_Color", C(gem)); gemM.SetColor("_EmissionColor", C(gem) * 1.6f);

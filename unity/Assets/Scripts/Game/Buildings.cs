@@ -26,7 +26,11 @@ public partial class Village
             Box(t, .05f, .1f, .07f, W.iron, 0, 0, .5f);
             foreach (var s in new[] { -1, 1 }) Sc.Mesh(Geo.Cone(.033f, .22f, 8), W.iron, t).At(0, s * .14f, .47f).Rot(s > 0 ? -.3f : Mathf.PI + .3f, 0, 0);
         }
-        else if (kind == "sickle") { var a = Sc.Mesh(Geo.Torus(.15f, .016f, 6, 18, 3.9f), W.iron, t); a.At(0, -.13f, .53f); a.Rot(0, Mathf.PI / 2, -.5f); }
+        else if (kind == "sickle")
+        { // a short tang and a hooked blade lying flat, curling in towards the body so the cut is a pull
+            Sc.Cyl(.032f, .028f, .07f, W.iron, 0, 0, .46f, t, 10).Rot(Mathf.PI / 2, 0, 0);
+            var a = Sc.Mesh(Geo.Extrude(Hands.SickleShape(1, -1), .02f, .004f, .004f, 2).Translate(0, 0, -.01f), W.iron, t); a.At(0, 0, .47f); a.Rot(Mathf.PI / 2, 0, 0); a.Sc3(.95f, .95f, 1);
+        }
         else Box(t, .09f, .09f, .16f, W.iron, 0, 0, .52f);
     }
 
