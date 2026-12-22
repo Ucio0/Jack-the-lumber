@@ -97,6 +97,7 @@ public class HUD : MonoBehaviour
         if (Menu.Open) { Menu.Draw(); AchBanner(); PotionAnim(); return; }
         if (Event.current.type == EventType.Repaint && flashT < .35f) { if (flashTex == null) flashTex = MakeFlash(); GUI.DrawTexture(new Rect(0, 0, W, H), flashTex, ScaleMode.StretchToFill, true, 0, new Color(1, 1, 1, flashA * (1 - flashT / .35f)), 0, 0); }
         if (Event.current.type == EventType.Repaint && hurtT < .56f) { if (hurtTex == null) hurtTex = MakeHurt(); GUI.DrawTexture(new Rect(0, 0, W, H), hurtTex, ScaleMode.StretchToFill, true, 0, new Color(1, 1, 1, .95f * (1 - hurtT / .56f)), 0, 0); }
+        if (Game.ezActive) { Game.EzHud(); Floaters(); return; }
         if (Game.cine != null) { CineBars(); Floaters(); return; }
         if (Game.fishing != null) { g.DrawFishing(); Floaters(); return; }
         Names(); Bars(); Floaters(); BossBar(); PlayerHp(); PotionAnim();

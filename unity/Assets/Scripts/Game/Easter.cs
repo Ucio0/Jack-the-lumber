@@ -1,0 +1,200 @@
+using System.Collections.Generic;
+using UnityEngine;
+using static R;
+
+// Two surprises in the base: a ballista with Daniel in it, and a streamer whose game is not coming out right.
+// Also the little cutscene machine they share, which the hunt bosses use for their entrance.
+public partial class Game
+{
+    class Ez { public int kind; public float t, dur; public Vector3 cam; public Quaternion rot; public Beast boss; public bool f1, f2, f3; public float a0, a1, acc; }
+    static Ez ez; public static bool ezActive { get { return ez != null; } }
+    public static string ezSub, ezTitle;
+    Transform eRoot, eRail, balStr, balLimbL, balLimbR, danG, danTag, xqG, xqChair, xqHead, xqMouth, xqShL, xqShR, xqElL, xqElR, xqScreen;
+    Label danLabel, xqBubble; Material scrOn, scrOff;
+    float babbleT = 2, balAnim = -1, xqPh, xqTalk, rageT, danPh; bool easterBuilt;
+    Vector3 danPos, danVel; float danSpin; bool danFly;
+    static readonly Vector3 BAL = new Vector3(-20, 0, 20), XQ = new Vector3(-30, 0, 29);
+    static readonly string[] BABBLE = { "STORM IT", "MERGE!!", "git it", "MAKE IT WORK", "WHY WON'T IT WORK", "the AI is not making my vision", "one more prompt", "git push --force", "MERGE IT ALREADY", "REVERT IT", "it's ONE line", "storm it, merge, git it", "I'm making a masterpiece", "WHAT IS THIS CODE", "asdjkfhgjk!!", "make IT WORK!!", "that's not what I asked", "this is unplayable", "COMPILE", "chat is it just me" };
+
+    static float Smooth(float u) { u = Mathf.Clamp01(u); return u * u * (3 - 2 * u); }
+    void EzLook(Vector3 p, Vector3 target) { var d = target - p; if (d.sqrMagnitude < 1e-6f) d = Vector3.forward; ez.cam = p; ez.rot = Quaternion.LookRotation(-d.normalized, Vector3.up); }
+    Vector3 Eye() { return V(me.x, 1.7f * HeroH() + me.y, me.z); }
+
+    // ---------- building both
+    void BuildEaster()
+    {
+        easterBuilt = true; var W_ = World.I; eRoot = Sc.Group(); wld.baseObjs.Add(eRoot);
+        Material wood = W_.plank, beam = W_.beam, iron = W_.iron, rope = Kit.Flat(0xb08a52), skin = Kit.Flat(0xe0a37a), black = Kit.Flat(0x1a1a1e);
+        // ---- the ballista
+        var bg = Sc.Group(BAL.x, 0, BAL.z, eRoot); bg.RotY(Mathf.Atan2(-1, .35f));
+        Kit.Box(bg, 2.6f, .2f, 3.2f, wood, 0, .62f, 0); Kit.Box(bg, .3f, 1f, .3f, beam, 0, 1.1f, .1f); Kit.Box(bg, .3f, 1f, 1.8f, beam, 0, .85f, .2f).Rot(.0f, 0, 0);
+        foreach (int sx in new[] { -1, 1 }) { Kit.Cyl(bg, .62f, .62f, .16f, wood, sx * 1.4f, .62f, .2f, 18).Rot(0, 0, 1.5708f); Kit.Cyl(bg, .12f, .12f, .26f, iron, sx * 1.4f, .62f, .2f, 8).Rot(0, 0, 1.5708f); }
+        var rail = Sc.Group(0, 1.55f, .1f, bg); rail.Rot(-1.15f, 0, 0); eRail = rail;
+        Kit.Box(rail, .3f, .22f, 3.8f, beam, 0, 0, .4f); Kit.Box(rail, .55f, .06f, 2.8f, wood, 0, .13f, .5f); Kit.Box(rail, .55f, .3f, .5f, beam, 0, 0, -.9f);
+        foreach (int sd in new[] { -1, 1 })
+        {
+            var limb = Sc.Group(sd * .3f, 0, -.9f, rail); limb.RotY(sd * -.35f); Kit.Box(limb, 1.5f, .16f, .22f, wood, sd * .75f, 0, 0); Kit.Box(limb, .1f, .2f, .26f, iron, sd * 1.5f, 0, 0);
+            if (sd < 0) balLimbL = limb; else balLimbR = limb;
+        }
+        balStr = Kit.Box(rail, 3.0f, .04f, .04f, rope, 0, .02f, -.75f);
+        // ---- Daniel, lying along the rail with his hard hat first
+        danG = Sc.Group(0, .3f, -.3f, rail); danG.Rot(1.5708f, 0, 0); danG.Sc1(.9f);
+        Kit.Box(danG, .2f, .55f, .22f, Kit.Flat(0x5a4a3a), -.12f, .28f, 0); Kit.Box(danG, .2f, .55f, .22f, Kit.Flat(0x5a4a3a), .12f, .28f, 0);
+        Kit.Box(danG, .5f, .62f, .3f, Kit.Flat(0x3a6ab8), 0, .88f, 0); Sc.Ball(.2f, skin, 0, 1.38f, 0, danG);
+        Sc.Cyl(.22f, .24f, .16f, Kit.Flat(0xffc928), 0, 1.55f, 0, danG, 10); Sc.Ball(.22f, Kit.Flat(0xffc928), 0, 1.55f, 0, danG, 1, .6f, 1);
+        Sc.Ball(.03f, black, -.08f, 1.4f, .18f, danG); Sc.Ball(.03f, black, .08f, 1.4f, .18f, danG);
+        foreach (int sd in new[] { -1, 1 }) Kit.Box(danG, .14f, .5f, .14f, skin, sd * .36f, 1.1f, 0).Rot(0, 0, sd * .35f);
+        danTag = Sc.Group(BAL.x, 3.1f, BAL.z, eRoot); danLabel = Label.Make("Daniel", danTag, Vector3.zero, .7f);
+        // ---- the streamer at his desk, in the far corner
+        xqG = Sc.Group(XQ.x, 0, XQ.z, eRoot); xqG.RotY(Mathf.Atan2(-XQ.x * -1, -XQ.z * -1)); // faces the wall behind his screen
+        Kit.Box(xqG, 2.8f, .1f, 1.2f, wood, 0, .78f, 1.05f); foreach (int sx in new[] { -1, 1 }) Kit.Box(xqG, .1f, .75f, 1f, beam, sx * 1.3f, .38f, 1.05f);
+        Kit.Box(xqG, .5f, .06f, .3f, black, 0, .84f, 1.2f); Kit.Box(xqG, .12f, .4f, .1f, black, 0, 1.05f, 1.35f);
+        Kit.Box(xqG, 1.3f, .75f, .08f, black, 0, 1.45f, 1.4f);
+        scrOn = M.Std(0x1a2a46, emissive: 0x3aa0ff, emissiveIntensity: 1.1f); scrOff = M.Std(0x0a0a0c);
+        xqScreen = Kit.Box(xqG, 1.18f, .63f, .02f, scrOn, 0, 1.45f, 1.355f);
+        for (int i = 0; i < 6; i++) Kit.Box(xqG, .2f + (i % 3) * .25f, .03f, .015f, Kit.Flat(0xc8f0ff, .5f, 0, 0x88c8ff), -.35f + (i % 2) * .1f, 1.65f - i * .1f, 1.34f);
+        Kit.Box(xqG, .75f, .04f, .26f, Kit.Flat(0x222228), 0, .84f, .75f); Kit.Box(xqG, .12f, .04f, .18f, Kit.Flat(0x222228), .6f, .84f, .78f);
+        foreach (int k in new[] { -1, 0, 1 }) Kit.Cyl(xqG, .06f, .06f, .2f, Kit.Flat(k == 0 ? 0x27c24a : k < 0 ? 0xd8452f : 0x2f6ad8), -1.0f + k * .14f, .93f, 1.2f, 8);
+        xqChair = Sc.Group(0, 0, 0, xqG);
+        Kit.Box(xqChair, .8f, .1f, .8f, black, 0, .55f, 0); Kit.Box(xqChair, .8f, .95f, .12f, Kit.Flat(0x8a1a1a), 0, 1.05f, -.4f); Kit.Cyl(xqChair, .06f, .06f, .5f, iron, 0, .3f, 0, 8);
+        for (int i = 0; i < 5; i++) { var a = i * 1.2566f; Kit.Box(xqChair, .5f, .05f, .08f, iron, Mathf.Sin(a) * .25f, .08f, Mathf.Cos(a) * .25f).RotY(a); }
+        Kit.Box(xqChair, .64f, .8f, .4f, Kit.Flat(0x2a2f3a), 0, 1.0f, -.05f); Kit.Box(xqChair, .6f, .2f, .5f, Kit.Flat(0x2a3a5a), 0, .66f, .15f);
+        Kit.Box(xqChair, .22f, .22f, .6f, Kit.Flat(0x2a3a5a), -.18f, .68f, .45f); Kit.Box(xqChair, .22f, .22f, .6f, Kit.Flat(0x2a3a5a), .18f, .68f, .45f);
+        Kit.Box(xqChair, .2f, .6f, .2f, Kit.Flat(0x2a3a5a), -.18f, .3f, .72f); Kit.Box(xqChair, .2f, .6f, .2f, Kit.Flat(0x2a3a5a), .18f, .3f, .72f);
+        xqHead = Sc.Group(0, 1.65f, -.05f, xqChair); Sc.Ball(.26f, skin, 0, 0, 0, xqHead, 1, 1.1f, 1);
+        Sc.Ball(.27f, Kit.Flat(0x3a2410), 0, .09f, -.04f, xqHead, 1, .7f, 1.05f); Sc.Ball(.2f, Kit.Flat(0x4a3a2c), 0, -.12f, .08f, xqHead, 1, .55f, .8f);
+        foreach (int sd in new[] { -1, 1 }) { Sc.Ball(.04f, Kit.Flat(0xffffff), sd * .09f, .04f, .23f, xqHead); Sc.Ball(.02f, black, sd * .09f, .04f, .26f, xqHead); Kit.Cyl(xqHead, .09f, .09f, .06f, black, sd * .27f, 0, 0, 10).Rot(0, 0, 1.5708f); }
+        Kit.Box(xqHead, .56f, .05f, .05f, black, 0, .26f, 0); xqMouth = Kit.Box(xqHead, .1f, .03f, .03f, Kit.Flat(0x5a1818), 0, -.1f, .25f);
+        xqShL = Sc.Group(-.4f, 1.3f, -.05f, xqChair); xqShR = Sc.Group(.4f, 1.3f, -.05f, xqChair);
+        foreach (var sh in new[] { xqShL, xqShR }) { Kit.Box(sh, .17f, .42f, .17f, Kit.Flat(0x2a2f3a), 0, -.2f, 0); var el = Sc.Group(0, -.4f, 0, sh); Kit.Box(el, .15f, .42f, .15f, Kit.Flat(0x2a2f3a), 0, -.2f, 0); Sc.Ball(.09f, skin, 0, -.44f, 0, el); if (sh == xqShL) xqElL = el; else xqElR = el; }
+        xqBubble = Label.Make(" ", xqHead, new Vector3(0, .75f, 0), .6f); xqBubble.Set("", Color.white);
+        Label.Make("Streamer", xqHead, new Vector3(0, 1.15f, 0), .45f);
+    }
+
+    public static void EasterCollide(System.Action<float, float, float> push)
+    {
+        push(BAL.x, BAL.z, 1.7f);
+        push(XQ.x, XQ.z, .8f); var d = new Vector2(-XQ.x, -XQ.z); // the desk sits on the wall side of him
+        float a = Mathf.Atan2(XQ.x, XQ.z); push(XQ.x + Mathf.Sin(a) * 1.15f, XQ.z + Mathf.Cos(a) * 1.15f, 1.0f); push(XQ.x + Mathf.Sin(a) * 1.15f + Mathf.Cos(a) * 1.0f, XQ.z + Mathf.Cos(a) * 1.15f - Mathf.Sin(a) * 1.0f, .9f); push(XQ.x + Mathf.Sin(a) * 1.15f - Mathf.Cos(a) * 1.0f, XQ.z + Mathf.Cos(a) * 1.15f + Mathf.Sin(a) * 1.0f, .9f);
+    }
+
+    // ---------- every frame
+    void EasterTick(float dt)
+    {
+        if (!easterBuilt && wld != null) BuildEaster(); if (!easterBuilt) return;
+        if (ez != null) EzTick(dt);
+        bool daniel = S.daniel == 0; if (daniel && danFly && ez == null) { danFly = false; danG.SetParent(eRail, false); danG.Rot(1.5708f, 0, 0); danG.Sc1(.9f); danG.localPosition = new Vector3(0, .3f, -.3f); }
+        if (ez == null || ez.kind != 1) { danG.Vis(daniel); danTag.Vis(daniel); }
+        danPh += dt; if (daniel && !danFly) danG.localPosition = new Vector3(0, .3f + Mathf.Sin(danPh * 2) * .015f, -.3f);
+        if (balAnim >= 0) { balAnim += dt; float p = balAnim < .5f ? balAnim / .5f : Mathf.Max(0, 1 - (balAnim - .5f) / .15f); BalPull(p); if (balAnim > .7f) { balAnim = -1; BalPull(0); } }
+        // the streamer: always at it, always shouting at the screen
+        xqPh += dt * (16 + rageT * 12); rageT = Mathf.Max(0, rageT - dt); if (Random.value < dt * .25f) rageT = 1.2f;
+        bool fin = ez != null && ez.kind == 2 && ez.t > 1.8f;
+        if (!fin)
+        {
+            xqShL.Rot(-.95f + Mathf.Sin(xqPh * 1.3f) * .3f, 0, 0); xqShR.Rot(-.95f + Mathf.Cos(xqPh * 1.1f) * .3f, 0, 0);
+            xqElL.Rot(-.6f + Mathf.Sin(xqPh * 2.1f) * .35f, 0, 0); xqElR.Rot(-.6f + Mathf.Cos(xqPh * 1.9f) * .35f, 0, 0);
+            xqHead.localRotation = Quaternion.Euler(Mathf.Sin(clock * 7) * 4 * (1 + rageT * 2), Mathf.Sin(clock * 3.1f) * 14 * (1 + rageT), Mathf.Sin(clock * 9) * 3);
+        }
+        float dx = hypot(me.x - XQ.x, me.z - XQ.z); xqTalk -= dt; babbleT -= dt;
+        if (babbleT <= 0 && (ez == null || ez.kind != 2))
+        {
+            babbleT = rnd(1.6f, 3.4f); xqTalk = rnd(1.1f, 2.2f); xqBubble.Set(BABBLE[Random.Range(0, BABBLE.Length)], rageT > 0 ? Painter.Hex("#ff8a7a") : Color.white);
+            if (realm == "base" && dx < 26) Sfx("babble", Mathf.Clamp01(1 - dx / 26f));
+        }
+        if (xqTalk <= 0 && xqBubble != null && (ez == null || ez.kind != 2)) xqBubble.Set("", Color.white);
+        if (xqTalk > 0 || fin) xqMouth.Sc3(1, 1 + Mathf.Abs(Mathf.Sin(clock * 14)) * 5, 1); else xqMouth.Sc3(1, 1, 1);
+    }
+    void BalPull(float p) { balStr.localPosition = new Vector3(0, .02f, -.75f - p * .9f); balLimbL.RotY(.35f - p * .3f); balLimbR.RotY(-.35f + p * .3f); }
+
+    void EasterPrompt()
+    {
+        if (realm != "base" || menu || ez != null || !easterBuilt) return;
+        if (hypot(me.x - BAL.x, me.z - BAL.z) < 3.4f) HUD.prompt = S.daniel == 0 ? "Press E: shoot Daniel from the ballista" : "Press E: fire the ballista";
+        else if (State.Get(S.dx, "mods") == 0 && hypot(me.x - XQ.x, me.z - XQ.z) < 3.4f) HUD.prompt = "Press E: turn off his computer";
+    }
+    bool EasterInteract()
+    {
+        if (realm != "base" || menu || ez != null || !easterBuilt) return false;
+        if (hypot(me.x - BAL.x, me.z - BAL.z) < 3.4f)
+        {
+            if (S.daniel == 0) { ez = new Ez { kind = 1, dur = 8f }; danFly = false; ezSub = ""; Sfx("creak"); }
+            else { balAnim = 0; Sfx("creak"); HUD.Toast("Something is missing...", 3); }
+            return true;
+        }
+        if (State.Get(S.dx, "mods") == 0 && hypot(me.x - XQ.x, me.z - XQ.z) < 3.4f) { ez = new Ez { kind = 2, dur = 9.4f }; ezSub = ""; babbleT = 99; xqBubble.Set("", Color.white); return true; }
+        return false;
+    }
+
+    // ---------- the cutscenes: 1 Daniel, 2 the streamer, 3 a hunt boss rising
+    void EzTick(float dt)
+    {
+        var z = ez; z.t += dt; float t = z.t; me.vx = me.vz = 0; me.swing = 0;
+        if (z.kind == 1)
+        {
+            Vector3 dirH = new Vector3(-Mathf.Sin(1.2f), 0, -Mathf.Cos(1.2f)); dirH = new Vector3(Mathf.Sin(Mathf.Atan2(-1, .35f)), 0, Mathf.Cos(Mathf.Atan2(-1, .35f)));
+            if (t >= 1.3f && t < 2.6f) { if (!z.f2) { z.f2 = true; Sfx("creak"); } BalPull(Smooth((t - 1.3f) / 1.3f)); }
+            if (t >= 2.6f && !z.f1)
+            {
+                z.f1 = true; danFly = true; BalPull(0); Sfx("hookThrow"); Sfx("crash", .6f); me.shake = .5f;
+                danPos = new Vector3(BAL.x + dirH.x * .3f, 2.2f, BAL.z + dirH.z * .3f); float th = 1.15f; danVel = new Vector3(dirH.x * Mathf.Cos(th), Mathf.Sin(th), dirH.z * Mathf.Cos(th)) * 42f;
+                danG.SetParent(eRoot, false); danG.At(danPos.x, danPos.y, danPos.z); fx.Flare(danPos.x, danPos.y, danPos.z, 0xfff0c8, 5, .4f); fx.Dust(danPos.x, .3f, danPos.z, 12, 0xb09a7a, 1.5f, 2);
+            }
+            if (danFly) { danVel.y -= 6 * dt; danPos += danVel * dt; danSpin += dt * 10; danG.At(danPos.x, danPos.y, danPos.z); danG.Rot(danSpin, danSpin * .5f, 0); }
+            Vector3 start = Eye(), side = V(BAL.x + 5f, 2.4f, BAL.z - 8.5f), pos = Vector3.Lerp(start, side, Smooth(t / 1.3f));
+            EzLook(pos, danFly ? danPos : V(BAL.x, 1.9f, BAL.z));
+            ezSub = t < 1.3f ? "" : t < 2.0f ? "Daniel: Is this safe?" : t < 2.6f ? "Daniel: ...guys?" : t < 6.2f ? "AAAAAAAAAAAAAAAAH!" : "Daniel has left the map.";
+            if (t > 6.2f && danG.gameObject.activeSelf) danG.Vis(false);
+            if (t >= z.dur)
+            {
+                ez = null; ezSub = null; S.daniel = 1; Rules.buffs["p_morale"] = 300; HUD.Toast("Morale up! Your workers are 5% faster and stronger for 5 minutes", 6); Sfx("power"); S.Save();
+                danTag.Vis(false);
+            }
+        }
+        else if (z.kind == 2)
+        {
+            Vector3 head = V(XQ.x, 1.75f, XQ.z); var fd = new Vector3(-XQ.x, 0, -XQ.z).normalized; Vector3 end = head + fd * 1.3f + V(0, -.05f, 0);
+            float k = Smooth(t / 1.8f), creep = Mathf.Max(0, t - 1.8f) * .05f; var pos = Vector3.Lerp(Eye(), end, k) - fd * (k >= 1 ? creep : 0);
+            float shake = t > 6.4f ? Mathf.Min(1, (t - 6.4f) / 2) * .06f : 0; pos += V(Mathf.Sin(t * 70) * shake, Mathf.Sin(t * 83) * shake, Mathf.Sin(t * 61) * shake);
+            EzLook(pos, head); xqScreen.GetComponent<Renderer>().sharedMaterial = t > .4f ? scrOff : scrOn;
+            float sw = Smooth((t - .6f) / .9f); xqChair.RotY(sw * Mathf.PI);
+            if (t > 1.8f) { xqShL.Rot(-.2f, 0, 0); xqShR.Rot(-.2f, 0, 0); xqElL.Rot(-.3f, 0, 0); xqElR.Rot(-.3f, 0, 0); xqHead.localRotation = Quaternion.Euler(0, Mathf.Sin(t * 30) * 2, 0); }
+            ezSub = t < 2.0f ? "" : t < 3.4f ? "whatdidyoudo" : t < 4.8f ? "whatdidyoudo??" : t < 6.5f ? "iwasmakingamasterpiece!" : t < 8.3f ? "mods, behade this guy" : "";
+            if (t > 2.0f && Mathf.Repeat(t, 1.4f) < .05f) Sfx("babble", .8f);
+            if (!z.f1 && t > 8.1f) { z.f1 = true; Sfx("crash"); HUD.Flash(1f); HUD.Hurt(); }
+            if (t >= z.dur)
+            {
+                ez = null; ezSub = null; xqChair.RotY(0); xqScreen.GetComponent<Renderer>().sharedMaterial = scrOn; babbleT = 3;
+                S.dx["mods"] = 1; me.hp = me.hpMax; me.vx = me.vz = 0; Travel("base", true); HUD.Toast("MODS! You got banned from the village. You wake up at the base", 6); S.Save();
+            }
+        }
+        else if (z.kind == 3)
+        {
+            var B = z.boss; var K = Hunt.K[B.tier]; float u = Mathf.Min(1, t / z.dur), e = Smooth(u);
+            z.acc += dt * (30 + 50 * u); // dust kicked up around the rising beast
+            while (z.acc >= 1) { z.acc--; fx.Dust(B.x + rnd(-B.radius, B.radius), .3f, B.z + rnd(-B.radius, B.radius), 1, 0xa89068, 1.2f, .6f); }
+            float gu = clamp((u - .1f) / .78f, 0, 1), x1 = gu - 1, gs = gu >= 1 ? 1 : 1 + 2.7f * x1 * x1 * x1 + 1.7f * x1 * x1;
+            B.g.Sc1(B.sc * Mathf.Max(.02f, gs)); B.ry = z.a0 + (1 - gu) * 1.4f; Pose(B, 0, 0, -(1 - Mathf.Min(1, gs)) * B.eye * .5f);
+            if (!z.f1 && u > .3f) { z.f1 = true; fx.Wave(B.x, B.z, 0xb8e090, B.radius + 9); Sfx("creak"); }
+            if (!z.f2 && t > 2.55f) { z.f2 = true; Sfx("crash"); fx.Flare(B.x, B.eye * .8f, B.z, 0xffe0b0, 8, .5f); fx.Wave(B.x, B.z, 0xffffff, B.radius + 7); fx.Dust(B.x, .5f, B.z, 14, 0xb09a7a, 2, 2.5f); ezTitle = K.boss; }
+            float R0 = B.radius * 3.4f + 8, R1 = B.radius * 1.9f + 4, rr = R0 + (R1 - R0) * e, ang = z.t * -.25f + z.a1;
+            var pos = V(B.x + Mathf.Sin(ang) * rr, 2 + (B.eye * .8f - 2) * e, B.z + Mathf.Cos(ang) * rr);
+            EzLook(pos, V(B.x, Mathf.Max(1, B.eye * .9f * Mathf.Min(1, gs)), B.z));
+            if (t >= z.dur) { ez = null; ezTitle = null; B.cine = false; B.g.Sc1(B.sc); me.inv = 1.5f; HUD.Flash(.5f); HUD.Toast("Defeat " + K.boss + "!", 3); }
+        }
+    }
+    public void StartBossIntro(Beast b)
+    {
+        b.cine = true; var a = Mathf.Atan2(me.x - b.x, me.z - b.z);
+        ez = new Ez { kind = 3, dur = 3.4f, boss = b, a0 = a }; ez.a1 = a + .3f; ezSub = null; ezTitle = null; Sfx("creak"); me.vx = me.vz = 0;
+    }
+
+    // the screen bars and lines of a cutscene
+    public static void EzHud()
+    {
+        if (ez == null) return; float W = UI.W, H = UI.H;
+        UI.Box(new Rect(0, 0, W, H * .12f), Color.black); UI.Box(new Rect(0, H * .88f, W, H * .12f + 1), Color.black);
+        if (!string.IsNullOrEmpty(ezSub)) { UI.Text(new Rect(0, H * .76f + 2, W, 40), ezSub, 30, new Color(0, 0, 0, .9f), true, TextAnchor.MiddleCenter); UI.Text(new Rect(0, H * .76f, W, 40), ezSub, 30, Color.white, true, TextAnchor.MiddleCenter); }
+        if (ez.kind == 3 && ezTitle != null) { UI.Text(new Rect(0, H * .62f + 3, W, 70), ezTitle, 54, new Color(0, 0, 0, .9f), true, TextAnchor.MiddleCenter, false, true); UI.Text(new Rect(0, H * .62f, W, 70), ezTitle, 54, Painter.Hex("#ffd9a0"), true, TextAnchor.MiddleCenter, false, true); }
+    }
+}

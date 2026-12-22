@@ -56,6 +56,7 @@ public static partial class Data
         {"p_f2",new Buff{n="Tiger steak",c=0xd9822b,t=240,i="heart",d="+25% max health"}},
         {"p_f3",new Buff{n="Bear roast",c=0x7a5538,t=240,i="stew",d="Less damage taken, heals over time"}},
         {"p_f4",new Buff{n="Mutant feast",c=0x9bff4a,t=240,i="burst",d="Damage, health and armor"}},
+        {"p_morale",new Buff{n="High morale",c=0xffd23f,t=300,i="people",d="Workers are 5% faster and stronger"}},
         {"p_ward",new Buff{n="Hempskin salve",c=0x9ab0c0,t=180,i="p_ward",d="Take half damage"}},
         {"p_bloom",new Buff{n="Bountiful brew",c=0xd86a3a,t=180,i="p_bloom",d="+50% chance of an extra drop"}},
         {"p_gold",new Buff{n="Golden syrup",c=0xffd23f,t=180,i="p_gold",d="Sales pay 50% more"}},
@@ -114,10 +115,10 @@ public static partial class Data
         {"First cut","tree"},{"Lumberjack","axe"},{"Forester","tree"},{"Woodland hero","log"},{"Pebble pusher","stone"},{"Quarryman","pick"},{"Deep miner","gem"},{"Rock hound","iron"},
         {"Pocket money","coin"},{"First sale","cart"},{"Merchant","moneybag"},{"Tycoon","trophy"},{"Millionaire","trophy"},{"Hired hand","worker"},{"Crew boss","people"},{"Five axes","axe"},{"Five picks","pick"},
         {"Homeowner","home"},{"Village","people"},{"Fifth house","home"},{"Full village","trophy"},{"Jeweller's friend","ring"},{"Forged","anvil"},{"Gear up","cap"},{"Full kit","shirt"},{"Pet owner","dog"},
-        {"When the pigs fly","flyboar"},{"Well there goes one life","flycat"},{"What the dog doin","flydog"},{"THEY CAN DO THAT?","flysalamander"},
+        {"When the pigs fly","flyboar"},{"Well there goes one life","flycat"},{"What the dog doin","flydog"},{"THEY CAN DO THAT?","flysalamander"},{"where is Daniel?","o7"},{"MODS!","sword"},
         {"Green fingers","herb"},{"Herbalist","sickle"},{"Master alchemist","cauldron"},
         {"Pathfinder","compass"},{"Trailblazer","boots"},{"Halfway there","map"},{"Deep delver","compass"},{"Valley master","trophy"},{"Reborn","acorn"},{"Master angler","fish"},{"Relic hunter","urn"},{"Rebirth three times","acorn"},{"Acorn hoarder","acorn"}};
-    public static bool HiddenAch(string n) { return n == "When the pigs fly" || n == "Well there goes one life" || n == "What the dog doin" || n == "THEY CAN DO THAT?"; }
+    public static bool HiddenAch(string n) { return n == "When the pigs fly" || n == "Well there goes one life" || n == "What the dog doin" || n == "THEY CAN DO THAT?" || n == "where is Daniel?" || n == "MODS!"; }
     public static string AchIcon(string n) { string k; return ACH_ICON.TryGetValue(n, out k) ? k : "trophy"; }
     public static readonly (string n, string d, Func<State, bool> ok, int c)[] ACH = {
         ("First cut","Fell 1 tree",S=>S.total>=1,25),("Lumberjack","Fell 50 trees",S=>S.total>=50,100),("Forester","Fell 300 trees",S=>S.total>=300,600),
@@ -135,7 +136,9 @@ public static partial class Data
         ("What the dog doin","Pet your dog 30 times in a row, sending it flying",S=>Game.petFlew=="dog",1000),
         ("Green fingers","Cut 1 herb",S=>S.picked>=1,100),("Herbalist","Cut 500 herbs",S=>S.picked>=500,5000),("Master alchemist","Clear all 10 herb districts",S=>S.lv["herb"]>=10,250000),
         ("THEY CAN DO THAT?","Pet your salamander 30 times in a row, sending it flying",S=>Game.petFlew=="salamander",1000),
-        ("Master angler","Catch every kind of fish",S=>S.fishDex.Count>=Fish.ALL.Length,25000)};
+        ("Master angler","Catch every kind of fish",S=>S.fishDex.Count>=Fish.ALL.Length,25000),
+        ("where is Daniel?","Shoot Daniel from the ballista",S=>S.daniel>0||State.Get(S.dx,"danielDone")>0,1000),
+        ("MODS!","Turn off the streamer's computer",S=>State.Get(S.dx,"mods")>0,1000)};
 }
 
 // The bonus and cost formulas, word for word from index.html.
@@ -207,7 +210,7 @@ public static partial class Rules
     public static float DutyOf(Worker w, float bf) { float mw = WorkSeconds(w), rt = (bf * 14 + (1 - bf) * 45) / (w.tr == 0 ? 1.5f : 1); return mw / (mw + rt); }
     public static float WkRate(Worker w, int ri, float bf)
     {
-        return .09f * (1 + ri * .5f) * (1 + .1f * (w.str - 1) + RoofB(2) + S.up["crewstr"] * .05f) * (1 + .07f * ProfLv(w, ri)) * DutyOf(w, bf) * Boost() * (1 + S.up["train"] * .2f + S.pk["meals"] * .08f + RoofB(0)) * (1 + S.pk["dream"] * .25f) * (1 + RoofB(1)) * (1 + S.up["crewpay"] * .08f) * (1 + S.pk["wages"] * .06f) * (1 + Ab("crew")) * (1 + Pot("p_crew", .5f)) * (S.pet == "cat" ? 1.05f : 1);
+        return .09f * (1 + ri * .5f) * (1 + .1f * (w.str - 1) + RoofB(2) + S.up["crewstr"] * .05f) * (1 + .07f * ProfLv(w, ri)) * DutyOf(w, bf) * (1 + Pot("p_morale", .05f)) * Boost() * (1 + S.up["train"] * .2f + S.pk["meals"] * .08f + RoofB(0)) * (1 + S.pk["dream"] * .25f) * (1 + RoofB(1)) * (1 + S.up["crewpay"] * .08f) * (1 + S.pk["wages"] * .06f) * (1 + Ab("crew")) * (1 + Pot("p_crew", .5f)) * (S.pet == "cat" ? 1.05f : 1);
     }
     static readonly Dictionary<string, float[]> GLOVB = new Dictionary<string, float[]> { { "leather", new float[] { 0, 0 } }, { "ember", new float[] { .05f, 0 } }, { "forest", new float[] { .05f, .03f } }, { "midnight", new float[] { .1f, .05f } } };
     static readonly Dictionary<string, float[]> ROOFB = new Dictionary<string, float[]> { { "terra", new float[] { 0, 0, 0, 0 } }, { "slate", new float[] { .05f, .05f, 0, .1f } }, { "moss", new float[] { .08f, .08f, .05f, .15f } }, { "royal", new float[] { .12f, .12f, .1f, .2f } } };

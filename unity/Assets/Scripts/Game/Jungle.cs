@@ -133,19 +133,31 @@ public partial class Game
             for (int k = 0; k < 5; k++) { Sc.Box(.9f, .95f, .9f, HM(cols[k]), 0, .5f + k * .95f, 0, g); Sc.Box(.5f, .12f, .05f, dkwood, 0, .6f + k * .95f, .46f, g); Sc.Ball(1, HM(0xffffff), -.2f, .7f + k * .95f, .46f, g, .08f, .08f, .05f); Sc.Ball(1, HM(0xffffff), .2f, .7f + k * .95f, .46f, g, .08f, .08f, .05f); }
             Sc.Box(3f, .15f, .15f, dkwood, 0, 4.1f, 0, g); huntSolid.Add(new Vector3(29, .7f, -19));
         }
-        // hunter's market: sell spare loot here
+        // hunter's market: built like the lumber camp and ore depot, a timber lodge with a plank counter and a shingle roof
         {
-            var g = Sc.Group(0, 0, MARKET_Z, root); Material red = HM(0xb8442a), cream = HM(0xe8dcc0);
-            foreach (int sx in new[] { -2, 2 }) foreach (int sz in new[] { -1, 1 }) Sc.Box(.16f, 2.5f, .16f, wood2, sx * 1.1f * 1f + sx * .1f, 1.25f, sz * 1.3f, g);
-            Sc.Box(4.4f, .9f, 1.3f, wood, 0, .45f, -.6f, g); Sc.Box(4.6f, .1f, 1.5f, wood2, 0, .95f, -.6f, g);
-            for (int k = 0; k < 6; k++) Sc.Box(.9f, .1f, 3.2f, k % 2 == 0 ? red : cream, -2.25f + k * .9f, 2.55f, 0, g).Rot(.18f, 0, 0);
-            Sc.Box(4.4f, 1.9f, .1f, dkwood, 0, 1.4f, -1.3f, g);
-            int[] pel = { 0xa87848, 0x7c8088, 0xd9822b, 0x5a3a24 };
-            for (int k = 0; k < 4; k++) { Sc.Box(.6f, 1f, .06f, HM(pel[k]), -1.5f + k * 1f, 1.5f, -1.22f, g).Rot(0, 0, (k % 2 == 0 ? .05f : -.05f)); }
-            foreach (int sx in new[] { -2, 2 }) { Sc.Cyl(.4f, .4f, .8f, wood, sx * 2.9f, .4f, -.6f, g, 10); Sc.Box(.8f, .6f, .8f, wood2, sx * 2.9f, 1.1f, .8f, g); }
-            var s = Kit.Board(g, "HUNTER'S MARKET", 0, 3.1f, 1.3f); s.text = "Sell your spare loot here";
-            foreach (float px in new[] { -1.5f, 0, 1.5f }) huntSolid.Add(new Vector3(px, .9f, MARKET_Z - .7f));
-            huntSolid.Add(new Vector3(-2.9f, .6f, MARKET_Z - .6f)); huntSolid.Add(new Vector3(2.9f, .6f, MARKET_Z - .6f));
+            var W_ = World.I; var g = Sc.Group(0, 0, MARKET_Z, root); var roofM = Kit.Shingle("#8a3a2a"); Material pk = W_.plank, bm = W_.beam, sw = W_.stoneWall, ir = W_.iron;
+            for (float zz = -1.5f; zz <= 1f; zz += .29f) Kit.Box(g, 5f, .08f, .27f, pk, 0, .04f, zz);
+            foreach (var sx in new[] { -1, 1 })
+            {
+                foreach (var zz in new[] { -1.4f, .9f }) { Kit.Box(g, .3f, 2.7f, .3f, bm, sx * 2.2f, 1.35f, zz); Kit.Box(g, .42f, .24f, .42f, sw, sx * 2.2f, .14f, zz); }
+                Kit.Box(g, .14f, 1f, .14f, bm, sx * 1.82f, 2.3f, .9f).Rot(0, 0, sx * .8f);
+                Kit.Box(g, .22f, .22f, 2.6f, bm, sx * 2.2f, 2.72f, -.25f);
+            }
+            for (float x = -1.9f; x <= 1.95f; x += .42f) Kit.Box(g, .38f, 1.9f, .09f, pk, x, 1f + rnd(-.05f, .05f), -1.45f);
+            Kit.Gable(g, 0, 2.8f, -.25f, 2.9f, 4.8f, 1.15f, roofM, 0x8a6238, true);
+            Kit.Box(g, 3.6f, .14f, .9f, pk, 0, .9f, .5f); foreach (var sx in new[] { -1, 1 }) Kit.Box(g, .2f, .85f, .7f, bm, sx * 1.6f, .43f, .5f);
+            // pelts pinned to the back wall, a drying rack with meat, a bone pile and barrels
+            int[] pel = { 0xa87848, 0x7c8088, 0xd9822b, 0x5a3a24, 0x6b2f5f };
+            for (int k = 0; k < 5; k++) { Kit.Box(g, .55f, .95f, .04f, Kit.Flat(pel[k]), -1.6f + k * .8f, 1.35f, -1.38f).Rot(0, 0, (k % 2 == 0 ? .04f : -.05f)); Kit.Box(g, .4f, .7f, .045f, Kit.Flat(pel[k] ^ 0x202020), -1.6f + k * .8f, 1.3f, -1.37f); }
+            Kit.Box(g, .08f, .08f, 1.6f, bm, -3.0f, 1.6f, 0f); foreach (var zz in new[] { -.8f, .8f }) Kit.Box(g, .1f, 1.7f, .1f, bm, -3.0f, .85f, zz);
+            for (int k = 0; k < 4; k++) { Sc.Ball(1, Kit.Flat(0xb83a3a), -3.0f, 1.3f, -.6f + k * .4f, g, .09f, .2f, .09f); Kit.Box(g, .02f, .25f, .02f, bm, -3.0f, 1.5f, -.6f + k * .4f); }
+            for (int k = 0; k < 6; k++) Kit.Cyl(g, .035f, .035f, .42f, Kit.Flat(0xe8dcc0), 3.0f + rnd(-.25f, .25f), .06f + (k / 3) * .08f, -.4f + (k % 3) * .3f, 6).Rot(0, rnd(0, 3), 1.5708f);
+            Models.Place("barrel", 2.9f, 0, 1.2f, 1.15f, rnd(0, 6.28f)); Models.Place("barrel", 3.5f, 0, .5f, 1.15f, rnd(0, 6.28f)); Models.Place("lantern", 1.45f, .99f, .55f, 1, rnd(-.5f, .5f));
+            var s = Kit.Board(g, "HUNTER'S MARKET", 0, 2.3f, 1.65f); s.text = "Sell your spare loot here";
+            Kit.Emblem(g, "gear", 0, 3.45f, 1.55f);
+            foreach (float px in new[] { -1.4f, 0, 1.4f }) huntSolid.Add(new Vector3(px, .9f, MARKET_Z + .5f));
+            foreach (int sx in new[] { -1, 1 }) { huntSolid.Add(new Vector3(sx * 2.2f, .4f, MARKET_Z - 1.4f)); huntSolid.Add(new Vector3(sx * 2.2f, .4f, MARKET_Z + .9f)); }
+            huntSolid.Add(new Vector3(-3.0f, .7f, MARKET_Z)); huntSolid.Add(new Vector3(2.9f, .6f, MARKET_Z + 1.2f)); huntSolid.Add(new Vector3(3.5f, .6f, MARKET_Z + .5f));
         }
     }
 
