@@ -18,15 +18,17 @@ public static class Mini
     static State S { get { return Game.S; } }
     static readonly Color cream = Hex("#fff3dc"), mute2 = Hex("#d8cbb0"), accent = Hex("#eca352"), goldT = Hex("#ffd66b");
     static int mode; // 1 cut, 2 build
-    static bool fin; static string gem, piece; static float t0; static int quality, gemQ;
+    static bool fin; static string gem, piece, bMetal = "iron"; static float bMul = 1; static float t0; static int quality, gemQ;
     static readonly List<(Vector2 p, float t, string txt, Color c)> pops = new List<(Vector2, float, string, Color)>();
 
     // ---------- start
     // the caller has already taken the cost (Rules.Pays)
     public static void Cut(string kind) { price = kind == "emerald" ? 60 : 150; ChipStart(kind, 1); }
     public static void Carve(Carving c) { art = c; price = c.g; ChipStart(c.k, 3); }
-    public static void Build(string type, string stone)
+    // mul: the band caps the quality (iron 80%, steel 90%, gold 100% of a perfect build)
+    public static void Build(string type, string stone, float mul = 1, string metal = "iron")
     {
+        bMul = mul; bMetal = metal;
         mode = 2; fin = false; gem = stone; piece = type; t0 = Time.unscaledTime; pops.Clear();
         price = type == "ring" ? 150 : 300; ResetFx(); gemQ = TakeQ(stone); step = 0; bScore.Clear(); NewStep();
     }
@@ -202,7 +204,7 @@ public static class Mini
     static int LiveQ { get { if (mode == 2) return fin ? quality : BuildQ(bScore.Count); return Mathf.Clamp(Mathf.RoundToInt(100 * Clean * (1 - 1.5f * crackedN / (float)shapeCells)), 0, 100); } }
     // four fifths come from the hits (each part is worth 80 / Steps), one fifth from the stone, and three perfect hits in a row add 5.
     // Perfect hits on any stone reach two stars, and on a decent stone three
-    static int BuildQ(int parts) { float sum = 0; for (int i = 0; i < parts; i++) sum += bScore[i]; return Mathf.Min(100, Mathf.RoundToInt(gemQ * .2f + sum * 80 / Steps) + (bestStreak >= 3 ? 5 : 0)); }
+    static int BuildQ(int parts) { float sum = 0; for (int i = 0; i < parts; i++) sum += bScore[i]; return Mathf.Min(100, Mathf.RoundToInt((gemQ * .2f + sum * 80 / Steps) * bMul) + (bestStreak >= 3 ? 5 : 0)); }
     static void FinishChip()
     {
         fin = true; quality = Mathf.Max(3, LiveQ); t0 = Time.unscaledTime;
@@ -329,7 +331,7 @@ public static class Mini
                 if (step >= Steps)
                 {
                     quality = BuildQ(Steps);
-                    S.acc.Add(new Acc { id = System.DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() + Random.value, t = piece, s = gem, q = quality, mods = Rules.RollMods(piece, quality) });
+                    S.acc.Add(new Acc { id = System.DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() + Random.value, t = piece, s = gem, q = quality, mt = bMetal, mods = Rules.RollMods(piece, quality) });
                     fin = true; t0 = Time.unscaledTime; Pay(); S.Save(); Village.I.PaintSigns(); FinishFx();
                 }
                 else NewStep();

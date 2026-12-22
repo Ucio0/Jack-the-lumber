@@ -316,6 +316,7 @@ public partial class Game : MonoBehaviour
             return;
         }
         if (Overlay.Any) { if (Input.GetKeyDown(KeyCode.Escape)) Overlay.EscPause(); } // Esc again closes the pause menu
+        else if (Menu.work && Mini.Busy) { } // a paid craft in the workshop is not abandoned with Tab or Esc
         else if (Input.GetKeyDown(KeyCode.Tab)) Menu.Toggle(!Menu.work);
         else if (Menu.station != null && !Mini.Busy && (Input.GetKeyDown(KeyCode.Escape) || Input.GetKeyDown(KeyCode.E))) Menu.CloseStation();
         else if (Menu.work && Input.GetKeyDown(KeyCode.Escape)) Menu.Toggle(false);
