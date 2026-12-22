@@ -67,7 +67,7 @@ public static class Hunt
     // ---- foods: cooked from meat, a timed buff each
     public static readonly string[] FOODN = { "Venison jerky", "Wolf stew", "Tiger steak", "Bear roast", "Mutant feast" };
     public static readonly string[] FOODD = { "+15% walking speed", "+20% damage", "+25% max health", "-10% damage taken and heals over time", "+15% damage, +15% max health, -8% damage taken" };
-    public static readonly string[] FOODI = { "boots", "sword", "heart", "stew", "burst" };
+    public static readonly string[] FOODI = { "food_jerky", "food_stew", "food_steak", "food_roast", "food_feast" };
     public static int FoodMeat(int t) { return 3; }
     public static bool CanCook(int t) { return Get("m" + t) >= FoodMeat(t) && Get("b" + t) >= (t > 0 ? 1 : 0); }
     public static void Cook(int t)
