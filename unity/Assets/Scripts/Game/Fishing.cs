@@ -14,7 +14,7 @@ public static class Fish
     public static readonly Vector2 LAKE = new Vector2(30, 16), HUT = new Vector2(18.5f, 21);
     public const float RAD = 8;
     public const int BAG = 40;
-    public static readonly Vector2 BOB = new Vector2(LAKE.x - 3.4f, LAKE.y + .5f);
+    public static readonly Vector2 BOB = new Vector2(LAKE.x + 1.5f, LAKE.y + 1f); // out in the middle of the lake, well away from the pier
 
     // grass and undergrowth keep off the water and the hut
     public static bool Covers(float x, float z) { return hypot(x - LAKE.x, z - LAKE.y) < RAD + 2.2f || hypot(x - HUT.x, z - HUT.y) < 3; }
@@ -50,14 +50,21 @@ public static class Fish
     public static long Price(int i, float w) { return (long)Mathf.Max(1, Mathf.Round(w * RAR[ALL[i].r].rate * Rules.Boost())); }
     public static (int i, float w) Roll()
     {
-        // every rod level makes each step up in rarity more likely
-        float roll = Random.value;
-        if (roll < .01f) { var wf = ALL[WHALE]; return (WHALE, Mathf.Round(wf.lo + (wf.hi - wf.lo) * Random.value)); } // 1 in 100 bites is the whale
-        if (roll < .025f) { var gf = ALL[GOLDEN_FISH]; return (GOLDEN_FISH, Mathf.Round((gf.lo + (gf.hi - gf.lo) * Mathf.Pow(Random.value, 1.6f)) * 10) / 10); } // 1.5% golden
-        int lv = Game.S.up["rod"]; var odds = new float[RAR.Length]; float sum = 0; for (int k = 0; k < odds.Length; k++) sum += odds[k] = RAR[k].p * (1 + .15f * lv * k);
-        float x = Random.value * sum; int r = 0; for (; r < 4; r++) { x -= odds[r]; if (x < 0) break; }
-        var l = new List<int>(); for (int k = 0; k < ALL.Length; k++) if (ALL[k].r == r) l.Add(k);
-        int i = l[Random.Range(0, l.Count)]; var f = ALL[i]; float w = f.lo + (f.hi - f.lo) * Mathf.Pow(Random.value, 1.6f), q = w < 10 ? 100 : 10;
+        // every rod level makes each step up in rarity more likely; every repeat of a species makes it 20% less likely (down to 10%) so the missing ones come sooner
+        int lv = Game.S.up["rod"]; var odds = new float[RAR.Length]; float sum = 0; var per = new int[RAR.Length];
+        for (int k = 0; k < odds.Length; k++) sum += odds[k] = RAR[k].p * (1 + .15f * lv * k);
+        for (int k = 0; k < ALL.Length; k++) if (k != GOLDEN_FISH && k != WHALE) per[ALL[k].r]++;
+        var w8 = new float[ALL.Length]; float tot = 0;
+        for (int k = 0; k < ALL.Length; k++)
+        {
+            float b = k == WHALE ? .01f : k == GOLDEN_FISH ? .015f : .975f * odds[ALL[k].r] / sum / per[ALL[k].r];
+            w8[k] = b * Mathf.Max(.1f, Mathf.Pow(.8f, State.Get(Game.S.fishDex, k.ToString()))); tot += w8[k];
+        }
+        float x = Random.value * tot; int i = 0; for (; i < ALL.Length - 1; i++) { x -= w8[i]; if (x < 0) break; }
+        var f = ALL[i];
+        if (i == WHALE) return (WHALE, Mathf.Round(f.lo + (f.hi - f.lo) * Random.value));
+        if (i == GOLDEN_FISH) return (GOLDEN_FISH, Mathf.Round((f.lo + (f.hi - f.lo) * Mathf.Pow(Random.value, 1.6f)) * 10) / 10);
+        float w = f.lo + (f.hi - f.lo) * Mathf.Pow(Random.value, 1.6f), q = w < 10 ? 100 : 10;
         return (i, Mathf.Round(w * q) / q);
     }
 
@@ -255,7 +262,7 @@ public partial class Village
         if (fg != null)
         {
             bool bite = fg.bite; bobW -= dt; bobber.localPosition = fg.bob;
-            if (bobW <= 0 && fg.bobOn && fg.tc >= 1.15f) { bobW = bite ? .45f : 1.7f; FX.I.Wave(Fish.BOB.x, Fish.BOB.y, 0xcfeaff, bite ? 1.1f : .7f); }
+            if (bobW <= 0 && fg.bobOn && fg.tc >= 1.45f) { bobW = bite ? .45f : 1.7f; FX.I.Wave(Fish.BOB.x, Fish.BOB.y, 0xcfeaff, bite ? 1.1f : .7f); }
         }
         var me = Game.me;
         if (!Game.menu && Game.cine == null && hypot(me.x - Fish.LAKE.x, me.z - Fish.LAKE.y) < 40 && (jumpT -= dt) <= 0)
@@ -281,7 +288,7 @@ public partial class Game
     // t: wait for a bite; tc: time since the cast began; reel: time since the fish was hooked (-1 = not yet)
     public class Angling { public bool bite, bobOn; public float t, tc, reel = -1, pos = .15f, vel, zc = .5f, zt = .5f, rt, prog = .3f, age, w; public int i; public Vector3 bob; public bool was, hooked, missed; public float on, click; public int combo, mile; }
     public static Angling fishing;
-    const float CAST_END = 1.15f, REEL_END = .85f;
+    const float CAST_END = 1.45f, REEL_END = .85f;
 
     // you, the rod and the line while fishing; the camera stands behind your shoulder
     class Angler { public Hero.Rig av; public Transform rod, line; public Fish.Body fish; public Vector2 at, f, right; public float hh; public Vector3 camFrom, lookFrom, camTo, lookTo, look; public bool cast, splashed; }
@@ -321,7 +328,7 @@ public partial class Game
         var at = new Vector2(me.x, me.z); Vector3 Off_(float ahead, float side, float up) { return V(at.x + f.x * ahead + right.x * side, up, at.y + f.y * ahead + right.y * side); }
         var eye = V(me.x, 1.7f * hh + me.y, me.z);
         angler = new Angler { av = av, rod = rod, line = line, at = at, f = f, right = right, hh = hh,
-            camFrom = eye, lookFrom = eye + V(f.x * 4, -.8f, f.y * 4), camTo = Off_(-2.7f, -1.7f, 2.7f), lookTo = Off_(3.2f, 2.4f, .7f) };
+            camFrom = eye, lookFrom = eye + V(f.x * 4, -.8f, f.y * 4), camTo = Off_(-2.7f, -1.7f, 2.7f), lookTo = Off_(5f, 2.2f, .7f) };
         angler.look = angler.lookFrom; fishCamP = camP; fishCamQ = camQ;
     }
     void DropAngler()
@@ -368,7 +375,7 @@ public partial class Game
             var tip = Pose(a, Mathf.Lerp(Mathf.Lerp(-.8f, -2.9f, back), -1.15f, flick), Mathf.Lerp(Mathf.Lerp(.6f, 2.3f, back), .25f, flick));
             if (!a.cast && g.tc > .62f) { a.cast = true; Sfx("hookThrow"); }
             float u = clamp((g.tc - .64f) / (CAST_END - .64f), 0, 1);
-            g.bobOn = true; g.bob = a.cast ? Vector3.Lerp(tip, water, u) + V(0, Mathf.Sin(u * Mathf.PI) * 1.3f, 0) : tip + V(0, -.25f, 0);
+            g.bobOn = true; g.bob = a.cast ? Vector3.Lerp(tip, water, u) + V(0, Mathf.Sin(u * Mathf.PI) * 2.8f, 0) : tip + V(0, -.25f, 0);
             Line(a, tip, g.bob); FishCam(cam_, a.look); return;
         }
         if (!a.splashed) { a.splashed = true; Sfx("splash"); fx.Wave(Fish.BOB.x, Fish.BOB.y, 0xffffff, 1.3f); fx.Burst(Fish.BOB.x, .15f, Fish.BOB.y, fx.sparkMat, 8, 1.5f); }
