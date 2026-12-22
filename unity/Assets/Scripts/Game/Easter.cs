@@ -186,6 +186,14 @@ public partial class Game
                 S.dx["mods"] = 1; me.hp = me.hpMax; me.vx = me.vz = 0; Travel("base", true); HUD.Toast("MODS! You got banned from the village. You wake up at the base", 6); S.Save();
             }
         }
+        else if (z.kind == 4)
+        {   // the whale is landed: close up on the fisherman's face
+            Vector3 head = V(Fish.HUT.x + .2f, 1.95f, Fish.HUT.y - .08f), end = head + V(0, -.02f, 1.05f - Mathf.Max(0, t - 1.2f) * .03f);
+            EzLook(Vector3.Lerp(Eye(), end, Smooth(t / 1.2f)), head);
+            ezSub = t < 1.4f ? "" : t < 4.4f ? "Whentofish: That looks familiar..." : "";
+            if (!z.f1 && t > 1.4f) { z.f1 = true; Sfx("creak"); }
+            if (t >= z.dur) { ez = null; ezSub = null; S.dx["whale"] = 1; S.Save(); }
+        }
         else if (z.kind == 3)
         {
             var B = z.boss; var K = Hunt.K[B.tier]; float u = Mathf.Min(1, t / z.dur), e = Smooth(u);

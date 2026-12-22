@@ -42,15 +42,18 @@ public static class Fish
         Sp("Dragon Koi",4,30,70,1.5f,.3f,"#d8221a","#ffcf70","#ff8a3a","patches","#ffb02a","#fff3c8","whisk,horn,crown,glow"),
         Sp("Abyss Angler",4,40,100,1.3f,.5f,"#10183a","#3a2a6a","#6a3ad8","spots","#6ae8ff",null,"lure,spike,glow"),
         Sp("Aurora Leviathan",4,60,120,1.7f,.28f,"#27c8d8","#d8a0ff","#8af0ff","glowlines","#ffffffaa",null,"crown,whisk,glow"),
-        Sp("Golden Marlin",4,25,60,1.6f,.3f,"#ffc928","#fff4c0","#ffe070","scales","#b8861e66",null,"crown,glow") }; // the rare golden catch (appended last so old saves keep their fish)
-    const int GOLDEN_FISH = 15;
+        Sp("Golden Marlin",4,25,60,1.6f,.3f,"#ffc928","#fff4c0","#ffe070","scales","#b8861e66",null,"crown,glow"),
+        Sp("Whale",0,120,300,3.1f,.55f,"#3e3e48","#c9c9d4","#2a2a32","glowlines","#ff6a20dd",null,"glow") }; // the rare golden catch and the whale (Common difficulty, the fisherman has seen it before) (appended last so old saves keep their fish)
+    const int GOLDEN_FISH = 15; public const int WHALE = 16;
 
     public static string Kg(float w) { return (w < 10 ? w.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) : w.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)) + " kg"; }
     public static long Price(int i, float w) { return (long)Mathf.Max(1, Mathf.Round(w * RAR[ALL[i].r].rate * Rules.Boost())); }
     public static (int i, float w) Roll()
     {
         // every rod level makes each step up in rarity more likely
-        if (Random.value < .015f) { var gf = ALL[GOLDEN_FISH]; return (GOLDEN_FISH, Mathf.Round((gf.lo + (gf.hi - gf.lo) * Mathf.Pow(Random.value, 1.6f)) * 10) / 10); } // 1 in about 65 bites is golden
+        float roll = Random.value;
+        if (roll < .01f) { var wf = ALL[WHALE]; return (WHALE, Mathf.Round(wf.lo + (wf.hi - wf.lo) * Random.value)); } // 1 in 100 bites is the whale
+        if (roll < .025f) { var gf = ALL[GOLDEN_FISH]; return (GOLDEN_FISH, Mathf.Round((gf.lo + (gf.hi - gf.lo) * Mathf.Pow(Random.value, 1.6f)) * 10) / 10); } // 1.5% golden
         int lv = Game.S.up["rod"]; var odds = new float[RAR.Length]; float sum = 0; for (int k = 0; k < odds.Length; k++) sum += odds[k] = RAR[k].p * (1 + .15f * lv * k);
         float x = Random.value * sum; int r = 0; for (; r < 4; r++) { x -= odds[r]; if (x < 0) break; }
         var l = new List<int>(); for (int k = 0; k < ALL.Length; k++) if (ALL[k].r == r) l.Add(k);
@@ -459,7 +462,7 @@ public partial class Game
         if (s.pop && Random.value < dt * (4 + s.sp.r * 3)) fx.Burst(px + rnd(-.5f, .5f), py + rnd(-.3f, .5f), pz + rnd(-.5f, .5f), fx.sparkMat, 2, 1.2f);
         var target = Vector3.Lerp(s.look0, V(s.at.x + s.f.x * .3f, 1.55f * s.hh, s.at.y + s.f.y * .3f), e);
         CamLook(V(s.at.x + Mathf.Sin(a) * rr + Mathf.Sin(c.t * 53) * shake, cy + Mathf.Sin(c.t * 61) * shake, s.at.y + Mathf.Cos(a) * rr), target);
-        if (c.t >= c.dur) { var sp = s.sp; var title = s.title; EndCine(); HUD.Toast("Caught: " + title + " (" + Fish.RAR[sp.r].n + ") - sell it to Whentofish", 4); }
+        if (c.t >= c.dur) { var sp = s.sp; var title = s.title; EndCine(); HUD.Toast("Caught: " + title + " (" + Fish.RAR[sp.r].n + ") - sell it to Whentofish", 4); if (sp == Fish.ALL[Fish.WHALE]) { ez = new Ez { kind = 4, dur = 5f }; ezSub = ""; Sfx("creak"); } }
     }
 
     // ---------- the mini game's card: where it sits (screen units), shared by the drawing and the sparks
