@@ -25,7 +25,6 @@ public class Spr
     public float size { get { return _size; } set { _size = value; m.SetFloat("_Size", value); } }
     public float opacity { get { return _op; } set { _op = value; m.SetFloat("_Opacity", value); } }
     public Color color { get { return _c; } set { _c = value; m.SetColor("_Color", value); } }
-    public void Frame(Texture map) { m.SetTexture("_MainTex", map); }
     public void Kill() { Object.Destroy(m); Object.Destroy(t.gameObject); }
 }
 
