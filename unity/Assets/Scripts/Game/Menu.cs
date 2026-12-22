@@ -63,7 +63,7 @@ public static partial class Menu
     {
         float inner = Mathf.Min(948, W - 32), hx = (W - inner) / 2;
         string[][] tabs = { new[] { "up", "up", "Upgrades", "" }, new[] { "co", "palette", "Cosmetics", "" }, new[] { "cr", "people", "Crew", "" }, new[] { "bk", "scroll", "Book", Book.DoneCount() > 0 ? "· " + Book.DoneCount() : "" }, new[] { "rl", "urn", "Relics", RelicN() > 0 ? "· " + RelicN() : "" }, new[] { "pr", "acorn", "Prestige", S.acorns > 0 ? "· " + S.acorns : "" } };
-        if (S.cls == "skinner" || Hunt.Get("seen") > 0) { var tl = new System.Collections.Generic.List<string[]>(tabs); tl.Insert(3, new[] { "hu", "deer", "Hunt", "" }); tabs = tl.ToArray(); }
+        if (S.cls == "skinner" || Hunt.Get("seen") > 0 || Settings.free) { var tl = new System.Collections.Generic.List<string[]>(tabs); tl.Insert(3, new[] { "hu", "deer", "Hunt", "" }); tabs = tl.ToArray(); }
         float tabsW = 6; foreach (var t in tabs) tabsW += TabW(t) + 4;
         string coins = N(S.coins); float chipW = 12 + 16 + 6 + TextW(coins, 15, true) + 12;
         string bulkT = "Buy " + (Rules.bulk == 0 ? "max" : "×" + Rules.bulk); float bulkW = TextW("Buy max", 15, true) + 28, // room is kept on every tab so nothing moves
@@ -699,7 +699,7 @@ public static partial class Menu
                 foreach (var p in POTIONS)
                 {
                     var key = p.k; var b = BUFFS[key]; int have = State.Get(S.pot, key);
-                    rows.Add(("Brew " + b.n, b.d + " for " + (int)(b.t / 60) + " min. Bottles: " + have, p.cost, () => { S.pot[key] = State.Get(S.pot, key) + 1; HUD.Potion(key, false); }, "Brew", null));
+                    rows.Add(("Brew " + b.n, b.d + " for " + (int)(b.t / 60) + " min. Bottles: " + have, p.cost, () => Game.I.StartBrew(key), "Brew", null));
                     if (have > 0) rows.Add(("Drink " + b.n, "You have " + have + (Rules.Buff(key) ? ". Already working." : "."), null, () => { Rules.Drink(key); HUD.Toast(b.n + " · " + b.d, 3); Game.I.Sfx("power"); }, "Drink", null));
                 }
                 break;

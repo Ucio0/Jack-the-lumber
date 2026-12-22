@@ -34,6 +34,8 @@ public static partial class Rules
 public partial class Village
 {
     public static readonly Vector2 ALCHEMY = new Vector2(22, 2);
+    public static readonly Vector3 POT = new Vector3(20.7f, 0, .5f); // the cauldron in world coordinates (the bench is turned to face the street)
+    public static Material potLiquid;
 
     public Transform BuildAlchemy()
     {
@@ -57,8 +59,9 @@ public partial class Village
         for (int i = 0; i < 5; i++) Sc.Mesh(Geo.Cone(.14f, .4f + i % 2 * .2f, 7), W.glow, pot).At(Mathf.Cos(i * 1.26f) * .3f, .42f, Mathf.Sin(i * 1.26f) * .3f);
         Sc.Mesh(Geo.Sphere(.85f, 20, 14, 0, TAU, Mathf.PI * .28f, Mathf.PI * .72f), W.iron, pot).At(0, 1.15f, 0);
         Sc.Mesh(Geo.Torus(.66f, .09f, 8, 24), W.iron, pot).At(0, 1.68f, 0).Rot(Mathf.PI / 2, 0, 0);
-        Sc.Mesh(Geo.Circle(.62f, 24), brew, pot).At(0, 1.64f, 0).Rot(-Mathf.PI / 2, 0, 0);
-        var bubbles = new List<Transform>(); for (int i = 0; i < 9; i++) bubbles.Add(Sc.Ball(.09f, brew, 0, 1.65f, 0, pot));
+        potLiquid = M.Std(0x4aff8a, emissive: 0x20c060, emissiveIntensity: 1.4f, rough: .2f);
+        Sc.Mesh(Geo.Circle(.62f, 24), potLiquid, pot).At(0, 1.64f, 0).Rot(-Mathf.PI / 2, 0, 0);
+        var bubbles = new List<Transform>(); for (int i = 0; i < 9; i++) bubbles.Add(Sc.Ball(.09f, potLiquid, 0, 1.65f, 0, pot));
         // the bench: bottles, a mortar, an open book and a crystal ball
         Kit.Box(g, 2.6f, .14f, 1f, plank, 1.4f, 1.15f, 1.4f); foreach (var sx in new[] { -1, 1 }) Kit.Box(g, .14f, .9f, .8f, wood, 1.4f + sx * 1.1f, .68f, 1.4f);
         var liquid = new[] { brew, pink, blue, gold };
@@ -89,13 +92,75 @@ public partial class Village
 
 public class Bubbles : MonoBehaviour
 {
-    public List<Transform> b;
+    public List<Transform> b; public static float rate = 1;
     void Update()
     {
         for (int i = 0; i < b.Count; i++)
         {
-            float u = (Time.time * .7f + i * .37f) % 1;
+            float u = (Time.time * .7f * rate + i * .37f) % 1;
             b[i].At(Mathf.Cos(i * 2.4f) * .4f, 1.64f + u * .9f * (i % 3 == 0 ? 1.6f : .5f), Mathf.Sin(i * 2.4f) * .4f); b[i].Sc1(Mathf.Sin(u * Mathf.PI) * (.6f + i % 3 * .3f));
         }
     }
+}
+
+// Brewing: the hero walks to the cauldron, stirs it with a big spoon while the brew changes colour, and a bottle pops out.
+public partial class Game
+{
+    Hero.Rig brewHero; Transform brewSpoon, brewSpoonIn, brewBottle; Vector2 brewFrom; float brewAcc, brewTick;
+
+    public void StartBrew(string key)
+    {
+        if (ez != null || realm != "base") { S.pot[key] = State.Get(S.pot, key) + 1; HUD.Potion(key, false); return; }
+        Menu.CloseStation(); Cursor.lockState = CursorLockMode.Locked;
+        var B = BUFFS[key]; var col = Painter.Hex(B.c);
+        brewHero = Hero.Make(S.ch ?? new Dictionary<string, object>(), null); foreach (var t in brewHero.tools) t.Vis(false);
+        brewHero.root.At(me.x, 0, me.z).Sc1(HeroH()); brewFrom = new Vector2(me.x, me.z);
+        var wood = M.Std(0x8a5a2c, rough: .6f);
+        brewSpoon = Sc.Group(); brewSpoonIn = Sc.Group(0, 0, 0, brewSpoon); Sc.Cyl(.03f, .03f, 1.6f, wood, 0, 0, .8f, brewSpoonIn, 8).Rot(Mathf.PI / 2, 0, 0); Sc.Ball(.09f, wood, 0, 0, 1.6f, brewSpoonIn, 1, .5f, 1);
+        var bm = M.Std(Rgb(col), emissive: Rgb(col), emissiveIntensity: .8f, rough: .15f); var cork = M.Std(0xc8a070, rough: .8f);
+        brewBottle = Sc.Group(); Sc.Ball(.2f, bm, 0, .2f, 0, brewBottle); Sc.Cyl(.07f, .09f, .3f, bm, 0, .5f, 0, brewBottle, 8); Sc.Cyl(.08f, .08f, .08f, cork, 0, .7f, 0, brewBottle, 8); brewBottle.Vis(false);
+        ez = new Ez { kind = 5, dur = 6f, key = key }; ezSub = ""; brewTick = 0; Sfx("creak");
+    }
+
+    void BrewTick(Ez z, float dt)
+    {
+        float t = z.t; var B = BUFFS[z.key]; var col = Painter.Hex(B.c); var pot = Village.POT;
+        float sx = pot.x - 1.35f, sz = pot.z, walk = Smooth(Mathf.Clamp01(t / 1.1f)), hh = HeroH();
+        var r = brewHero.root; float px = Mathf.Lerp(brewFrom.x, sx, walk), pz = Mathf.Lerp(brewFrom.y, sz, walk);
+        float yawWalk = Mathf.Atan2(sx - brewFrom.x, sz - brewFrom.y), yaw = t < 1.1f ? Mathf.LerpAngle(yawWalk * Mathf.Rad2Deg, 90, Mathf.Clamp01((t - .7f) / .4f)) * Mathf.Deg2Rad : Mathf.PI / 2;
+        r.At(px, 0, pz).RotY(yaw); r.Sc1(hh);
+        float step = t < 1.1f ? Mathf.Sin(t * 14) * .7f : 0; brewHero.legL.localRotation = R.EulerXYZ(step, 0, 0); brewHero.legR.localRotation = R.EulerXYZ(-step, 0, 0);
+        float stir = Mathf.Clamp01((t - 1.1f) / .4f) * (t < 4.4f ? 1 : Mathf.Clamp01((4.8f - t) / .4f)), a = (t - 1.1f) * 5.5f;
+        float cheer = Mathf.Clamp01((t - 4.5f) / .3f);
+        // arms: forward on the spoon while stirring, then both up for the bottle
+        float ap = Mathf.Lerp(-.9f, -1.25f, stir) + Mathf.Sin(a) * .1f * stir; float armUp = Mathf.Lerp(ap, -2.7f, cheer);
+        brewHero.armL.localRotation = R.EulerXYZ(armUp, 0, .08f); brewHero.armR.localRotation = R.EulerXYZ(armUp, 0, -.08f); brewHero.head.localRotation = R.EulerXYZ(.15f * stir, 0, 0);
+        // the spoon: handle in his hands, tip circling inside the pot
+        brewSpoon.Vis(t > .8f && t < 4.9f);
+        var hand = V(r.localPosition.x + Mathf.Sin(yaw) * .62f * hh, 1.22f * hh + Mathf.Sin(a + 1) * .05f, r.localPosition.z + Mathf.Cos(yaw) * .62f * hh);
+        var tip = V(pot.x + Mathf.Cos(a) * .3f * stir, 1.35f, pot.z + Mathf.Sin(a) * .3f * stir); if (stir < 1) tip = Vector3.Lerp(hand + V(.9f, -.3f, 0), tip, stir);
+        var d = tip - hand; float L = d.magnitude, ys = Mathf.Atan2(d.x, d.z), pitch = Mathf.Atan2(-d.y, hypot(d.x, d.z));
+        brewSpoon.At(hand.x, hand.y, hand.z).RotY(ys); brewSpoonIn.Rot(pitch, 0, 0); brewSpoonIn.Sc3(1, 1, L / 1.6f);
+        // the brew: swirls faster, turns the colour of the potion, bubbles wildly
+        float mix = Smooth(Mathf.Clamp01((t - 1.4f) / 2.6f)); Bubbles.rate = 1 + 3 * stir;
+        var lc = Color.Lerp(new Color(.29f, 1f, .54f), col, mix); Village.potLiquid.SetColor("_Color", lc); Village.potLiquid.SetColor("_EmissionColor", lc * 1.2f);
+        brewAcc += dt * (4 + 14 * stir); while (brewAcc >= 1) { brewAcc--; fx.Burst(pot.x + rnd(-.4f, .4f), 1.8f, pot.z + rnd(-.4f, .4f), fx.sparkMat, 1, 1.6f); }
+        if ((brewTick -= dt) <= 0 && stir > .5f) { brewTick = .55f; Sfx("tick", .5f); Sfx("splash", .25f); }
+        // the bottle rises out of the pot
+        if (t > 4.4f)
+        {
+            if (!z.f1) { z.f1 = true; Sfx("power"); Sfx("perfect", 2); fx.Flare(pot.x, 1.9f, pot.z, B.c, 6, .5f); fx.Wave(pot.x, pot.z, B.c, 3); HUD.Flash(.3f); }
+            float u = Mathf.Clamp01((t - 4.4f) / 1.1f); brewBottle.Vis(true); brewBottle.At(pot.x, 1.7f + Smooth(u) * 1.0f, pot.z).RotY(t * 3).Sc1(Smooth(Mathf.Clamp01(u * 3)) * 1.2f);
+        }
+        // the camera: from your eyes to a three-quarter view of you and the pot
+        var end = V(pot.x - 3.4f, 2.4f, pot.z + 3.6f); EzLook(Vector3.Lerp(Eye(), end, Smooth(Mathf.Clamp01(t / 1.2f))), V(pot.x - .6f, 1.4f, pot.z));
+        ezSub = t < 1.3f ? "" : t < 4.4f ? "Stirring the " + B.n.ToLower() + "..." : B.n + " is ready!";
+        if (t >= z.dur)
+        {
+            ez = null; ezSub = null; Destroy(brewHero.root.gameObject); Destroy(brewSpoon.gameObject); Destroy(brewBottle.gameObject); brewHero = null;
+            Bubbles.rate = 1; var gc = new Color(.29f, 1f, .54f); Village.potLiquid.SetColor("_Color", gc); Village.potLiquid.SetColor("_EmissionColor", gc * 1.2f);
+            S.pot[z.key] = State.Get(S.pot, z.key) + 1; HUD.Potion(z.key, false); HUD.Toast("Brewed: " + B.n + " · " + B.d, 4); S.Save(); Village.I.Refresh();
+        }
+    }
+    static int Rgb(Color c) { Color32 k = c; return k.r << 16 | k.g << 8 | k.b; }
 }
