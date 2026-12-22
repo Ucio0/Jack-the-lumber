@@ -13,6 +13,9 @@ public partial class Game
     Label danLabel, xqBubble; Material scrOn, scrOff;
     float babbleT = 2, balAnim = -1, xqPh, xqTalk, rageT, danPh; bool easterBuilt;
     Transform ratG, ratBody, ratFlash; Label ratLabel; float ratHop, ratBoom = -1; List<(Transform m, Vector3 v)> ratBits = new List<(Transform, Vector3)>(); static readonly Vector3 RAT = new Vector3(-31, 0, -28);
+    // Gold, the half gold half cockroach who lost his master
+    Transform goG, goBody, goPoster, goAntL, goAntR; Label goLabel; float goPh; List<Transform> goPoint = new List<Transform>(); public static string ezHint;
+    static readonly Vector3 GOLD = new Vector3(-27, 0, -25);
     Vector3 danPos, danVel; float danSpin; bool danFly;
     static readonly Vector3 BAL = new Vector3(-20, 0, 20), XQ = new Vector3(-30, 0, 29);
     static readonly string[] BABBLE = { "STORM IT", "MERGE!!", "git it", "MAKE IT WORK", "WHY WON'T IT WORK", "the AI is not making my vision", "one more prompt", "git push --force", "MERGE IT ALREADY", "REVERT IT", "it's ONE line", "storm it, merge, git it", "I'm making a masterpiece", "WHAT IS THIS CODE", "asdjkfhgjk!!", "make IT WORK!!", "that's not what I asked", "this is unplayable", "COMPILE", "chat is it just me" };
@@ -104,6 +107,7 @@ public partial class Game
         if (!easterBuilt && wld != null) BuildEaster(); if (!easterBuilt) return;
         if (ratG == null) BuildRat();
         RatTick(dt);
+        if (goG == null) BuildGold(); GoldTick(dt);
         ratHop = Mathf.Max(0, ratHop - dt); ratBody.At(0, Mathf.Abs(Mathf.Sin(ratHop * 14)) * .25f * Mathf.Min(1, ratHop), 0); ratG.RotY(Mathf.Atan2(me.x - RAT.x, me.z - RAT.z) * (hypot(me.x - RAT.x, me.z - RAT.z) < 10 ? 1 : 0) + Mathf.Sin(clock * .8f) * .2f);
         if (ez != null) EzTick(dt);
         bool daniel = S.daniel == 0; if (daniel && danFly && ez == null) { danFly = false; danG.SetParent(eRail, false); danG.localRotation = Quaternion.AngleAxis(180, new Vector3(0, 1, 1).normalized); danG.Sc1(.9f); danG.localPosition = new Vector3(0, .3f, -.3f); }
@@ -174,6 +178,38 @@ public partial class Game
         ratFlash = Sc.Ball(1, M.Basic(new Color(1, .75f, .3f, .7f), true, true), RAT.x, .5f, RAT.z, eRoot); ratFlash.Vis(false);
         ratLabel = Label.Make("Lost Ratone", Sc.Group(0, .95f, 0, ratG), Vector3.zero, .6f);
     }
+    // Gold: left half shiny gold, right half dark cockroach. Stands on two legs and holds a poster of his master
+    void BuildGold()
+    {
+        goG = Sc.Group(GOLD.x, 0, GOLD.z, eRoot); goBody = Sc.Group(0, 0, 0, goG);
+        var gold = Kit.Flat(0xffc928, .25f, 1f, 0x4a3200); var roach = Kit.Flat(0x4a2812, .5f); var dark = Kit.Flat(0x15151a); var paper = Kit.Flat(0xf4eedc);
+        foreach (int sd in new[] { -1, 1 })
+        {
+            var m = sd < 0 ? gold : roach;
+            Sc.Ball(.2f, m, sd * .09f, .36f, 0, goBody, .5f, 1.3f, .9f);   // body half
+            Sc.Ball(.12f, m, sd * .055f, .7f, .02f, goBody, .5f, 1, 1);    // head half
+            Sc.Ball(.03f, dark, sd * .06f, .72f, .1f, goBody);             // eye
+            var ant = Sc.Cyl(.008f, .012f, .34f, m, sd * .06f, .88f, .02f, goBody, 5); ant.Rot(sd * .5f, 0, sd * .45f); if (sd < 0) goAntL = ant; else goAntR = ant;
+            Sc.Cyl(.02f, .025f, .2f, m, sd * .09f, .1f, .02f, goBody, 6);   // hind legs
+            Sc.Cyl(.015f, .02f, .2f, m, sd * .22f, .3f, .06f, goBody, 6).Rot(0, 0, sd * .6f); // side legs
+        }
+        // two little arms hold the poster out in front
+        goPoster = Sc.Group(0, .5f, .34f, goG);
+        Kit.Box(goPoster, .46f, .62f, .012f, paper, 0, 0, 0);
+        Kit.Box(goPoster, .38f, .52f, .012f, M.Std(0xffffff, Resources.Load<Texture2D>("Menu/poster"), rough: .9f), 0, 0, .008f);
+        Sc.Ball(.04f, gold, -.24f, -.1f, 0, goPoster); Sc.Ball(.04f, roach, .24f, -.1f, 0, goPoster);
+        goPoster.Vis(false);
+        goLabel = Label.Make("Gold", Sc.Group(0, 1.05f, 0, goG), Vector3.zero, .6f);
+    }
+    void GoldTick(float dt)
+    {
+        bool here = State.Get(S.dx, "goldGone") == 0 || (ez != null && ez.kind == 7);
+        goG.Vis(here); if (!here) return;
+        goPh += dt;
+        if (ez == null || ez.kind != 7) goG.RotY(Mathf.Atan2(me.x - GOLD.x, me.z - GOLD.z) * (hypot(me.x - GOLD.x, me.z - GOLD.z) < 10 ? 1 : 0) + Mathf.Sin(clock * .7f) * .15f);
+        goBody.At(0, Mathf.Abs(Mathf.Sin(goPh * 3)) * .02f, 0);
+        goAntL.Rot(-.5f + Mathf.Sin(goPh * 5) * .15f, 0, -.45f); goAntR.Rot(.5f + Mathf.Sin(goPh * 4.3f) * .15f, 0, .45f);
+    }
     void BalPull(float p) { balStr.localPosition = new Vector3(0, .02f, -.75f - p * .9f); balLimbL.RotY(.35f - p * .3f); balLimbR.RotY(-.35f + p * .3f); }
 
     void EasterPrompt()
@@ -181,6 +217,7 @@ public partial class Game
         if (realm != "base" || menu || ez != null || !easterBuilt) return;
         if (hypot(me.x - BAL.x, me.z - BAL.z) < 3.4f) HUD.prompt = S.daniel == 0 ? "Press E: shoot Daniel from the ballista" : "Press E: fire the ballista";
         else if (State.Get(S.dx, "ratGone") == 0 && ratBoom < 0 && hypot(me.x - RAT.x, me.z - RAT.z) < 2.6f) HUD.prompt = Rules.Buff("coffee") ? "Press E: give Lost Ratone a CowRed" : "Press E: pet Lost Ratone";
+        else if (State.Get(S.dx, "goldGone") == 0 && hypot(me.x - GOLD.x, me.z - GOLD.z) < 2.6f) HUD.prompt = "Press E: talk to Gold";
         else if (GomuReady && hypot(me.x - TBL.x, me.z - TBL.z) < 2.7f) HUD.prompt = "Press E: eat the Gomu Gomu";
         else if (State.Get(S.dx, "mods") == 0 && hypot(me.x - XQ.x, me.z - XQ.z) < 3.4f) HUD.prompt = "Press E: turn off his computer";
     }
@@ -199,6 +236,11 @@ public partial class Game
             ratHop = 1.6f; Sfx("power");
             if (Rules.Buff("coffee")) { Rules.buffs.Remove("coffee"); S.dx["ratone"] = 1; S.dx["ratGone"] = 1; ratBoom = 0; ratHop = 0; HUD.Toast("Lost Ratone: *squeak!* ...W ad xdd", 4); S.Save(); }
             else HUD.Toast(State.Get(S.dx, "ratone") > 0 ? "Lost Ratone is vibrating happily" : "Lost Ratone eyes your drink... he wants a CowRed", 3);
+            return true;
+        }
+        if (State.Get(S.dx, "goldGone") == 0 && hypot(me.x - GOLD.x, me.z - GOLD.z) < 2.6f)
+        {
+            ez = new Ez { kind = 7, dur = 99f, a0 = Mathf.Atan2(me.x - GOLD.x, me.z - GOLD.z) }; ezSub = "Gold: Have you seen my master?"; ezHint = null; goG.RotY(ez.a0); goPoster.Vis(true); Sfx("power");
             return true;
         }
         if (GomuReady && hypot(me.x - TBL.x, me.z - TBL.z) < 2.7f && !(ratHere && hypot(me.x - RAT.x, me.z - RAT.z) < hypot(me.x - TBL.x, me.z - TBL.z))) { StartGomu(); return true; }
@@ -248,6 +290,29 @@ public partial class Game
                 S.dx["mods"] = 1; me.hp = me.hpMax; me.vx = me.vz = 0; Travel("base", true); HUD.Toast("MODS! You got banned from the village. You wake up at the base", 6); S.Save();
             }
         }
+        else if (z.kind == 7)
+        {   // Gold shows a poster of his master: camera glides to his hand, you press E to point at the picture
+            var fw = new Vector3(Mathf.Sin(z.a0), 0, Mathf.Cos(z.a0)); Vector3 pc = V(GOLD.x, .5f, GOLD.z) + fw * .34f, end = pc + fw * .75f;
+            var pos = Vector3.Lerp(Eye(), end, Smooth(t / 1.5f)); EzLook(pos, pc);
+            if (!z.f1)
+            {
+                ezSub = "Gold: Have you seen my master?"; ezHint = t > 1.6f ? "Press E: point at him" : null;
+                if (t > 1.6f && Input.GetKeyDown(KeyCode.E)) { z.f1 = true; z.a1 = t; ezHint = null; Sfx("power"); }
+            }
+            else
+            {
+                float u = t - z.a1, k = Smooth(u / .7f); Vector3 tip = pc + fw * .06f + V(0, .06f, 0), start = pos + fw * -.1f + V(.28f, -.3f, 0), d = Vector3.Lerp(start, tip, k);
+                foreach (var b in goPoint) Del(b); goPoint.Clear();
+                for (int i = 0; i < 6; i++) { var q = Vector3.Lerp(d, d + (start - tip).normalized * .3f, i / 5f); goPoint.Add(Sc.Ball(.022f + i * .006f, Kit.Flat(0xe0a37a), q.x, q.y, q.z, eRoot)); }
+                ezSub = u < 1.1f ? "" : "Gold: Thank you!";
+                if (!z.f2 && u > 2.3f) { z.f2 = true; goBody.Vis(false); goPoster.Vis(false); goLabel.anchor.Vis(false); Sfx("shatter"); fx.Flare(GOLD.x, .5f, GOLD.z, 0xffd060, 4, .5f); fx.Dust(GOLD.x, .3f, GOLD.z, 14, 0xffd060, 1.2f, 1.5f); }
+                if (u > 3.4f)
+                {
+                    foreach (var b in goPoint) Del(b); goPoint.Clear(); goBody.Vis(true); goLabel.anchor.Vis(true);
+                    ez = null; ezSub = null; ezHint = null; S.dx["goldGone"] = 1; HUD.Toast("Gold found his master. He is very grateful", 4); S.Save();
+                }
+            }
+        }
         else if (z.kind == 5) BrewTick(z, dt);
         else if (z.kind == 6) GomuTick(z, dt);
         else if (z.kind == 4)
@@ -285,6 +350,7 @@ public partial class Game
         if (ez == null) return; float W = UI.W, H = UI.H;
         UI.Box(new Rect(0, 0, W, H * .12f), Color.black); UI.Box(new Rect(0, H * .88f, W, H * .12f + 1), Color.black);
         if (!string.IsNullOrEmpty(ezSub)) { UI.Text(new Rect(0, H * .76f + 2, W, 40), ezSub, 30, new Color(0, 0, 0, .9f), true, TextAnchor.MiddleCenter); UI.Text(new Rect(0, H * .76f, W, 40), ezSub, 30, Color.white, true, TextAnchor.MiddleCenter); }
+        if (!string.IsNullOrEmpty(ezHint)) { UI.Text(new Rect(0, H * .68f + 2, W, 40), ezHint, 28, new Color(0, 0, 0, .9f), true, TextAnchor.MiddleCenter); UI.Text(new Rect(0, H * .68f, W, 40), ezHint, 28, Painter.Hex("#ffd9a0"), true, TextAnchor.MiddleCenter); }
         if (ez.kind == 3 && ezTitle != null) { UI.Text(new Rect(0, H * .62f + 3, W, 70), ezTitle, 54, new Color(0, 0, 0, .9f), true, TextAnchor.MiddleCenter, false, true); UI.Text(new Rect(0, H * .62f, W, 70), ezTitle, 54, Painter.Hex("#ffd9a0"), true, TextAnchor.MiddleCenter, false, true); }
     }
 }
