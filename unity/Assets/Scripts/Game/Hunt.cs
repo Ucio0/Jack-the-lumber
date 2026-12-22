@@ -338,15 +338,14 @@ public partial class Game
             hSpawnT = .6f / (1 + S.pk["soil"] * .08f); var cnt = new int[5]; foreach (var b in beasts) if (!b.dead && !b.boss) cnt[b.tier]++;
             for (int d = 0; d <= Mathf.Min(cur, 4); d++)
             {
-                if (cnt[d] >= (d == 0 ? 8 : 6)) continue;
-                for (int tries = 0; tries < 12; tries++)
+                if (cnt[d] >= 4) continue;   // four beasts per district keeps the hunt light, and each district fills on its own
+                for (int tries = 0; tries < 24; tries++)
                 {
                     float a = rnd(0, 6.28f), r = rnd(5, 60), px = Mathf.Sin(a) * r, pz = Mathf.Cos(a) * r;
                     if (HuntDist(px, pz) != d || HuntBlocked(px, pz, 1.2f) || hypot(px - me.x, pz - me.z) < 12) continue;
-                    SpawnBeast(d, false, px, pz); if (d == 1) { SpawnBeast(1, false, px + rnd(-2, 2), pz + rnd(-2, 2)); }
+                    SpawnBeast(d, false, px, pz); if (d == 1 && cnt[1] + 2 <= 4) { SpawnBeast(1, false, px + rnd(-2, 2), pz + rnd(-2, 2)); }
                     break;
                 }
-                break;
             }
         }
         for (int i = beasts.Count - 1; i >= 0; i--)
