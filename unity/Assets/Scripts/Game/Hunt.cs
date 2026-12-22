@@ -201,10 +201,10 @@ public partial class Game
         HUD.Floater("-" + d, Painter.Hex("#ff5a4a"), HUD.vw / 2, HUD.vh * .55f, 30, -60, 800);
         if (me.hp <= 0) me.ko = true;
     }
-    void HuntStrike(Beast b)
+    void HuntStrike(Beast b, float mul = 1)
     {
         bool lucky = Random.value < Rules.Lk("wood") + Rules.BonusLuck() + S.up["luck"] * .08f;
-        float dmg = HuntDmg(lucky); b.hp -= dmg; b.hitT = .22f; me.shake = lucky ? .24f : .13f; Sfx("chop");
+        float dmg = HuntDmg(lucky) * mul; b.hp -= dmg; b.hitT = .22f; me.shake = lucky ? .24f : .13f; Sfx("chop");
         HUD.Floater((lucky ? "LUCKY! " : "") + "-" + (Mathf.Round(dmg * 10) / 10).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture), lucky ? Painter.Hex("#ffd23f") : Color.white, HUD.vw / 2 + rnd(-50, 50), HUD.vh * .47f, lucky ? 28 : 18, -70, 800);
         fx.Dust(b.x, b.eye, b.z, 5, 0xa03030, .45f, .5f);
         float dx = b.x - me.x, dz = b.z - me.z, l = hypot(dx, dz); if (l == 0) l = 1; if (!b.boss) { b.x += dx / l * .35f; b.z += dz / l * .35f; }
@@ -247,7 +247,8 @@ public partial class Game
     // ---------- the swing: auto aims at the animal nearest your crosshair
     void HuntSwing(float dt, float was)
     {
-        if (aimB != null && !menu && me.stun <= 0)
+        if (aimB != null && tool != 0 && !menu && denyT <= 0) { denyT = 2.5f; Sfx("deny"); HUD.Toast("Animals can only be hurt with the axe. Switch to it", 3); }
+        if (aimB != null && tool == 0 && !menu && me.stun <= 0)
         {
             if (me.stop > 0) me.stop -= dt; else me.swing += dt * (Rules.Buff("coffee") ? 2.1f : 1.4f) * (1 + S.up["swing"] * .1f) * (1 + Rules.ToolB(1)) * (1 + Rules.GloveB(0)) * (1 + Rules.Ab("swing")) * (1 + Rules.Pot("p_swift", .25f));
             if (Mathf.Floor(me.swing - .68f) > Mathf.Floor(was - .68f)) { var t = aimB; if (t != null && !t.dead) HuntStrike(t); }
