@@ -265,8 +265,9 @@ public partial class Game
         float reach = Rules.Buff("magnet") ? 12 : 1.9f + S.up["reach"] * .55f;
         for (int i = hdrops.Count - 1; i >= 0; i--)
         {
-            var d = hdrops[i]; d.age += dt; var p = d.g.localPosition; float dist = hypot(p.x - me.x, p.z - me.z);
+            var d = hdrops[i]; d.age += dt; var p = d.g.localPosition; float px0 = d.x, pz0 = d.z; float dist = hypot(p.x - me.x, p.z - me.z);
             if (d.y > .1f || d.vy > 0) { d.vy -= 12 * dt; d.y += d.vy * dt; d.x += d.vx * dt; d.z += d.vz * dt; if (d.y <= .1f) { d.y = .1f; if (d.vy < -2f) { d.vy = -d.vy * .35f; d.vx *= .6f; d.vz *= .6f; } else { d.vy = 0; d.vx = d.vz = 0; } } }
+            if (HuntWater(d.x, d.z) || !HuntOpenAt(d.x, d.z)) { d.x = px0; d.z = pz0; d.vx = d.vz = 0; } // loot never lands in the river
             if (d.age > .6f && dist < reach)
             {
                 float m = Mathf.Min(1, dt * (5 + 9 / (dist + .3f))); d.x += (me.x - d.x) * m; d.z += (me.z - d.z) * m; d.y += (.8f - d.y) * m;
@@ -399,7 +400,7 @@ public partial class Game
         }
     }
 
-    static bool BeastBlocked(Beast b, float x, float z) { return HuntDist(x, z) != b.tier || HuntBlocked(x, z, .4f); }
+    static bool BeastBlocked(Beast b, float x, float z) { return !HuntOpenAt(x, z) || HuntBlocked(x, z, .4f); }
     static float WrapA(float a) { return Mathf.Repeat(a + Mathf.PI, Mathf.PI * 2) - Mathf.PI; }
     void BeastTick(Beast b, float dt)
     {
@@ -449,7 +450,7 @@ public partial class Game
         }
         b.ry += WrapA(want - b.ry) * Mathf.Min(1, dt * turn);
         if (sp > 0) { float nx = b.x + Mathf.Sin(b.ry) * sp * dt, nz = b.z + Mathf.Cos(b.ry) * sp * dt; if (!BeastBlocked(b, nx, nz)) { b.x = nx; b.z = nz; } else if (!BeastBlocked(b, nx, b.z)) b.x = nx; else if (!BeastBlocked(b, b.x, nz)) b.z = nz; else { b.ry += (b.seed % 2 < 1 ? 1 : -1) * 1.1f; b.wanderT = 0; b.wanderA = -99; } }
-        if (HuntDist(b.x, b.z) != b.tier || HuntWater(b.x, b.z)) { b.x = ox; b.z = oz; }
+        if (!HuntOpenAt(b.x, b.z) || HuntWater(b.x, b.z)) { b.x = ox; b.z = oz; }
         float pd = hypot(b.x - me.x, b.z - me.z), minD = .7f * b.sc + .25f; if (pd < minD && pd > 0) { b.x = me.x + (b.x - me.x) / pd * minD; b.z = me.z + (b.z - me.z) / pd * minD; }
         if (b.head != null && b.wind <= 0) b.head.localPosition = new Vector3(0, b.head.localPosition.y, Mathf.Lerp(b.head.localPosition.z, b.tier == 0 ? K.bl * 1.05f : K.bl * .98f, dt * 8));
         // legs swing with speed, the whole body hops a little when hit
