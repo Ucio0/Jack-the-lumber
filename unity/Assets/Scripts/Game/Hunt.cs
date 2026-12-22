@@ -277,7 +277,7 @@ public partial class Game
         {
             if (!Settings.free) Hunt.Add("boss" + b.tier, 1);   // test fights leave no progress
             if (b.tier + 1 < Hunt.K.Length) HUD.Toast(K.boss + " is defeated! " + Hunt.K[b.tier + 1].pl + " now roam the hunt", 7); else HUD.Toast(K.boss + " is defeated! The Great Hunt is yours", 7);
-            HUD.Flash(.6f); Sfx("power");
+            HUD.Flash(.6f); Victory();
         }
         else { int before = Hunt.Get("k" + b.tier); Hunt.Add("k" + b.tier, 1); if (before == 19 && !Hunt.Beaten(b.tier)) { HUD.Toast("20 " + K.pl + " hunted! Press T to call " + K.boss, 7); Sfx("bonus", 3); } }
         if (b == huntBoss) huntBoss = null;
