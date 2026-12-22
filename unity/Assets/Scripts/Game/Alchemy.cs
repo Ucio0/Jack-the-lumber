@@ -127,20 +127,17 @@ public partial class Game
         // the scene was written for 6 seconds; it plays about a third faster now and Space, E or a click skips it
         if (Input.GetKeyDown(KeyCode.Space) || Input.GetKeyDown(KeyCode.E) || Input.GetMouseButtonDown(0)) z.t = z.dur;
         float t = Mathf.Min(6f, z.t * (6f / 4.2f)); var B = BUFFS[z.key]; var col = Painter.Hex(B.c); var pot = Village.POT;
+        // first person: you walk up to the cauldron, the camera stays at your eyes and only the spoon shows in your hands
         float sx = pot.x - 1.35f, sz = pot.z, walk = Smooth(Mathf.Clamp01(t / 1.1f)), hh = HeroH();
-        var r = brewHero.root; float px = Mathf.Lerp(brewFrom.x, sx, walk), pz = Mathf.Lerp(brewFrom.y, sz, walk);
-        float yawWalk = Mathf.Atan2(sx - brewFrom.x, sz - brewFrom.y), yaw = t < 1.1f ? Mathf.LerpAngle(yawWalk * Mathf.Rad2Deg, 90, Mathf.Clamp01((t - .7f) / .4f)) * Mathf.Deg2Rad : Mathf.PI / 2;
-        r.At(px, 0, pz).RotY(yaw); r.Sc1(hh);
-        float step = t < 1.1f ? Mathf.Sin(t * 14) * .7f : 0; brewHero.legL.localRotation = R.EulerXYZ(step, 0, 0); brewHero.legR.localRotation = R.EulerXYZ(-step, 0, 0);
+        brewHero.root.Vis(false);
         float stir = Mathf.Clamp01((t - 1.1f) / .4f) * (t < 4.4f ? 1 : Mathf.Clamp01((4.8f - t) / .4f)), a = (t - 1.1f) * 5.5f;
-        float cheer = Mathf.Clamp01((t - 4.5f) / .3f);
-        // arms: forward on the spoon while stirring, then both up for the bottle
-        float ap = Mathf.Lerp(-.9f, -1.25f, stir) + Mathf.Sin(a) * .1f * stir; float armUp = Mathf.Lerp(ap, -2.7f, cheer);
-        brewHero.armL.localRotation = R.EulerXYZ(armUp, 0, .08f); brewHero.armR.localRotation = R.EulerXYZ(armUp, 0, -.08f); brewHero.head.localRotation = R.EulerXYZ(.15f * stir, 0, 0);
-        // the spoon: handle in his hands, tip circling inside the pot
-        brewSpoon.Vis(t > .8f && t < 4.9f);
-        var hand = V(r.localPosition.x + Mathf.Sin(yaw) * .62f * hh, 1.22f * hh + Mathf.Sin(a + 1) * .05f, r.localPosition.z + Mathf.Cos(yaw) * .62f * hh);
-        var tip = V(pot.x + Mathf.Cos(a) * .3f * stir, 1.35f, pot.z + Mathf.Sin(a) * .3f * stir); if (stir < 1) tip = Vector3.Lerp(hand + V(.9f, -.3f, 0), tip, stir);
+        var cam = Vector3.Lerp(Eye(), V(sx, 1.65f * hh, sz), walk); var look = V(pot.x, 1.5f, pot.z);
+        EzLook(cam, look);
+        // the spoon: handle held low and to the right of the view, tip circling inside the pot
+        var fwd = (look - cam).normalized; var rgt = Vector3.Cross(Vector3.up, fwd).normalized;
+        brewSpoon.Vis(t > .6f && t < 4.9f);
+        var hand = cam + fwd * .55f + rgt * .25f + V(0, -.4f + Mathf.Sin(a + 1) * .03f * stir, 0);
+        var tip = V(pot.x + Mathf.Cos(a) * .3f * stir, 1.35f, pot.z + Mathf.Sin(a) * .3f * stir); if (stir < 1) tip = Vector3.Lerp(hand + fwd * .6f + V(0, -.2f, 0), tip, stir);
         var d = tip - hand; float L = d.magnitude, ys = Mathf.Atan2(d.x, d.z), pitch = Mathf.Atan2(-d.y, hypot(d.x, d.z));
         brewSpoon.At(hand.x, hand.y, hand.z).RotY(ys); brewSpoonIn.Rot(pitch, 0, 0); brewSpoonIn.Sc3(1, 1, L / 1.6f);
         // the brew: swirls faster, turns the colour of the potion, bubbles wildly
@@ -154,8 +151,6 @@ public partial class Game
             if (!z.f1) { z.f1 = true; Sfx("power"); Sfx("perfect", 2); fx.Flare(pot.x, 1.9f, pot.z, B.c, 6, .5f); fx.Wave(pot.x, pot.z, B.c, 3); HUD.Flash(.3f); }
             float u = Mathf.Clamp01((t - 4.4f) / 1.1f); brewBottle.Vis(true); brewBottle.At(pot.x, 1.7f + Smooth(u) * 1.0f, pot.z).RotY(t * 3).Sc1(Smooth(Mathf.Clamp01(u * 3)) * 1.2f);
         }
-        // the camera: from your eyes to a three-quarter view of you and the pot
-        var end = V(pot.x - 3.4f, 2.4f, pot.z + 3.6f); EzLook(Vector3.Lerp(Eye(), end, Smooth(Mathf.Clamp01(t / 1.2f))), V(pot.x - .6f, 1.4f, pot.z));
         ezSub = t < 1.3f ? "" : t < 4.4f ? "Stirring the " + B.n.ToLower() + "..." : B.n + " is ready!";
         if (z.t >= z.dur)
         {
