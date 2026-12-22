@@ -404,7 +404,7 @@ public partial class Village
                 for (int k = 0; k < w.GetLength(0); k++)
                 {
                     float dur = w[k, 2];
-                    if (t < dur) { float u = Mathf.SmoothStep(0, 1, t / dur); x = Mathf.Lerp(px, w[k, 0], u); y = Mathf.Lerp(py, w[k, 1], u); mv = Mathf.Abs(w[k, 0] - px) > .01f || Mathf.Abs(w[k, 1] - py) > .01f; top = k == 4; if (k >= 5 && k <= 8) face = -1.5708f; if (k == 9) face = 0; if (k == 3 || k == 4) face = 1.5708f; if (mv && w[k, 1] != py) y += Mathf.Sin(u * Mathf.PI) * .12f; break; }
+                    if (t < dur) { float uu = Mathf.SmoothStep(0, 1, t / dur); x = Mathf.Lerp(px, w[k, 0], uu); y = Mathf.Lerp(py, w[k, 1], uu); mv = Mathf.Abs(w[k, 0] - px) > .01f || Mathf.Abs(w[k, 1] - py) > .01f; top = k == 4; if (k >= 5 && k <= 8) face = -1.5708f; if (k == 9) face = 0; if (k == 3 || k == 4) face = 1.5708f; if (mv && w[k, 1] != py) y += Mathf.Sin(uu * Mathf.PI) * .12f; break; }
                     t -= dur; px = w[k, 0]; py = w[k, 1];
                 }
                 v.g.localPosition = new Vector3(x, y, v.g.localPosition.z); v.g.localRotation = Quaternion.Euler(0, face * Mathf.Rad2Deg, 0);
