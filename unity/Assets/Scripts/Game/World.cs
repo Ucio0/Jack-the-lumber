@@ -556,29 +556,23 @@ public partial class World
         Slice(dMine, () =>
         {
             var g = Sc.Group(0, 0, -3.8f); var yellow = Kit.Shingle("#c9952a");
-            // a mine head built into the rock: tunnel mouth, scaffold decks, ladder and a winch
-            Kit.Outcrop(g, 0, -2.9f, 6.5f, 4.6f);
-            Kit.Box(g, 1.5f, 1.8f, .1f, black, -.9f, .9f, -1.7f);
-            foreach (var sx in new[] { -1, 1 }) Kit.Box(g, .22f, 2f, .22f, beam, -.9f + sx * .85f, 1f, -1.6f); Kit.Box(g, 2.1f, .24f, .26f, beam, -.9f, 2.05f, -1.6f);
-            foreach (var sx in new[] { -1, 1 }) foreach (var z in new[] { -1.2f, .9f }) Kit.Box(g, .2f, 2.6f, .2f, beam, sx * 2.1f, 1.3f, z);
-            Kit.Box(g, 4.5f, .12f, .2f, beam, 0, 2.55f, .9f);
-            foreach (var sx in new[] { -1, 1 }) Kit.Box(g, .1f, 1.3f, .1f, beam, sx * 1.65f, 2.1f, .9f).Rot(0, 0, sx * .8f);
-            Kit.Box(g, 4.8f, .12f, 1.5f, yellow, 0, 2.72f, .4f).Rot(.24f, 0, 0);
-            Kit.Box(g, 2.6f, .1f, 1.2f, plank, .6f, 3.25f, -.8f);
-            foreach (var x in new[] { -.6f, .6f, 1.8f }) Kit.Box(g, .09f, .6f, .09f, beam, x, 3.55f, -.25f); Kit.Box(g, 2.6f, .08f, .08f, beam, .6f, 3.85f, -.25f);
-            Kit.Box(g, 1.9f, .1f, 1.3f, yellow, -.3f, 4.25f, -1.2f).Rot(.3f, 0, 0);
-            foreach (var k in new[] { -1, 1 }) Kit.Box(g, .07f, 3.2f, .07f, beam, 2.55f + k * .22f, 1.55f, .8f).Rot(-.2f, 0, 0);
-            for (int i = 0; i < 9; i++) Kit.Box(g, .44f, .05f, .05f, beam, 2.55f, .2f + i * .33f, 1.11f - i * .067f);
-            Kit.Box(g, .18f, .18f, 2.6f, beam, -2.5f, 3.4f, -.1f).Rot(-.35f, 0, 0); Kit.Box(g, .03f, 1.4f, .03f, black, -2.5f, 3.1f, 1.1f); Kit.Box(g, .5f, .35f, .5f, iron, -2.5f, 2.3f, 1.1f);
-            Kit.Cog(g, .4f, -2.3f, 1.5f, .9f);
+            // a compact mine shed: a rock face with a tunnel mouth at the back, a short roof over the counter, a cart
+            var ra = Kit.Flat(0x8b8881, .98f); var rb = Kit.Flat(0x74716c, .98f); var rc = Kit.Flat(0x9d998f, .98f);
+            float[] rx = { -2.4f, -1.4f, -.4f, .6f, 1.6f, 2.5f }, rr = { .8f, .95f, 1.0f, .9f, .95f, .75f };
+            for (int i = 0; i < 6; i++) { var m = Sc.Mesh(Geo.Dodecahedron(rr[i]), i % 3 == 0 ? rb : i % 3 == 1 ? rc : ra, g); m.At(rx[i], rr[i] * .7f, -2.2f - (i % 2) * .2f); m.Rot(i, i * 2, 0); m.Sc3(1, 1f, .9f); }
+            for (int i = 0; i < 4; i++) { var m = Sc.Mesh(Geo.Dodecahedron(.6f), i % 2 == 0 ? rc : rb, g); m.At(-1.9f + i * 1.25f, 1.3f, -2.3f); m.Rot(i, 0, i); }
+            Kit.Box(g, 1.4f, 1.5f, .1f, black, -.9f, .75f, -1.55f);
+            foreach (var sx in new[] { -1, 1 }) Kit.Box(g, .2f, 1.6f, .2f, beam, -.9f + sx * .78f, .8f, -1.5f); Kit.Box(g, 1.95f, .22f, .24f, beam, -.9f, 1.65f, -1.5f);
+            foreach (var sx in new[] { -1, 1 }) { Kit.Box(g, .2f, 2.4f, .2f, beam, sx * 2.1f, 1.2f, .9f); Kit.Box(g, .2f, 2.4f, .2f, beam, sx * 2.1f, 1.2f, -.9f); Kit.Box(g, .2f, .2f, 1.9f, beam, sx * 2.1f, 2.4f, 0); }
+            Kit.Box(g, 4.9f, .12f, 2.3f, yellow, 0, 2.55f, 0).Rot(.14f, 0, 0);
             Kit.Box(g, 3.6f, .9f, .9f, stoneWall, 0, .45f, .5f); Kit.Box(g, 3.8f, .1f, 1f, plank, 0, .95f, .5f);
-            var cart = Sc.Group(-4, 0, -.6f, g); Sc.Box(1.7f, .7f, 1, iron, 0, .7f, 0, cart);
-            foreach (var sx in new[] { -1, 1 }) foreach (var sz in new[] { -1, 1 }) Sc.Cyl(.22f, .22f, .12f, black, sx * .6f, .25f, sz * .5f, cart, 14).Rot(Mathf.PI / 2, 0, 0);
-            for (int i = 0; i < 7; i++) { var c = Sc.Mesh(chunk, rockMats[i % 3], cart); c.At(rnd(-.6f, .6f), 1.1f + rnd(0, .1f), rnd(-.3f, .3f)); c.Sc1(rnd(1, 1.5f)); }
-            for (int i = 0; i < 6; i++) { var c = Sc.Mesh(chunk, rockMats[i % 2], root); c.At(3.4f + rnd(-.5f, .9f), .22f, -3.6f + rnd(-.5f, .5f)); c.Sc1(rnd(1.4f, 2.6f)); }
+            var cart = Sc.Group(-4f, 0, -.2f, g); Sc.Box(1.5f, .6f, .95f, iron, 0, .6f, 0, cart);
+            foreach (var sx in new[] { -1, 1 }) foreach (var sz in new[] { -1, 1 }) Sc.Cyl(.2f, .2f, .12f, black, sx * .55f, .2f, sz * .5f, cart, 14).Rot(Mathf.PI / 2, 0, 0);
+            for (int i = 0; i < 6; i++) { var c = Sc.Mesh(chunk, rockMats[i % 3], cart); c.At(rnd(-.5f, .5f), .98f, rnd(-.25f, .25f)); c.Sc1(rnd(1, 1.4f)); }
+            for (int i = 0; i < 5; i++) { float sc = rnd(1.4f, 2.2f); var c = Sc.Mesh(chunk, rockMats[i % 2], root); c.At(3.4f + rnd(-.3f, .5f) + i * .15f, .2f * sc * .8f, -3.0f + rnd(-.4f, .4f)); c.Sc1(sc); }
             CampProps();
-            var s = Kit.Board(g, "ORE DEPOT", 0, 2.25f, 1.35f); s.text = "Sell your ore here";
-            Kit.Emblem(g, "kiln", 1.6f, 3.3f, .7f);
+            var s = Kit.Board(g, "ORE DEPOT", 0, 2.1f, 1.35f); s.text = "Sell your ore here";
+            Kit.Emblem(g, "kiln", 1.6f, 3.0f, .7f);
         });
     }
 
