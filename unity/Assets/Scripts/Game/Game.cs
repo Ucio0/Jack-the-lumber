@@ -409,9 +409,9 @@ public partial class Game : MonoBehaviour
         switch (type)
         {
             case "coffee":
-                var red = Kit.Flat(0xd81818, .25f, .5f); var silver = Kit.Flat(0xd8dde2, .25f, .85f);
-                Sc.Cyl(.15f, .15f, .5f, red, 0, .27f, 0, p, 20); Sc.Cyl(.152f, .152f, .16f, silver, 0, .27f, 0, p, 20);
-                Sc.Cyl(.12f, .15f, .04f, silver, 0, .54f, 0, p, 20); Sc.Cyl(.15f, .12f, .04f, silver, 0, .01f, 0, p, 20);
+                var canRed = Kit.Flat(0xd81818, .25f, .5f); var canSilver = Kit.Flat(0xd8dde2, .25f, .85f);
+                Sc.Cyl(.15f, .15f, .5f, canRed, 0, .27f, 0, p, 20); Sc.Cyl(.152f, .152f, .16f, canSilver, 0, .27f, 0, p, 20);
+                Sc.Cyl(.12f, .15f, .04f, canSilver, 0, .54f, 0, p, 20); Sc.Cyl(.15f, .12f, .04f, canSilver, 0, .01f, 0, p, 20);
                 break;
             case "axe":
                 Sc.Mesh(Geo.Cylinder(.24f, .3f, .24f, 14), new[] { World.I.barkMats[0], World.I.stumpTop, World.I.stumpTop }, p).At(0, .12f, 0);
