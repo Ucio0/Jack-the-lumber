@@ -144,6 +144,7 @@ public static class Overlay
             { if (armed) { hardT = -9; back = null; open = null; Game.I.HardReset(); } else hardT = Time.realtimeSinceStartup; }
             y = dr.yMax;
         }
+        Text(new Rect(ix, y + 8, inner, 18), "Pixel effects by Will Tice / unTied Games", 11, mute, false, TextAnchor.MiddleCenter); y += 24;
         if (Button(new Rect(ix, y + 12, inner, 40), "Close", accent, accent, ink, true)) Close();
         y += 52 + 18;
         if (e.type == EventType.Repaint) lastH = y - y0;

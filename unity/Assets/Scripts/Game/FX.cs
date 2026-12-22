@@ -25,6 +25,7 @@ public class Spr
     public float size { get { return _size; } set { _size = value; m.SetFloat("_Size", value); } }
     public float opacity { get { return _op; } set { _op = value; m.SetFloat("_Opacity", value); } }
     public Color color { get { return _c; } set { _c = value; m.SetColor("_Color", value); } }
+    public void Frame(Texture map) { m.SetTexture("_MainTex", map); }
     public void Kill() { Object.Destroy(m); Object.Destroy(t.gameObject); }
 }
 
@@ -128,6 +129,28 @@ public class FX
         }
         while (dusts.Count > 70) { dusts[0].s.Kill(); dusts.RemoveAt(0); }
     }
+    // ---- the pixel-art smoke burst of a pickaxe hit: a strip of square frames played once
+    static Texture2D[] smoke; readonly List<Puff> bursts = new List<Puff>(); const float SMOKE_T = .5f;
+    static Texture2D[] Frames(string name)
+    {
+        var file = Resources.Load<TextAsset>("Effects/" + name); if (file == null) return new Texture2D[0];
+        var sheet = new Texture2D(2, 2); sheet.LoadImage(file.bytes); // read as raw bytes so import settings can't blur or resize it
+        int w = sheet.height; var frames = new Texture2D[sheet.width / w];
+        for (int i = 0; i < frames.Length; i++)
+        {
+            var t = new Texture2D(w, w, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
+            t.SetPixels(sheet.GetPixels(i * w, 0, w, w)); t.Apply(); frames[i] = t;
+        }
+        Object.Destroy(sheet); return frames;
+    }
+    public void RockSmoke(float px, float py, float pz, float size)
+    {
+        if (smoke == null || smoke.Length == 0 || smoke[0] == null) smoke = Frames("rock_smoke");
+        if (smoke.Length == 0) return;
+        var s = Spr.Make(smoke[0], false, true); s.color = Color.white; s.t.localPosition = V(px, py, pz); s.size = size;
+        bursts.Add(new Puff { s = s });
+    }
+
     public void Wave(float px, float pz, int color, float size)
     {
         var mat = M.Basic(C(color), additive: true, doubleSide: true); var m = Sc.Mesh(waveGeo, mat, null, false); m.At(px, .12f, pz);
@@ -142,6 +165,12 @@ public class FX
             var f = flashes[i]; f.t += dt / f.life; float u = Mathf.Min(1, f.t);
             f.s.size = f.size * (.3f + .7f * Mathf.Sqrt(u)); f.s.opacity = Mathf.Pow(1 - u, 1.6f);
             if (f.t >= 1) { f.s.Kill(); flashes.RemoveAt(i); }
+        }
+        for (int i = bursts.Count - 1; i >= 0; i--)
+        {
+            var b = bursts[i]; b.t += dt / SMOKE_T;
+            if (b.t >= 1) { b.s.Kill(); bursts.RemoveAt(i); }
+            else b.s.Frame(smoke[(int)(b.t * smoke.Length)]);
         }
         for (int i = chips.Count - 1; i >= 0; i--)
         {
