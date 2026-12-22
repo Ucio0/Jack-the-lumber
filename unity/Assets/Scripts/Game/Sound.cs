@@ -1,13 +1,12 @@
 using UnityEngine;
 using static R;
 
-// The synthesized sounds and the generative music of index.html (sfx, bossMusic, musicTick).
+// The synthesized sounds of index.html (sfx).
 public static class Snd
 {
     static int bus = Synth.UI;
     static void T(float f, float dur, float vol, string type = "sine", float to = 0, float delay = 0) { if (Synth.I != null) Synth.I.Tone(f, dur, vol, Synth.Wave(type), to, delay, bus); }
     static void H(float f, float dur, float vol, string type = "lowpass", float delay = 0, float q = 1) { if (Synth.I != null) Synth.I.Hiss(f, dur, vol, type, delay, q, bus); }
-    static void P(float f, float dur, float vol, float delay = 0) { if (Synth.I != null) Synth.I.Pad(f, dur, vol, delay); }
 
     public static void Play(string name, float v = 1)
     {
@@ -17,6 +16,16 @@ public static class Snd
             case "pick": { bus = Synth.FX; float k = rnd(.95f, 1.06f); T(2100 * k, .16f, .12f, "square", 2050 * k); T(3150 * k, .22f, .12f); T(190, .09f, .4f, "triangle", 80); H(2500, .06f, .45f, "bandpass"); break; }
             case "creak": bus = Synth.FX; T(190, 1.2f, .09f * v, "sawtooth", 55); for (int i = 0; i < 7; i++) H(1800, .05f, .3f * v, "bandpass", i * i * .022f, 6); break;
             case "howl": bus = Synth.FX; T(300, .5f, .12f, "triangle", 590); T(590, 1, .16f, "triangle", 340, .45f); T(595, 1, .06f, "sine", 344, .48f); break;
+            case "victory": // a carnival win: fanfare, ringing bells and a shower of coins
+                bus = Synth.UI;
+                {
+                    float[] fs = { 523, 523, 523, 659, 784, 1047 }, at = { 0, .11f, .22f, .33f, .5f, .72f };
+                    for (int i = 0; i < fs.Length; i++) { T(fs[i], i == 5 ? 1.5f : .15f, .24f, "triangle", fs[i], at[i]); T(fs[i] * 2, i == 5 ? 1 : .12f, .07f, "square", fs[i] * 2, at[i]); }
+                    T(1319, 1.4f, .16f, "triangle", 1319, .72f); T(1568, 1.4f, .13f, "sine", 1568, .72f); T(80, .6f, .5f, "sine", 40, .72f); H(7000, .8f, .12f, "highpass", .72f);
+                    for (int i = 0; i < 20; i++) { float q = i % 2 == 0 ? 1976 : 2637; T(q, .09f, .11f, "sine", q, .85f + i * .07f); }
+                    for (int i = 0; i < 36; i++) { T(rnd(2400, 4600), .09f, .07f, "sine", rnd(2000, 3400), 1 + i * .045f); H(6000, .03f, .06f, "highpass", 1 + i * .045f); }
+                }
+                break;
             case "crash": bus = Synth.FX; H(420, 1, 1 * v); T(95, .6f, .7f * v, "sine", 35); H(2600, .7f, .18f * v, "highpass", .04f); break;
             case "shatter": bus = Synth.FX; H(900, .45f, .9f * v, "bandpass", 0, .7f); T(120, .3f, .6f * v, "triangle", 45); for (int i = 0; i < 9; i++) H(rnd(1500, 4500), .05f, .35f * v, "bandpass", rnd(.02f, .4f), 5); break;
             case "hookThrow": bus = Synth.FX; H(2600, .18f, .4f, "bandpass", 0, 2); T(420, .22f, .1f, "sawtooth", 1500); break;
@@ -60,30 +69,10 @@ public static class Snd
         else H(rnd(500, 900), .08f, .12f);
     }
 
-    // ---------- music: slow pads that follow the realm, and a driving loop during boss fights
-    static float musicT = 1.2f, bossT, birdT = 4; static int chordI, bossBeat;
+    // ---------- birds now and then (the music itself is in Music.cs)
+    static float birdT = 4;
     public static void Tick(float dt)
     {
         if ((birdT -= dt) <= 0) { birdT = rnd(3, 9); Play("bird"); }
-        if ((bossT -= dt) <= 0) { bossT = .26f; BossMusic(); }
-        if ((musicT -= dt) <= 0) { musicT = 7.5f; MusicTick(); }
-    }
-    static bool Quiet { get { return Synth.muted || Settings.music <= 0 || !Application.isFocused; } }
-    static void BossMusic()
-    {
-        var b = Game.bs; if (Quiet || b == null || b.dead) return; bus = Synth.MUSIC;
-        float root = b.rock ? 73.4f : 82.4f; int[] pat = { 0, 0, 3, 0, 5, 0, 3, 7 }; int i = bossBeat++ % 8; float f = root * Mathf.Pow(2, pat[i] / 12f);
-        T(f, .26f, .14f, "sawtooth", f * .97f); if (i % 2 == 0) T(62, .18f, .5f, "sine", 38); if (i % 4 == 2) H(1800, .12f, .3f, "bandpass", 0, 1.5f); H(6000, .04f, .08f, "highpass");
-        if (i == 0) { P(root, 3, .06f); P(root * 1.5f, 3, .04f); }
-        if (b.enraged) T(f * 2, .12f, .06f, "square");
-    }
-    static void MusicTick()
-    {
-        if (Quiet || (Game.bs != null && !Game.bs.dead)) return;
-        string r = Game.realm; int[] sc = r == "mine" ? new[] { 0, 3, 5, 7, 10 } : r == "herb" ? new[] { 0, 2, 4, 6, 9 } : new[] { 0, 2, 4, 7, 9 }; float root = r == "mine" ? 110 : r == "wood" ? 146.8f : 130.8f;
-        int prog = new[] { 0, 3, 1, 4, 2 }[chordI++ % 5];
-        for (int k = 0; k < 3; k++) { int n = sc[(prog + k * 2) % 5] + (prog + k * 2 >= 5 ? 12 : 0); P(root * Mathf.Pow(2, n / 12f), 9, .05f, k * .35f); }
-        P(root / 2, 10, .06f);
-        if (Random.value < .7f) { int n = sc[Random.Range(0, 5)] + 12; P(root * 2 * Mathf.Pow(2, n / 12f), 3.5f, .03f, rnd(1, 5)); }
     }
 }

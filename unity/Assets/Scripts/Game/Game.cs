@@ -44,6 +44,7 @@ public partial class Game : MonoBehaviour
         cam = cg.AddComponent<Camera>(); cam.fieldOfView = 72; cam.nearClipPlane = .1f; cam.farClipPlane = 400; cam.allowHDR = true; cam.allowMSAA = true;
         cam.clearFlags = CameraClearFlags.SolidColor; cam.backgroundColor = C(0xac9c88); cam.cullingMask = ~(1 << Hands.LAYER | 1 << Hero.LAYER);
         cg.AddComponent<AudioListener>(); cg.AddComponent<Synth>(); cg.AddComponent<AmbientOcclusion>();
+        MusicSetup();
         wld.sun.cullingMask = ~(1 << Hands.LAYER | 1 << Hero.LAYER);
         hands = new Hands(wld, cam);
         // world and hands render into one HDR target; a last camera runs the post chain to the screen
@@ -675,7 +676,7 @@ public partial class Game : MonoBehaviour
         float rdt = Mathf.Clamp(Time.unscaledDeltaTime, 0, .05f), dt = rdt; if (slowT > 0) { slowT -= rdt; dt = rdt * .28f; }
         Inputs();
         me.fovK *= Mathf.Exp(-9 * rdt);
-        Tick(Overlay.Frozen ? 0 : dt); Snd.Tick(rdt); Hero.Tick(Overlay.open == "creator" || Overlay.open == "mirror");
+        Tick(Overlay.Frozen ? 0 : dt); Snd.Tick(rdt); MusicPlay(rdt); Hero.Tick(Overlay.open == "creator" || Overlay.open == "mirror");
         float amt = hook != null ? 0 : Mathf.Min(1, hypot(me.vx, me.vz) / 5);
         me.kick *= Mathf.Exp(-9 * dt);
         PoseCam(); var cp = camP; var cr = camQ;
