@@ -485,7 +485,7 @@ public partial class World
             Sc.Cyl(.17f, .17f, .02f, h, 0, .05f, 0, head, 20); Sc.Ball(.035f, glow, 0, .1f, .145f, head);
         }
         else if (hat == "cap") { Sc.Mesh(Geo.Sphere(.145f, 20, 10, 0, TAU, 0, Mathf.PI / 2), apron, head).At(0, .05f, 0); Sc.Box(.16f, .02f, .1f, apron, 0, .06f, .15f, head); }
-        else { Sc.Mesh(Geo.Sphere(.148f, 20, 10, 0, TAU, 0, Mathf.PI / 2), M.Std(map: Tex.Cloth("#a8521f")), head).At(0, .04f, 0); Sc.Cyl(.15f, .15f, .045f, leather, 0, .05f, 0, head, 20); }
+        else if (hat != "none") { Sc.Mesh(Geo.Sphere(.148f, 20, 10, 0, TAU, 0, Mathf.PI / 2), M.Std(map: Tex.Cloth("#a8521f")), head).At(0, .04f, 0); Sc.Cyl(.15f, .15f, .045f, leather, 0, .05f, 0, head, 20); }
         return g;
     }
 

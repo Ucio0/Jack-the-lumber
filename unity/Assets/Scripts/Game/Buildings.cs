@@ -8,7 +8,7 @@ using static Kit;
 public partial class Village
 {
     Transform carriage, flywheel, craneArm, rope, boulder, ram; readonly List<Transform> cogs = new List<Transform>(); Transform grind;
-    class Keeper { public Transform g, arm0, arm1, tool, leg0, leg1; public float speed, hit; public bool grind, climb; }
+    class Keeper { public Transform g, arm0, arm1, tool, leg0, leg1; public float speed, hit; public bool grind, climb, sniff; public Transform head; public float baseZ; }
     readonly List<Keeper> keepers = new List<Keeper>();
 
     Transform At(float x, float z) { return Sc.Group(x, 0, z); }
@@ -370,25 +370,42 @@ public partial class Village
         HerbSeller();
     }
 
-    // the herbalist behind the counter of the herb hut: he crushes herbs in a mortar with a pestle
+    // Esco behind the bar of Esco's Bar (the herb hut): a stocky man with thick dark wavy hair, a big moustache, heavy brows and an open white collar under a brown jacket.
+    // Three lines of crushed herbs lie on the bar (green, blue, white) and he leans down to smell one after another, forever.
     void HerbSeller()
     {
         var root = Sc.Group(); W.dHerb.Add(root);
-        var green = M.Std(map: Tex.Cloth("#4f7a3a")); var stone = M.Std(0x8d877c, rough: .8f); var dark = M.Std(0x24301c, rough: 1);
-        var p = W.Person(W.apron, "cap"); p.SetParent(root, false); p.At(0, 0, -4.15f);
-        var arms = new List<Transform>(); foreach (Transform c in p) if (c.name == "g" && Mathf.Abs(c.localPosition.y - 1.43f) < .01f) arms.Add(c);
-        // a green apron over the front and a leather strap across it
-        Box(p, .34f, .52f, .03f, green, 0, 1.12f, .15f); Box(p, .3f, .05f, .035f, W.leather, 0, 1.4f, .155f);
-        Sc.Ball(.07f, W.hair, 0, 1.64f, .07f, p, 1.1f, 1.3f, .7f);
-        // the pestle in his right hand; the left hand steadies the bowl
-        var tool = Sc.Group(0, -.66f, 0, arms[1]);
-        Cyl(tool, .026f, .04f, .27f, W.beam, 0, -.1f, 0, 10); Sc.Ball(.045f, W.beam, 0, -.24f, 0, tool);
-        // the mortar on the counter: a stone bowl with green paste, and a few leaves round it
-        var bowl = Sc.Group(.33f, 1.0f, -3.5f, root);
-        Cyl(bowl, .17f, .12f, .17f, stone, 0, .08f, 0, 16); Cyl(bowl, .19f, .19f, .03f, stone, 0, .165f, 0, 16); Cyl(bowl, .13f, .13f, .01f, dark, 0, .178f, 0, 16);
-        Sc.Ball(.1f, green, 0, .17f, 0, bowl, 1, .35f, 1);
-        for (int i = 0; i < 4; i++) { float a = i * 1.6f + .4f; Sc.Ball(.04f, green, Mathf.Cos(a) * .3f, .02f, Mathf.Sin(a) * .22f, bowl, 1.5f, .25f, 1); }
-        keepers.Add(new Keeper { g = p, arm0 = arms[0], arm1 = arms[1], tool = tool, speed = 5f, grind = true });
+        var jacket = M.Std(map: Tex.Cloth("#7a6552")); var shirt = M.Std(0xf2efe6, rough: .8f); var hairM = M.Std(0x1c120c, rough: .9f); var skin = W.skin;
+        var p = W.Person(jacket, "none"); p.SetParent(root, false); float baseZ = -4.5f; p.At(0, 0, baseZ); p.Sc3(1.08f, 1f, 1.08f);
+        var arms = new List<Transform>(); Transform head = null;
+        foreach (Transform c in p) { if (c.name == "g" && Mathf.Abs(c.localPosition.y - 1.43f) < .01f) arms.Add(c); if (Mathf.Abs(c.localPosition.y - 1.73f) < .01f) head = c; }
+        // open collar: a white shirt front with a skin V, lapels and a collar
+        Box(p, .2f, .5f, .03f, shirt, 0, 1.17f, .165f); Box(p, .09f, .22f, .035f, skin, 0, 1.36f, .17f).Rot(0, 0, 0);
+        foreach (var sd in new[] { -1, 1 })
+        {
+            Box(p, .1f, .3f, .035f, jacket, sd * .13f, 1.2f, .17f).Rot(0, 0, sd * .12f);
+            Box(p, .1f, .06f, .04f, shirt, sd * .08f, 1.5f, .15f).Rot(0, 0, sd * -.5f);
+        }
+        // head: wavy dark hair swept to the sides, thick moustache, heavy brows, full cheeks
+        Sc.Ball(.15f, hairM, 0, .035f, -.015f, head, 1.08f, 1f, 1.02f); Sc.Ball(.1f, hairM, 0, .1f, .06f, head, 1.4f, .5f, .9f);
+        foreach (var sd in new[] { -1, 1 })
+        {
+            Sc.Ball(.07f, hairM, sd * .125f, .02f, .0f, head, .8f, 1.3f, 1f); Sc.Ball(.05f, hairM, sd * .1f, -.05f, -.04f, head, 1, 1.2f, 1);          // waves over the ears
+            Box(head, .06f, .018f, .025f, hairM, sd * .045f, .06f, .12f).Rot(0, 0, sd * -.15f);                                                      // heavy brows
+            Sc.Ball(.05f, skin, sd * .09f, -.045f, .075f, head, 1, 1, .8f);                                                                           // full cheeks
+            Box(head, .03f, .06f, .028f, hairM, sd * .06f, -.08f, .115f);                                                                             // moustache ends droop
+        }
+        Box(head, .13f, .035f, .03f, hairM, 0, -.058f, .12f);                                                                                          // the big moustache
+        // three lines of crushed herbs along the bar: green, blue and white
+        var line = new[] { M.Std(0x5fd04a, emissive: 0x1a5a10, rough: .9f), M.Std(0x4aa8ff, emissive: 0x104a90, rough: .9f), M.Std(0xf4f4ee, emissive: 0x505050, rough: .9f) };
+        for (int i = 0; i < 3; i++)
+        {
+            float x = -.7f + i * .7f; Box(root, .06f, .012f, .5f, W.black, x, .978f, -3.5f);                                                          // a dark mat under each line
+            Box(root, .035f, .014f, .46f, line[i], x, .99f, -3.5f);
+            for (int k = 0; k < 7; k++) Sc.Ball(.012f, line[i], x + rnd(-.05f, .05f), .985f, -3.5f + rnd(-.25f, .25f), root);
+        }
+        var bottle = M.Std(0x2a5a3a, rough: .2f); foreach (var bx in new[] { -1.45f, 1.45f }) { Cyl(root, .06f, .06f, .26f, bottle, bx, 1.1f, -3.4f, 10); Cyl(root, .025f, .03f, .12f, bottle, bx, 1.29f, -3.4f, 8); }
+        keepers.Add(new Keeper { g = p, arm0 = arms[0], arm1 = arms[1], head = head, sniff = true, baseZ = baseZ });
     }
 
     void KeeperTick()
@@ -411,6 +428,19 @@ public partial class Village
                 float sw = mv ? Mathf.Sin(Game.clock * 4) * .5f : 0;
                 v.leg0.localRotation = R.EulerXYZ(sw, 0, 0); v.leg1.localRotation = R.EulerXYZ(-sw, 0, 0);
                 v.arm0.localRotation = R.EulerXYZ(top ? -2.8f : -sw * .6f, 0, top ? -.3f : -.08f); v.arm1.localRotation = R.EulerXYZ(top ? -2.8f : sw * .6f, 0, top ? .3f : .08f);
+                continue;
+            }
+            if (v.sniff)
+            {   // every line in turn: slide over it, lean down, a long sniff along it, straighten up, head back and rub the nose
+                float T = Game.clock % 18f, t = T % 6f; int li = (int)(T / 6f), prev = (li + 2) % 3; float[] lx = { -.7f, 0, .7f };
+                float x = t < 1 ? Mathf.Lerp(lx[prev], lx[li], Mathf.SmoothStep(0, 1, t)) : lx[li];
+                float lean = t < 1 ? 0 : t < 2 ? Mathf.SmoothStep(0, 1, t - 1) : t < 3.4f ? 1 : t < 4.2f ? 1 - Mathf.SmoothStep(0, 1, (t - 3.4f) / .8f) : 0;
+                float slide = t > 2 && t < 3.4f ? Mathf.Lerp(-.2f, .2f, (t - 2) / 1.4f) : t >= 3.4f ? .2f : -.2f; if (lean <= 0) slide = 0;
+                float tilt = t > 4.2f ? Mathf.Sin(Mathf.Clamp01((t - 4.2f) / 1.8f) * Mathf.PI) : 0;
+                v.g.localPosition = new Vector3(x + slide * lean, -.3f * lean, v.baseZ); v.g.localRotation = Quaternion.Euler(30 * lean, 0, 0);
+                v.head.localRotation = Quaternion.Euler(-24 * tilt + (t > 2 && t < 3.4f ? Mathf.Sin(t * 22) * 3 : 0) - 8 * lean, Mathf.Sin(t * 26) * 5 * tilt, 0);
+                v.arm0.localRotation = R.EulerXYZ(-1.2f, 0, -.1f);
+                v.arm1.localRotation = Quaternion.Slerp(R.EulerXYZ(-1.2f, 0, .1f), R.EulerXYZ(-2.4f, 0, .5f), tilt);
                 continue;
             }
             if (v.grind)
