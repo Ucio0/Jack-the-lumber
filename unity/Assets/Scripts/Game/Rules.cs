@@ -118,7 +118,7 @@ public static partial class Data
         {"Homeowner","home"},{"Village","people"},{"Fifth house","home"},{"Full village","trophy"},{"Jeweller's friend","ring"},{"Forged","anvil"},{"Gear up","cap"},{"Full kit","shirt"},{"Pet owner","dog"},
         {"When the pigs fly","flyboar"},{"Well there goes one life","flycat"},{"What the dog doin","flydog"},{"THEY CAN DO THAT?","flysalamander"},{"where is Daniel?","o7"},{"MODS!","mop"},
         {"Green fingers","herb"},{"Herbalist","sickle"},{"Master alchemist","cauldron"},
-        {"Pathfinder","compass"},{"Trailblazer","boots"},{"Halfway there","map"},{"Deep delver","compass"},{"Valley master","trophy"},{"Reborn","acorn"},{"Master angler","fish"},{"Relic hunter","urn"},{"Rebirth three times","acorn"},{"Acorn hoarder","acorn"}};
+        {"Pathfinder","compass"},{"Trailblazer","boots"},{"Halfway there","map"},{"Deep delver","compass"},{"Valley master","trophy"},{"Reborn","acorn"},{"Master angler","fish"},{"When to fish","whale"},{"Relic hunter","urn"},{"Rebirth three times","acorn"},{"Acorn hoarder","acorn"}};
     public static bool HiddenAch(string n) { return n == "When the pigs fly" || n == "Well there goes one life" || n == "What the dog doin" || n == "THEY CAN DO THAT?" || n == "where is Daniel?" || n == "MODS!"; }
     public static string AchIcon(string n) { string k; return ACH_ICON.TryGetValue(n, out k) ? k : "trophy"; }
     public static readonly (string n, string d, Func<State, bool> ok, int c)[] ACH = {
@@ -139,7 +139,8 @@ public static partial class Data
         ("THEY CAN DO THAT?","Pet your salamander 30 times in a row, sending it flying",S=>Game.petFlew=="salamander",1000),
         ("Master angler","Catch every kind of fish",S=>S.fishDex.Count>=Fish.ALL.Length,25000),
         ("where is Daniel?","Shoot Daniel from the ballista",S=>S.daniel>0||State.Get(S.dx,"danielDone")>0,1000),
-        ("MODS!","Turn off the streamer's computer",S=>State.Get(S.dx,"mods")>0,1000)};
+        ("MODS!","Turn off the streamer's computer",S=>State.Get(S.dx,"mods")>0,1000),
+        ("When to fish","Catch the whale",S=>State.Get(S.dx,"whale")>0,5000)};
 }
 
 // The bonus and cost formulas, word for word from index.html.
