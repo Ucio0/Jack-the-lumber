@@ -75,13 +75,13 @@ public partial class Game
         var c = World.Polar(World.GateAngle(D), 46); var g = Sc.Group(); int k = D.k; float sz = D.size; bool rock = D.rock;
         var mat = D.herb ? wld.HerbMat(k, 1) : rock ? wld.distRock[di] : wld.barkMats[k]; var B = new Boss { D = D, di = di, k = k, herb = D.herb, rock = rock, mat = mat, g = g, boss = true, d = di, x = c.x, z = c.y, sx = c.x, sz = c.y, s = sz, rm = 1 + D.ri * .1f, state = "up", name = BNAME[D.herb ? 2 : rock ? 1 : 0][k] };
         if (D.herb) BuildHerbBoss(B, D, g); else if (!rock) BuildTreeBoss(B, D, g); else BuildRockBoss(B, D, g, mat);
-        B.max = B.hp = Mathf.Round(70 * (1 + .8f * Mathf.Min(D.ri + 1, 12)) * Rules.Hs() * (D.herb ? 2.5f + D.ri * .2f : 1)); // herb guardians are a late-game fight
+        B.max = B.hp = Mathf.Round(D.herb ? 70 * (1 + .8f * Mathf.Min(D.ri + 1, 12)) * Rules.Hs() * (2.5f + D.ri * .2f) : (30 + 1.2f * D.ri) * (D.rock ? Data.ROCKS : Data.KINDS)[D.k].hp * D.hp * Rules.Hs()); // herb guardians are a late-game fight
         if (D.herb) B.rm = 1.5f + D.ri * .14f;
         g.At(c.x, 0, c.y); bs = B;
         var A = (D.herb ? ABIL_HERB : rock ? ABIL_MINE : ABIL_WOOD)[D.ri]; B.ab = A; StartCoroutine(HUD.Later(.6f, () => HUD.Toast("Guardian ability: " + A.n + " - " + A.d, 5)));
         me.hpMax = HpMax(); me.hp = me.hpMax; B.cine = true; g.Sc1(.02f); StartCine(); wld.PaintGates();
     }
-    float HpMax() { return 100 + 8 * Rules.Cl() + Rules.GearHp(); }
+    float HpMax() { return 100 + 8 * Rules.Cl() + Rules.GearHp(); } // GearHp includes the Tough hide upgrade
     void StartCine()
     {
         cine = new Cine { a0 = Mathf.Atan2(-bs.x, -bs.z) + .42f };
@@ -170,7 +170,7 @@ public partial class Game
     void AbilityTick(float dt)
     {
         var a = bs.ab; if (a == null || bs.dead) return;
-        float dd = hypot(me.x - bs.x, me.z - bs.z), dps = (a.dust > 0 ? a.dust : a.scorch) * (1 + bs.D.ri * .25f) * bs.rm;
+        float dd = hypot(me.x - bs.x, me.z - bs.z), dps = (a.dust > 0 ? a.dust : a.scorch) * (1 + bs.D.ri * .06f) * bs.rm;
         if (a.dust > 0 && dd < bs.r + 14)
         {
             if ((bs.dp -= dt) <= 0) { bs.dp = .1f; fx.Dust(me.x + rnd(-3, 3), rnd(.3f, 2.6f), me.z + rnd(-3, 3), 2, a.col, 1.4f, 1.2f); }
