@@ -380,7 +380,7 @@ public partial class Game
             for (int d = 1; d <= 4; d++) if (!Hunt.Beaten(d - 1)) { var sp = HuntSpot(d) * (25.3f / 42f); if (hypot(me.x - sp.x, me.z - sp.y) < 5) { hGateT = 6; HUD.Toast("Thorns block the bridge to the " + HDIR[d] + ". Defeat " + Hunt.K[d - 1].boss + " first", 4); Sfx("deny"); break; } }
         if ((hSpawnT -= dt) <= 0)
         {
-            hSpawnT = .6f; var cnt = new int[5]; foreach (var b in beasts) if (!b.dead && !b.boss) cnt[b.tier]++;
+            hSpawnT = .6f / (1 + S.pk["soil"] * .08f); var cnt = new int[5]; foreach (var b in beasts) if (!b.dead && !b.boss) cnt[b.tier]++;
             for (int d = 0; d <= Mathf.Min(cur, 4); d++)
             {
                 if (cnt[d] >= (d == 0 ? 8 : 6)) continue;

@@ -35,7 +35,7 @@ public static partial class Data
         new Perk{k="head",b="village",i="gift",n="Head start",d=l=>"Begin each run with "+l*150+" coins",max=8,c=1,g=1,req="gold"},
         new Perk{k="meals",b="village",i="stew",n="Hearty meals",d=l=>"Helpers work "+l*8+"% faster",max=10,c=1,g=1,req="head"},
         new Perk{k="beds",b="village",i="bed",n="Cozy beds",d=l=>"+"+l+" helper bed"+(l==1?"":"s")+" once a house stands",max=4,c=3,g=2,req="meals"},
-        new Perk{k="soil",b="time",i="seeds",n="Fertile soil",d=l=>"Trees and rocks regrow "+l*8+"% faster",max=8,c=1,g=1},
+        new Perk{k="soil",b="time",i="seeds",n="Fertile soil",d=l=>"Trees, rocks and herbs regrow, and hunted beasts return, "+l*8+"% faster",max=8,c=1,g=1},
         new Perk{k="feet",b="time",i="shoe",n="Fleet feet",d=l=>"Walk "+l*5+"% faster",max=6,c=2,g=1,req="soil"},
         new Perk{k="dream",b="time",i="moon",n="Sleepless village",d=l=>"+"+l*25+"% helper earnings while you are elsewhere",max=4,c=3,g=2,req="feet"},
         new Perk{k="wages",b="village",i="coin",n="Crew contracts",d=l=>"Helpers earn "+l*6+"% more",max=8,c=2,g=3,req="beds"},
