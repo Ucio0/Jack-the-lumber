@@ -31,8 +31,8 @@ public partial class Game
             return c * (.86f + .28f * Sculpt.Noise(p * 31));
         };
         w.body = s.Skin(.026f, coat);
-        if (boss) for (int i = 0; i < 6; i++) { var q = s.Top(0, .4f - i * .14f, 2f); float len = .28f - Mathf.Abs(i - 1.5f) * .03f; s.Spike(w.body, q - P3(0, .03f, 0), q + P3(0, len, -len * .8f), .042f, tooth); }
         s.Fur(w.body, 2100, .085f, p => p.z > .1f && p.y > .68f ? 1.55f : 1, P3(0, -.55f, -1), .0105f, 7);   // the mane is longest
+        if (boss) for (int i = 0; i < 6; i++) { var q = s.Top(0, .4f - i * .14f, 2f); float len = .28f - Mathf.Abs(i - 1.5f) * .03f; s.Spike(w.body, q - P3(0, .03f, 0), q + P3(0, len, -len * .8f), .042f, tooth); }
         // head: heavy brow, long muzzle, jaws wide open
         var h = new Sculpt();
         h.Cap(P3(0, -.01f, -.2f), P3(0, 0, -.02f), .14f, .13f); h.Ell(0, .02f, .02f, .15f, .13f, .14f);
