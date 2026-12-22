@@ -166,9 +166,40 @@ public static partial class Rules
     public static float ArtQ(Carving x) { return .75f + .5f * ArtQuality(x) / 100f; }
     public static string ArtText(Carving x) { return "+" + Mathf.Round(x.bv * ArtQ(x) * 1000) / 10 + System.Text.RegularExpressions.Regex.Replace(x.d, @"^\+\d+(\.\d+)?", ""); }
     public static float AccV(Acc p) { return (p.t == "necklace" ? .12f : .06f) * (.75f + .5f * p.q / 100f); } // quality 0..100: x0.75 .. x1.25
-    public static float BonusDmg() { float a = ArtB("dmg"); foreach (var p in S.acc) if (p.on == "me" && p.s == "diamond") a += AccV(p); return a; }
-    public static float BonusLuck() { float a = ArtB("luck"); foreach (var p in S.acc) if (p.on == "me" && p.s == "emerald") a += AccV(p) * .8f; return a; }
-    public static float BonusWalk() { return ArtB("walk"); }
+    public static float BonusDmg() { float a = ArtB("dmg") + ModSum("me", "dmg"); foreach (var p in S.acc) if (p.on == "me" && p.s == "diamond") a += AccV(p); return a; }
+    public static float BonusLuck() { float a = ArtB("luck") + ModSum("me", "luck"); foreach (var p in S.acc) if (p.on == "me" && p.s == "emerald") a += AccV(p) * .8f; return a; }
+    public static float BonusWalk() { return ArtB("walk") + ModSum("me", "walk"); }
+    public static float BonusSwing() { return ModSum("me", "spd"); }
+    // ---- accessory modifiers: rolled when a piece is crafted, stored as "dmg:3.4,spd:2.1" (percent)
+    public static readonly (string k, string n, float lo, float hi)[] ACCMOD = { ("dmg", "damage", 2, 6), ("spd", "swing speed", 2, 5), ("luck", "lucky hits", 1, 4), ("walk", "walk speed", 2, 5) };
+    public static string RollMods(string type, int q)
+    {
+        var pool = new List<(string k, string n, float lo, float hi)>(ACCMOD); var l = new List<string>(); int n = type == "necklace" ? 3 : 2; float scale = (type == "necklace" ? 1.6f : 1f) * (.6f + .8f * q / 100f);
+        for (int i = 0; i < n && pool.Count > 0; i++) { int j = UnityEngine.Random.Range(0, pool.Count); var m = pool[j]; pool.RemoveAt(j); float v = Mathf.Round(Mathf.Lerp(m.lo, m.hi, UnityEngine.Random.value) * scale * 10) / 10f; l.Add(m.k + ":" + v.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)); }
+        return string.Join(",", l);
+    }
+    public static float Mod(Acc p, string k)
+    {
+        if (string.IsNullOrEmpty(p.mods)) return 0;
+        foreach (var part in p.mods.Split(',')) { var kv = part.Split(':'); if (kv.Length == 2 && kv[0] == k && float.TryParse(kv[1], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var v)) return v / 100f; }
+        return 0;
+    }
+    public static float ModSum(string who, string k) { float a = 0; foreach (var p in S.acc) if (p.on == who) a += Mod(p, k); return a; }
+    public static string AccText(Acc p)
+    {
+        var l = new List<string>(); float b = AccV(p) * (p.s == "emerald" ? .8f : 1);
+        l.Add("+" + Mathf.Round(b * 1000) / 10 + "% " + (p.s == "diamond" ? "damage" : "lucky hits"));
+        foreach (var m in ACCMOD) { float v = Mod(p, m.k); if (v > 0) l.Add("+" + Mathf.Round(v * 1000) / 10 + "% " + m.n); }
+        return string.Join(", ", l);
+    }
+    // put a piece on a wearer ("me" or a worker id): 2 rings and 1 necklace each. A full slot gives up its first piece. Pressing it again takes it off.
+    public static void AccEquip(Acc p, string who)
+    {
+        if (p.on == who) { p.on = null; return; }
+        int lim = p.t == "necklace" ? 1 : 2; var on = S.acc.FindAll(q => q.on == who && q.t == p.t && q != p);
+        while (on.Count >= lim) { on[0].on = null; on.RemoveAt(0); }
+        p.on = who;
+    }
     public static string CosEq(string c) { return S.cosEq.TryGetValue(c, out var v) ? v : Data.COS[c].items[0].id; }
     public static CosItem CosNow(string c) { var id = CosEq(c); foreach (var it in Data.COS[c].items) if (it.id == id) return it; return Data.COS[c].items[0]; }
     public static float ToolB(int i) { return S.cosEq.TryGetValue("tool", out var id) && Data.TOOLB.TryGetValue(id, out var b) ? (i == 0 ? b.dmg : b.spd) : 0; }
@@ -231,7 +262,7 @@ public static partial class Rules
     }
     public static float GloveB(int i) { return CosB(GLOVB, "glove", i); }
     public static float RoofB(int i) { return CosB(ROOFB, "roof", i) + CosB(LAMPB, "lamp", i); }
-    public static float BonusHelp(Worker w) { float a = ArtB("help") + S.hc * .04f; foreach (var p in S.acc) if (p.on == w.Id) a += AccV(p); return a; }
+    public static float BonusHelp(Worker w) { float a = ArtB("help") + S.hc * .04f; foreach (var p in S.acc) if (p.on == w.Id) a += AccV(p) + Mod(p, "dmg") + Mod(p, "spd") + .5f * (Mod(p, "walk") + Mod(p, "luck")); return a; }
     // what the crew earned while the game was closed (at most two hours)
     public static (long c, float sec) Away(float sec)
     {

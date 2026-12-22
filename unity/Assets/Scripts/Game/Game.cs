@@ -561,7 +561,7 @@ public partial class Game : MonoBehaviour
         if (realm == "hunt") HuntSwing(dt, was);
         else if (right && !menu)
         {
-            if (me.stop > 0) me.stop -= dt; else me.swing += dt * (Rules.Buff("coffee") ? 2.1f : 1.4f) * (1 + S.up["swing"] * .1f) * (1 + Rules.ToolB(1)) * (1 + Rules.GloveB(0)) * (1 + Rules.Ab("swing")) * (1 + Rules.Pot("p_swift", .25f));
+            if (me.stop > 0) me.stop -= dt; else me.swing += dt * (Rules.Buff("coffee") ? 2.1f : 1.4f) * (1 + S.up["swing"] * .1f) * (1 + Rules.ToolB(1)) * (1 + Rules.GloveB(0)) * (1 + Rules.BonusSwing()) * (1 + Rules.Ab("swing")) * (1 + Rules.Pot("p_swift", .25f));
             if (Mathf.Floor(me.swing - .68f) > Mathf.Floor(was - .68f))
             {
                 var t = aimT; bool lucky = Random.value < Rules.Lk(t.rl) + Rules.BonusLuck() + S.up["luck"] * .08f + S.pk[Data.Pre(t.rl) + "crit"] * .03f;

@@ -48,6 +48,7 @@ public static partial class Menu
             case "up": Upgrades(); break;
             case "co": Cosmetics(); break;
             case "cr": Crew(); Companions(); break;
+            case "ac": Accessories(); break;
             case "rl": Relics(); break;
             case "bk": BookTab(); break;
             case "hu": HuntTab(); break;
@@ -62,7 +63,7 @@ public static partial class Menu
     static void Header()
     {
         float inner = Mathf.Min(948, W - 32), hx = (W - inner) / 2;
-        string[][] tabs = { new[] { "up", "up", "Upgrades", "" }, new[] { "co", "palette", "Cosmetics", "" }, new[] { "cr", "people", "Crew", "" }, new[] { "bk", "scroll", "Book", Book.DoneCount() > 0 ? "· " + Book.DoneCount() : "" }, new[] { "rl", "urn", "Relics", RelicN() > 0 ? "· " + RelicN() : "" }, new[] { "pr", "acorn", "Prestige", S.acorns > 0 ? "· " + S.acorns : "" } };
+        string[][] tabs = { new[] { "up", "up", "Upgrades", "" }, new[] { "co", "palette", "Cosmetics", "" }, new[] { "cr", "people", "Crew", "" }, new[] { "ac", "ring", "Accessories", S.acc.Count > 0 ? "· " + S.acc.Count : "" }, new[] { "bk", "scroll", "Book", Book.DoneCount() > 0 ? "· " + Book.DoneCount() : "" }, new[] { "rl", "urn", "Relics", RelicN() > 0 ? "· " + RelicN() : "" }, new[] { "pr", "acorn", "Prestige", S.acorns > 0 ? "· " + S.acorns : "" } };
         if (S.cls == "skinner" || Hunt.Get("seen") > 0 || Settings.free) { var tl = new System.Collections.Generic.List<string[]>(tabs); tl.Insert(3, new[] { "hu", "deer", "Hunt", "" }); tabs = tl.ToArray(); }
         float tabsW = 6; foreach (var t in tabs) tabsW += TabW(t) + 4;
         string coins = N(S.coins); float chipW = 12 + 16 + 6 + TextW(coins, 15, true) + 12;
@@ -247,6 +248,62 @@ public static partial class Menu
                 S.cosEq[c] = it.id; if (c == "tool") Game.me.insp = 2.4f; Game.I.CosApply(); Game.I.Sfx("buy"); S.Save();
             });
         }
+    }
+
+    // ---------- accessories: rings and necklaces for you and every worker (2 rings and 1 necklace each)
+    static string accType = "ring", accMetal = "iron", accStone = "emerald", accWho = "me";
+    static readonly (string k, string n, int bonus, (string k, int n)[] extra)[] METALS = { ("iron", "Iron", 0, new (string, int)[0]), ("steel", "Steel", 12, new[] { ("coal", 3) }), ("gold", "Gold", 25, new[] { ("gold", 3000) }) };
+    static void Chips(string label, string[] ids, string[] names, string cur, Action<string> pick)
+    {
+        sy += 6; float x = x0 + 96, h = 30; Text(new Rect(x0, sy + 4, 92, 22), label, 12, mute, true, TextAnchor.MiddleLeft);
+        for (int i = 0; i < ids.Length; i++)
+        {
+            float bw = TextW(names[i], 13, true) + 26; if (x + bw > x0 + cw) { x = x0 + 96; sy += h + 4; }
+            var r = new Rect(x, sy, bw, h); bool on = ids[i] == cur;
+            if (Vis(r) && Pill(r, names[i], on ? accent : Hex("#221d17"), on ? Hex("#25170a") : cream, 13, true, Hex("#4a4030"))) pick(ids[i]);
+            x += bw + 6;
+        }
+        sy += h + 4;
+    }
+    static (string k, string n, int bonus, (string k, int n)[] extra) Metal() { foreach (var m in METALS) if (m.k == accMetal) return m; return METALS[0]; }
+    static (string k, int n)[] AccCost()
+    {
+        bool neck = accType == "necklace"; var c = new List<(string k, int n)> { (accStone, 1), ("iron", neck ? 3 : 1), ("gold", neck ? 300 : 150) };
+        foreach (var e in Metal().extra) { int n = e.n * (neck ? 2 : 1), at = c.FindIndex(q => q.k == e.k); if (at >= 0) c[at] = (e.k, c[at].n + n); else c.Add((e.k, n)); }
+        return c.ToArray();
+    }
+    static int StoneQ() { int n = S.cut[accStone], tot = State.Get(S.cq, accStone); return tot <= 0 ? 50 : Mathf.Clamp(tot / Mathf.Max(1, n), 0, 100); }
+    static void CraftAcc()
+    {
+        var cost = AccCost(); if (!Base || !Rules.Can(cost)) { Game.I.Sfx("deny"); return; }
+        int sq = StoneQ(), tot = State.Get(S.cq, accStone); Rules.Pays(cost); S.cq[accStone] = Mathf.Max(0, tot - sq);
+        int q = Mathf.Clamp(Mathf.RoundToInt(sq * .55f + Metal().bonus + UnityEngine.Random.Range(0, 16)), 5, 100);
+        var p = new Acc { id = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() + UnityEngine.Random.value, t = accType, s = accStone, q = q, mt = accMetal, mods = Rules.RollMods(accType, q) };
+        S.acc.Add(p); Game.I.Sfx(q >= 70 ? "power" : "buy"); S.Save(); Village.I.PaintSigns();
+        HUD.Toast("Crafted a " + Mini.QName(q) + " " + accStone + " " + accType + ": " + Rules.AccText(p), 6);
+    }
+    static void Accessories()
+    {
+        var ids = new List<string> { "me" }; var names = new List<string> { "You" }; foreach (var w in S.wk) { ids.Add(w.Id); names.Add(w.n); }
+        if (!ids.Contains(accWho)) accWho = "me";
+        Sec("Wearer", "each one wears 2 rings and 1 necklace");
+        Chips("Give to", ids.ToArray(), names.ToArray(), accWho, v => accWho = v);
+        int rings = S.acc.FindAll(p => p.on == accWho && p.t == "ring").Count, necks = S.acc.FindAll(p => p.on == accWho && p.t == "necklace").Count;
+        Note("Rings " + rings + "/2 · Necklace " + necks + "/1. Press a piece below to put it on the chosen wearer; press it again to take it off. A full slot gives up its oldest piece.", 6);
+        Sec("Craft a piece", Base ? "better materials make better quality" : "visit your Base to craft");
+        Chips("Piece", new[] { "ring", "necklace" }, new[] { "Ring", "Necklace" }, accType, v => accType = v);
+        var mi = new List<string>(); var mn = new List<string>(); foreach (var m in METALS) { mi.Add(m.k); mn.Add(m.n + " band"); }
+        Chips("Band", mi.ToArray(), mn.ToArray(), accMetal, v => accMetal = v);
+        Chips("Stone", new[] { "emerald", "diamond" }, new[] { "Emerald (" + S.cut["emerald"] + ")", "Diamond (" + S.cut["diamond"] + ")" }, accStone, v => accStone = v);
+        var cost = AccCost(); int lo = Mathf.Clamp(Mathf.RoundToInt(StoneQ() * .55f + Metal().bonus), 5, 100), hi = Mathf.Min(100, lo + 15); bool can = Base && Rules.Can(cost);
+        var cd = new Card { icon = accStone, nm = "Craft " + (accType == "ring" ? "a ring" : "a necklace") + " with " + accStone + " and a " + Metal().n.ToLower() + " band", ds = "Costs " + Rules.Cs(cost) + ". Quality about " + lo + "-" + hi + "% (the stone you set and the band). It gains random modifiers when it is made.", cost = "Craft", disabled = !can, lockDim = !can };
+        Grid(1, 270, (i, w) => CardH(cd, w), (i, r) => { if (DrawCard(cd, r)) CraftAcc(); });
+        var list = new List<Acc>(S.acc); list.Sort((a, b) => b.q.CompareTo(a.q));
+        Sec("Your accessories", list.Count + " owned");
+        if (list.Count == 0) Note("Nothing crafted yet. Cut a stone at the Gem cutter, then craft a ring or a necklace above.", 0);
+        string Who(Acc p) { if (p.on == null) return "not worn"; if (p.on == "me") return "worn by you"; var w = S.wk.Find(x => x.Id == p.on); return "worn by " + (w != null ? w.n : "a helper"); }
+        Card Ac(Acc p) { return new Card { icon = p.s, nm = Mini.QName(p.q) + " " + p.s + " " + p.t + " · " + p.q + "%", ds = Rules.AccText(p) + " · " + Who(p), cost = p.on == accWho ? "Take off" : "Equip" }; }
+        Grid(list.Count, 330, (i, w) => CardH(Ac(list[i]), w), (i, r) => { if (DrawCard(Ac(list[i]), r)) { Rules.AccEquip(list[i], accWho); Game.I.Sfx("buy"); S.Save(); } });
     }
 
     // ---------- crew (hiring arrives with the crew batch)
@@ -782,12 +839,11 @@ public static partial class Menu
                 if (gw > 0 && Btn(new Rect(x + 18 + inner - bw - gw - 6, yy + 9, gw, 32), "Give to…", Hex("#2a2016"), cream, 15, true, 8, Hex("#ffffff30")))
                 {
                     int cur = holder != null ? S.wk.IndexOf(holder) : -1; var nw = S.wk[(cur + 1) % S.wk.Count];
-                    foreach (var q in S.acc) if (q.on == nw.Id) q.on = null; p.on = nw.Id; Game.I.Sfx("buy"); S.Save();
+                    Rules.AccEquip(p, nw.Id); Game.I.Sfx("buy"); S.Save();
                 }
                 if (Btn(new Rect(x + 18 + inner - bw, yy + 9, bw, 32), bt, Hex("#2a2016"), cream, 15, true, 8, Hex("#ffffff30")))
                 {
-                    if (p.on == "me") p.on = null;
-                    else { int lim = p.t == "necklace" ? 1 : 2; var on = S.acc.FindAll(q => q.on == "me" && q.t == p.t && q != p); if (on.Count >= lim) on[0].on = null; p.on = "me"; }
+                    Rules.AccEquip(p, "me");
                     Game.I.Sfx("buy"); S.Save();
                 }
                 yy += 50;
