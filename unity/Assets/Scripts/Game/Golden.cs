@@ -56,6 +56,12 @@ public partial class Game
         string k = (t.herb ? "h" : t.rock ? "r" : "t") + t.k; int n = State.Get(S.dx, k);
         if (n == 0) { HUD.Toast("New in your book: " + t.Kd.n, 4); Sfx("bonus", 3); }
         S.dx[k] = n + 1; Book.Check();
+        int lv = Rules.MastLv(n + 1);
+        if (lv > Rules.MastLv(n))
+        {
+            HUD.Toast(t.Kd.n + " mastery " + lv + (lv >= Rules.MASTMAX ? " (max)" : "") + "! Now " + Rules.MastText(lv), 4); Sfx("achieve");
+            HUD.Floater(t.Kd.n + " mastery " + lv, Painter.Hex("#8ee86a"), HUD.vw / 2, HUD.vh * .46f, 26, -50, 1800);
+        }
     }
 }
 
@@ -64,15 +70,15 @@ public partial class Game
 public static class Book
 {
     static State S { get { return Game.S; } }
-    public class Entry { public string n, icon; public bool ok; public int c; }
+    public class Entry { public string n, icon; public bool ok, mast; public int c; }
     public class Section { public string id, title; public List<Entry> items = new List<Entry>(); public bool Done { get { foreach (var e in items) if (!e.ok) return false; return items.Count > 0; } } }
 
     public static List<Section> All()
     {
         var l = new List<Section>();
-        var tr = new Section { id = "t", title = "Trees" }; for (int i = 0; i < KINDS.Length; i++) tr.items.Add(new Entry { n = KINDS[i].n, icon = "tree", c = State.Get(S.dx, "t" + i), ok = State.Get(S.dx, "t" + i) > 0 }); l.Add(tr);
-        var rk = new Section { id = "r", title = "Rocks and ores" }; for (int i = 0; i < ROCKS.Length; i++) rk.items.Add(new Entry { n = ROCKS[i].n, icon = "stone", c = State.Get(S.dx, "r" + i), ok = State.Get(S.dx, "r" + i) > 0 }); l.Add(rk);
-        if (S.herbOpen != 0) { var hb = new Section { id = "h", title = "Herbs" }; for (int i = 0; i < HERBS.Length; i++) hb.items.Add(new Entry { n = HERBS[i].n, icon = "herb", c = State.Get(S.dx, "h" + i), ok = State.Get(S.dx, "h" + i) > 0 }); l.Add(hb); }
+        var tr = new Section { id = "t", title = "Trees" }; for (int i = 0; i < KINDS.Length; i++) tr.items.Add(new Entry { n = KINDS[i].n, icon = "tree", mast = true, c = State.Get(S.dx, "t" + i), ok = State.Get(S.dx, "t" + i) > 0 }); l.Add(tr);
+        var rk = new Section { id = "r", title = "Rocks and ores" }; for (int i = 0; i < ROCKS.Length; i++) rk.items.Add(new Entry { n = ROCKS[i].n, icon = "stone", mast = true, c = State.Get(S.dx, "r" + i), ok = State.Get(S.dx, "r" + i) > 0 }); l.Add(rk);
+        if (S.herbOpen != 0) { var hb = new Section { id = "h", title = "Herbs" }; for (int i = 0; i < HERBS.Length; i++) hb.items.Add(new Entry { n = HERBS[i].n, icon = "herb", mast = true, c = State.Get(S.dx, "h" + i), ok = State.Get(S.dx, "h" + i) > 0 }); l.Add(hb); }
         var gr = new Section { id = "g", title = "Gear" }; foreach (var kv in GEAR) foreach (var p in kv.Value.p) gr.items.Add(new Entry { n = p.n, icon = p.i, ok = State.Get(S.gear, kv.Key + "_" + p.sl) != 0 }); l.Add(gr);
         var pt = new Section { id = "p", title = "Pets" }; foreach (var kv in PETS) pt.items.Add(new Entry { n = kv.Value.n, icon = kv.Value.i, ok = State.Get(S.pets, kv.Key) != 0 }); l.Add(pt);
         var fs = new Section { id = "f", title = "Fish" }; for (int i = 0; i < Fish.ALL.Length; i++) fs.items.Add(new Entry { n = Fish.ALL[i].n, icon = "fish", c = State.Get(S.fishDex, i.ToString()), ok = State.Get(S.fishDex, i.ToString()) > 0 }); l.Add(fs);

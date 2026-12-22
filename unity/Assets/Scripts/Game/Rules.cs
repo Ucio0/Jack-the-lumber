@@ -267,7 +267,7 @@ public static partial class Rules
     public static (long c, float sec) Away(float sec)
     {
         if (S.wk.Count == 0 || sec < 60) return (0, 0); sec = Mathf.Min(sec, 7200); float bf = Mathf.Min(1, Beds() / (float)S.wk.Count); double c = 0;
-        foreach (var w in S.wk) { int ri = Mathf.Min(w.d, S.lv[Wrl(w)]); c += WkRate(w, ri, bf) * sec * .9f; w.AddPx(ri, sec * .02f); }
+        foreach (var w in S.wk) { int ri = Mathf.Min(w.d, S.lv[Wrl(w)]); { double wc = WkRate(w, ri, bf) * sec * .9f; c += wc; w.earned += wc; } w.AddPx(ri, sec * .02f); }
         long r = (long)Math.Round(c); Game.Earn(r); return (r, sec);
     }
     public static int Beds() { int h = Mathf.Min(Data.HOUSEMAX, S.houses); return h > 0 ? (2 + S.hc / 2) * h + S.pk["beds"] : 0; }

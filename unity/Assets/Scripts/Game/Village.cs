@@ -158,6 +158,7 @@ public partial class Village
           Box(1.5f, 2.4f, .12f, beam, 0, 1.3f, 0, mg); Box(1.26f, 2.16f, .06f, M.Std(0xcfe6f0, emissive: 0x6a8a9a, emissiveIntensity: .35f, metal: .9f, rough: .05f), 0, 1.3f, .05f, mg);
           foreach (var sd in new[] { -1, 1 }) Box(.1f, .5f, .1f, beam, sd * .6f, .25f, -.2f, mg).Rot(.3f, 0, 0);
           STATIONS.Add(new Station { id = "mirror", x = mp.x + .3f, z = mp.y + 1.8f, r = 2.6f, n = "Mirror" }); }
+        OrderBoard();
         Gear();
         Forge();
         STATIONS.Add(new Station { id = "forge", x = 14, z = 12.2f, r = 3, n = "Forge" });
@@ -168,6 +169,20 @@ public partial class Village
         var pp = new Painter(128, 128); pp.RadialRect(64, 64, 4, 62, 0, 0, 128, 128, new[] { 0f, 1f }, new[] { Painter.Hex("#ffffffcc"), Painter.Hex("#ffffff00") });
         puffTex = Tex.Make(pp);
         for (int i = 0; i < 22; i++) { var s = Spr.Make(puffTex, false, true); s.color = C(0xb9b0a6); s.u = i / 22f; puffs.Add(s); }
+    }
+
+    // the order board: a roofed notice board with pinned papers, between the street and the portals
+    public static readonly Vector2 ORDERB = new Vector2(8.5f, -3.6f);
+    void OrderBoard()
+    {
+        var g = Sc.Group(ORDERB.x, 0, ORDERB.y); var beam = W.beam;
+        foreach (var s in new[] { -1, 1 }) Box(.16f, 2.5f, .16f, beam, s * 1.3f, 1.25f, 0, g);
+        Box(2.5f, 1.4f, .08f, W.plank, 0, 1.45f, 0, g);
+        foreach (var s in new[] { -1, 1 }) Box(3f, .07f, .5f, beam, 0, 2.5f, s * .2f, g).Rot(s * .5f, 0, 0);
+        var paper = Kit.Flat(0xf0dca8); var pin = Kit.Flat(0xc8442a);
+        foreach (var (x, y, w, h, r) in new[] { (-.8f, 1.5f, .55f, .75f, .06f), (0f, 1.42f, .6f, .85f, -.04f), (.8f, 1.52f, .52f, .7f, .08f) })
+        { Box(w, h, .02f, paper, x, y, .06f, g).Rot(0, 0, r); Sc.Ball(.035f, pin, x, y + h * .42f, .09f, g); for (int i = 0; i < 3; i++) Box(w * .65f, .03f, .01f, beam, x, y + .12f - i * .14f, .075f, g).Rot(0, 0, r); }
+        STATIONS.Add(new Station { id = "orders", x = ORDERB.x, z = ORDERB.y + 1.9f, r = 2.6f, n = "Village orders" });
     }
 
     // ---------- undergrowth: ferns, flowers, mushrooms and fallen timber (forest only)
@@ -387,5 +402,6 @@ public partial class Village
         if (STATIONS.Exists(q => q.id == "alchemy")) { push(ALCHEMY.x, ALCHEMY.y - 1.6f, 2.2f); push(ALCHEMY.x, ALCHEMY.y + 1.6f, 2.2f); }
         LakeCollide(push); push(Fish.HUT.x, Fish.HUT.y, 1.8f);
         push(14, 8.8f, 2.2f); push(16.9f, 9, 1.6f); push(-14, 7.6f, 2.2f); push(12, -28.8f, 2.4f); push(12, -26, 1.1f);
+        foreach (var s in new[] { -.8f, .8f }) push(ORDERB.x + s, ORDERB.y, .8f);
     }
 }

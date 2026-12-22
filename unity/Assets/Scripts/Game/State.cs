@@ -7,10 +7,13 @@ using UnityEngine;
 // An accessory made at the jeweller: worn by you ("me"), by a worker (its id) or by nobody.
 public class Acc { public double id; public string t, s, on, mods = "", mt = "iron"; public int q = 50; } // q: craft quality 0-100, 50 = the old flat bonus
 
+// A villager's order: n of material k from the stockpile for pay coins. wait > 0: the next villager is still on the way.
+public class Order { public string k; public int n, who; public long pay; public float wait; }
+
 // A hired worker (mkW in index.html): class, district, stats, proficiency per district, energy and trait.
 public class Worker
 {
-    public double id; public string n, c = "lumberjack", st = ""; public int d, str = 1, spd = 1, end = 1, tr; public float en = 100, tot; public bool bed;
+    public double id; public string n, c = "lumberjack", st = ""; public int d, str = 1, spd = 1, end = 1, tr; public float en = 100, tot; public double earned; public bool bed;
     public Dictionary<string, float> px = new Dictionary<string, float>();
     public string Id { get { return id.ToString("R", CultureInfo.InvariantCulture); } }
     public float Px(int ri) { return px.TryGetValue(ri.ToString(), out var v) ? v : 0; }
@@ -37,6 +40,7 @@ public class State
     public Dictionary<string, string> cosEq = new Dictionary<string, string>();
     public List<Acc> acc = new List<Acc>();
     public List<Worker> wk = new List<Worker>();
+    public List<Order> ord = new List<Order>(); public int ordN; // the order board, and orders filled this run
     // kept across prestiges: prestige points ever gained, best districts cleared per realm, botanist unlocked / shown
     public int pts, bestW, bestM, herbSeen, daniel, herbOpen = 1;  // the Herb Wilds stay open for now
     public Dictionary<string, int> pot = new Dictionary<string, int>(); // bottled potions from the alchemy bench
@@ -75,7 +79,10 @@ public class State
         foreach (var a in acc) accL.Add(new Dictionary<string, object> { { "id", a.id }, { "t", a.t }, { "s", a.s }, { "on", a.on }, { "q", a.q }, { "m", a.mods }, { "mt", a.mt } });
         var fishL = new List<object>();
         foreach (var f in fish) fishL.Add(new List<object> { (double)f.x, System.Math.Round((double)f.y, 2) });
+        var ordL = new List<object>();
+        foreach (var o in ord) ordL.Add(new Dictionary<string, object> { { "k", o.k }, { "n", o.n }, { "w", o.who }, { "p", o.pay }, { "t", (double)o.wait } });
         return new Dictionary<string, object> {
+            {"ord",ordL},{"ordN",ordN},
             {"dx",dx},{"hunt",hunt},{"fish",fishL},{"fishDex",fishDex},{"fishBest",fishBest},{"fishN",fishN},
             {"coins",coins},{"run",run},{"life",life},{"t",t},{"clsT",clsT},{"chT",chT},{"acorns",acorns},{"rebirths",rebirths},{"total",total},{"mined",mined},{"picked",picked},{"houses",houses},{"hc",hc},{"pl",pl},{"br",br},{"pt",pt},
             {"extra",extra},{"cls",cls},{"rl",rl},{"pet",pet},{"pk",pk},{"ach",ach},{"up",up},{"inv",inv},{"made",made},{"cut",cut},{"cq",cq},{"art",art},{"gear",gear},{"geq",geq},{"mat",mat},{"fg",fg},
@@ -87,7 +94,7 @@ public class State
         foreach (var w in wk)
         {
             var px = new Dictionary<string, object>(); foreach (var kv in w.px) px[kv.Key] = (double)kv.Value;
-            l.Add(new Dictionary<string, object> { { "id", w.id }, { "n", w.n }, { "c", w.c }, { "d", w.d }, { "str", w.str }, { "spd", w.spd }, { "end", w.end }, { "px", px }, { "en", w.en }, { "tr", w.tr }, { "tot", w.tot }, { "bed", false }, { "st", "" } });
+            l.Add(new Dictionary<string, object> { { "id", w.id }, { "n", w.n }, { "c", w.c }, { "d", w.d }, { "str", w.str }, { "spd", w.spd }, { "end", w.end }, { "px", px }, { "en", w.en }, { "tr", w.tr }, { "tot", w.tot }, { "earn", Math.Round(w.earned) }, { "bed", false }, { "st", "" } });
         }
         return l;
     }
@@ -115,7 +122,13 @@ public class State
             S.cls = Str("cls", ""); S.rl = Str("rl", "base"); if (S.rl != "wood" && S.rl != "mine" && !(S.rl == "herb" && S.herbOpen != 0) && S.rl != "hunt") S.rl = "base";
             S.pet = Str("pet", null); if (S.pet != null && !Data.PETS.ContainsKey(S.pet)) S.pet = null;
             foreach (var (k, into) in new (string, Dictionary<string, int>)[] { ("pk", S.pk), ("ach", S.ach), ("up", S.up), ("inv", S.inv), ("made", S.made), ("cut", S.cut), ("cq", S.cq), ("art", S.art), ("gear", S.gear), ("geq", S.geq), ("mat", S.mat), ("fg", S.fg), ("bk", S.bk), ("pets", S.pets), ("lv", S.lv), ("pg", S.pg), ("pot", S.pot), ("fishDex", S.fishDex), ("fishBest", S.fishBest), ("dx", S.dx), ("hunt", S.hunt) }) Into(k, into);
-            S.fishN = I("fishN");
+            S.fishN = I("fishN"); S.ordN = I("ordN");
+            if (d.TryGetValue("ord", out var orv) && orv is List<object> orl)
+                foreach (var o in orl) if (o is Dictionary<string, object> q && q.TryGetValue("k", out var ok) && ok is string oks && Rules.NM.ContainsKey(oks) && S.ord.Count < Rules.ORDERS)
+                    {
+                        double Q(string k) { return q.TryGetValue(k, out var v) && v is double x && !double.IsNaN(x) ? x : 0; }
+                        S.ord.Add(new Order { k = oks, n = Math.Max(1, (int)Q("n")), who = Math.Max(0, (int)Q("w")), pay = Math.Max(1, (long)Q("p")), wait = (float)Q("t") });
+                    }
             if (d.TryGetValue("fish", out var fv) && fv is List<object> fl)
                 foreach (var o in fl) if (o is List<object> q && q.Count == 2 && q[0] is double fi && q[1] is double fw && fi >= 0 && fi < Fish.ALL.Length) S.fish.Add(new Vector2((int)fi, (float)fw));
             // carvings used to be a totem, fox, bear and owl: they became the pet carvings with the same passives
@@ -139,7 +152,7 @@ public class State
                 foreach (var o in wl) if (o is Dictionary<string, object> a && a.TryGetValue("c", out var cv) && cv is string cs)
                     {
                         double D(string k, double def) { return a.TryGetValue(k, out var v) && v is double x && !double.IsNaN(x) ? x : def; }
-                        var w = new Worker { id = D("id", 0), n = a.TryGetValue("n", out var nv) && nv is string ns ? ns : "Worker", c = cs, d = Mathf.Clamp((int)D("d", 0), 0, (cs == "botanist" ? Data.NH : Data.NR) - 1), str = (int)D("str", 1), spd = (int)D("spd", 1), end = (int)D("end", 1), en = (float)D("en", 100), tr = Mathf.Clamp((int)D("tr", 0), 0, 3), tot = (float)D("tot", 0) };
+                        var w = new Worker { id = D("id", 0), n = a.TryGetValue("n", out var nv) && nv is string ns ? ns : "Worker", c = cs, d = Mathf.Clamp((int)D("d", 0), 0, (cs == "botanist" ? Data.NH : Data.NR) - 1), str = (int)D("str", 1), spd = (int)D("spd", 1), end = (int)D("end", 1), en = (float)D("en", 100), tr = Mathf.Clamp((int)D("tr", 0), 0, 3), tot = (float)D("tot", 0), earned = D("earn", 0) };
                         if (a.TryGetValue("px", out var pv) && pv is Dictionary<string, object> pd) foreach (var kv in pd) if (kv.Value is double x) w.px[kv.Key] = (float)x;
                         S.wk.Add(w);
                     }

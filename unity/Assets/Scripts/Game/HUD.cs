@@ -260,6 +260,7 @@ public class HUD : MonoBehaviour
         float x = 8, pop = popT < .35f ? Mathf.Sin(popT / .35f * Mathf.PI) * .14f : 0;
         x += Chip(x, "coin", N(S.coins), false, pop) + 6;
         x += Chip(x, "bag", S.Bag() + "/" + S.Cap(), S.Bag() >= S.Cap()) + 6;
+        if (Income.PerMin > 0) x += Chip(x, "up", N(Income.PerMin) + "/min", false, 0, mute, 13) + 6;
         if (S.pet != null && PETS.ContainsKey(S.pet)) x += Chip(x, PETS[S.pet].i, S.pet == "cat" ? "+5% crew" : S.pet == "dog" ? "fells trees" : S.pet == "salamander" ? "picks herbs" : "rams rocks") + 6;
         int si = World.I.seaIdx; Chip(x, new[] { "spring", "summer", "autumn", "winter" }[si], SEAS[si].n, false, 0, mute, 13);
     }
