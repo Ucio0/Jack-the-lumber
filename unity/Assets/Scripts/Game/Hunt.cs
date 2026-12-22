@@ -318,7 +318,7 @@ public partial class Game
         for (int i = 0; i < h; i++) HuntDrop(0, b.tier, b.x, b.z); for (int i = 0; i < bo; i++) HuntDrop(1, b.tier, b.x, b.z); for (int i = 0; i < m; i++) HuntDrop(2, b.tier, b.x, b.z);
         if (b.boss)
         {
-            Hunt.Add("boss" + b.tier, 1);
+            if (!Settings.free) Hunt.Add("boss" + b.tier, 1);   // test fights leave no progress
             if (b.tier + 1 < Hunt.K.Length) HUD.Toast(K.boss + " is defeated! " + Hunt.K[b.tier + 1].pl + " now roam the hunt", 7); else HUD.Toast(K.boss + " is defeated! The Great Hunt is yours", 7);
             HUD.Flash(.6f); Sfx("power");
         }
@@ -328,7 +328,7 @@ public partial class Game
     }
     void HuntCallBoss()
     {
-        int c = Hunt.Cur(); if (Hunt.All() || huntBoss != null || Hunt.Beaten(c) || Hunt.Get("k" + c) < 20) return;
+        bool test = Settings.free; int c = test ? HuntDist(me.x, me.z) : Hunt.Cur(); if (huntBoss != null || (!test && (Hunt.All() || Hunt.Beaten(c) || Hunt.Get("k" + c) < 20))) return; // the test switch calls the boss of the district you stand in
         if (HuntDist(me.x, me.z) != c) { HUD.Toast("Go to the " + HDIR[c] + " district to call " + Hunt.K[c].boss, 4); return; }
         float fx_ = -Mathf.Sin(me.yaw), fz = -Mathf.Cos(me.yaw), x = me.x + fx_ * 15, z = me.z + fz * 15;
         if (HuntDist(x, z) != c || HuntBlocked(x, z, 1.5f)) { var sp = HuntSpot(c); x = sp.x; z = sp.y; }
@@ -337,7 +337,7 @@ public partial class Game
     }
     string HuntPrompt()
     {
-        int c = Hunt.Cur(); if (Hunt.All() || huntBoss != null || Hunt.Beaten(c) || Hunt.Get("k" + c) < 20 || menu || HuntDist(me.x, me.z) != c) return null;
+        bool test = Settings.free; int c = test ? HuntDist(me.x, me.z) : Hunt.Cur(); if (huntBoss != null || menu || HuntDist(me.x, me.z) != c || (!test && (Hunt.All() || Hunt.Beaten(c) || Hunt.Get("k" + c) < 20))) return null;
         return "press T to call " + Hunt.K[c].boss;
     }
 

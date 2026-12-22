@@ -39,19 +39,32 @@ public class HUD : MonoBehaviour
     public static void Potion(string key, bool drink) { potKey = key; potDrink = drink; potT = 0; }
     static void PotionAnim()
     {
-        float dur = potDrink ? 1.6f : 1.3f; if (potT >= dur || potKey == null || !BUFFS.ContainsKey(potKey)) return;
+        float dur = potDrink ? 2.4f : 1.3f; if (potT >= dur || potKey == null || !BUFFS.ContainsKey(potKey)) return;
         float u = potT / dur, fade = Mathf.Clamp01((1 - u) / .25f); var c = Painter.Hex(BUFFS[potKey].c); float cx = W / 2, by = H - 150;
         if (potDrink)
         {
-            // bottle rises to the mouth, tips back, then empties as the glow washes over the screen edges
-            float rise = Mathf.SmoothStep(0, 1, Mathf.Clamp01(u / .3f)), tip = Mathf.SmoothStep(0, 1, Mathf.Clamp01((u - .25f) / .3f)), y = by - rise * 40 + tip * 6;
-            var m = GUI.matrix; GUIUtility.RotateAroundPivot(-tip * 70, new Vector2(cx, y)); Icon(new Rect(cx - 24, y - 24, 48, 48), potKey, fade); GUI.matrix = m;
-            float glow = Mathf.Sin(Mathf.Clamp01((u - .35f) / .65f) * Mathf.PI) * .3f;
-            if (glow > 0) { var gc = A(c, glow); Box(new Rect(0, 0, W, 26), gc, 0); Box(new Rect(0, H - 26, W, 26), gc, 0); Box(new Rect(0, 0, 26, H), gc, 0); Box(new Rect(W - 26, 0, 26, H), gc, 0); }
-            for (int i = 0; i < 10; i++)
+            // the potion is in his hand: it comes up from the lower right, tips back at the mouth and gets gulped down
+            float rise = Mathf.SmoothStep(0, 1, Mathf.Clamp01(u / .3f)), tip = Mathf.SmoothStep(0, 1, Mathf.Clamp01((u - .28f) / .22f)), away = Mathf.SmoothStep(0, 1, Mathf.Clamp01((u - .82f) / .18f));
+            bool glug = u > .5f && u < .78f; float jig = glug ? Mathf.Sin(u * 90) * 2.5f : 0;
+            float hx = Mathf.Lerp(W * .78f, cx + 10, rise) + away * 90, hy = Mathf.Lerp(H + 50, H - 120, rise) - tip * 26 + away * 120 + jig;
+            Color skin = Painter.Hex("#e0a97c"); try { var sk = Overlay.CS(Game.S.ch, "skin"); if (sk != null) skin = Painter.Hex(sk); } catch { }
+            var m0 = GUI.matrix; GUIUtility.RotateAroundPivot(-tip * 40, new Vector2(hx, hy + 70));
+            var m1 = GUI.matrix; GUIUtility.RotateAroundPivot(-16 * (1 - rise * .5f), new Vector2(hx, hy + 20)); Box(new Rect(hx - 34, hy + 14, 68, 620), A(Painter.Hex("#a8322a"), fade), 16); Box(new Rect(hx - 34, hy + 120, 68, 14), A(Painter.Hex("#6a1a14"), fade), 0); GUI.matrix = m1;   // plaid sleeve
+            Box(new Rect(hx - 28, hy - 2, 56, 46), A(skin, fade), 18);                                                                                                                              // palm
+            var m2 = GUI.matrix; GUIUtility.RotateAroundPivot(-tip * 60, new Vector2(hx, hy + 10)); Icon(new Rect(hx - 40, hy - 78, 80, 80), potKey, fade); GUI.matrix = m2;                         // the bottle
+            for (int i = 0; i < 4; i++) Box(new Rect(hx - 27 + i * 13, hy - 18 + (i % 2) * 3, 12, 30), A(Color.Lerp(skin, Color.black, .08f), fade), 6);                                              // fingers
+            Box(new Rect(hx + 22, hy - 30, 14, 26), A(skin, fade), 7); GUI.matrix = m0;                                                                                                             // thumb
+            if (glug)
             {
-                float t = Mathf.Clamp01((u - .4f) / .6f); if (t <= 0) break; float ang = i * 0.628f + 1.1f, r = 20 + t * 55 + i % 3 * 8, sz = 6 - t * 3;
-                Box(new Rect(cx + Mathf.Cos(ang) * r - sz / 2, y - 10 - t * 50 + Mathf.Sin(ang) * r * .5f - sz / 2, sz, sz), A(Color.Lerp(c, Color.white, .5f), (1 - t) * .9f), 2);
+                float gp = Mathf.Repeat((u - .5f) / .28f * 3, 1);                                                                                                                                   // three gulps
+                float r = 16 + gp * 44; Border(new Rect(cx - r, H - 46 - r * .4f, r * 2, r * .8f), A(Color.Lerp(c, Color.white, .4f), (1 - gp) * .7f), 3, r * .4f);
+            }
+            float glow = Mathf.Sin(Mathf.Clamp01((u - .45f) / .55f) * Mathf.PI) * .22f;
+            if (glow > 0) { var gc = A(c, glow); Box(new Rect(0, 0, W, 22), gc, 0); Box(new Rect(0, H - 22, W, 22), gc, 0); Box(new Rect(0, 0, 22, H), gc, 0); Box(new Rect(W - 22, 0, 22, H), gc, 0); }
+            for (int i = 0; i < 8; i++)
+            {
+                float t = Mathf.Clamp01((u - .55f) / .45f); if (t <= 0) break; float ang = i * 0.78f + 1.1f, r = 20 + t * 50 + i % 3 * 8, sz = 5 - t * 3;
+                Box(new Rect(cx + Mathf.Cos(ang) * r - sz / 2, H - 70 - t * 60 + Mathf.Sin(ang) * r * .4f - sz / 2, sz, sz), A(Color.Lerp(c, Color.white, .5f), (1 - t) * .8f), 2);
             }
         }
         else
@@ -82,7 +95,8 @@ public class HUD : MonoBehaviour
     {
         float dt = Time.unscaledDeltaTime;
         if ((toastT -= dt) <= 0) toastA = Mathf.Max(0, toastA - dt / .4f);
-        flashT += dt; popT += dt; hurtT += dt; potT += dt;
+        float pt0 = potT; flashT += dt; popT += dt; hurtT += dt; potT += dt;
+        if (potDrink && potKey != null) foreach (var gt in new[] { .5f, .6f, .7f }) if (pt0 / 2.4f < gt && potT / 2.4f >= gt) { Snd.Play("splash", .5f); Snd.Play("tick", .6f); if (gt < .55f) Floater("*slurp*", Hex("#cfe8ff"), W / 2, H * .66f, 30, -50, 1100); }
         if (pops.Count > 0) { if (achT >= ACHDUR) { achT = 0; Snd.Play("achieve"); } else if ((achT += Mathf.Min(dt, .1f)) >= ACHDUR) pops.Dequeue(); }
         foreach (var f in floaters) f.t += dt; floaters.RemoveAll(f => f.t >= f.dur);
         if (Game.S.coins != lastCoins) { if (lastCoins >= 0) popT = 0; lastCoins = Game.S.coins; }
@@ -279,7 +293,7 @@ public class HUD : MonoBehaviour
         foreach (var (r, ic, nm) in new[] { ("base", "home", "Base"), ("wood", "tree", "Forest"), ("mine", "pick", "Mine"), ("herb", "herb", "Herbs"), ("hunt", "deer", "Hunt") })
         {
             if (r == "herb" && S.herbOpen == 0) continue;
-            if (r == "hunt" && S.cls != "skinner" && Hunt.Get("seen") == 0) continue;
+            if (r == "hunt" && S.cls != "skinner" && Hunt.Get("seen") == 0 && !Settings.free) continue;
             string sub = r == "hunt" ? (Hunt.All() ? "Cleared" : "Tier " + (Hunt.Cur() + 1)) : r == "base" ? "Home" : S.lv[r] >= Data.Count(r) ? "Cleared" : "Level " + (S.lv[r] + 1);
             float tw = TextW(nm, 12) + 16, w = Mathf.Max(tw, TextW(sub, 10)) + 18, h = 36; var rr = new Rect(x, y, w, h); bool on = r == Game.realm;
             if (on) Box(new Rect(rr.x - 3, rr.y - 3, rr.width + 6, rr.height + 6), Hex("#ffc43b22"), 11);

@@ -15,7 +15,7 @@ public partial class Game
         float ax = Mathf.Abs(x), az = Mathf.Abs(z); if (Mathf.Max(ax, az) < OUTER) return 0;
         if (az >= ax) return z > 0 ? 1 : 3; return x > 0 ? 2 : 4;
     }
-    public static bool HuntOpenAt(float x, float z) { int d = HuntDist(x, z); return d == 0 || Hunt.Beaten(d - 1); }
+    public static bool HuntOpenAt(float x, float z) { int d = HuntDist(x, z); return d == 0 || Settings.free || Hunt.Beaten(d - 1); } // the test switch opens every hunt district
     public static bool HuntWater(float x, float z)
     {
         float ax = Mathf.Abs(x), az = Mathf.Abs(z), ch = Mathf.Max(ax, az);

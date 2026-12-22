@@ -6,7 +6,7 @@ using static R;
 // Also the little cutscene machine they share, which the hunt bosses use for their entrance.
 public partial class Game
 {
-    class Ez { public int kind; public float t, dur; public Vector3 cam; public Quaternion rot; public Beast boss; public bool f1, f2, f3; public float a0, a1, acc; }
+    class Ez { public int kind; public float t, dur; public Vector3 cam; public Quaternion rot; public Beast boss; public bool f1, f2, f3; public float a0, a1, acc; public string key; }
     static Ez ez; public static bool ezActive { get { return ez != null; } }
     public static string ezSub, ezTitle;
     Transform eRoot, eRail, balStr, balLimbL, balLimbR, danG, danTag, xqG, xqChair, xqHead, xqMouth, xqShL, xqShR, xqElL, xqElR, xqScreen;
@@ -186,6 +186,7 @@ public partial class Game
                 S.dx["mods"] = 1; me.hp = me.hpMax; me.vx = me.vz = 0; Travel("base", true); HUD.Toast("MODS! You got banned from the village. You wake up at the base", 6); S.Save();
             }
         }
+        else if (z.kind == 5) BrewTick(z, dt);
         else if (z.kind == 4)
         {   // the whale is landed: close up on the fisherman's face
             Vector3 head = V(Fish.HUT.x + .2f, 1.95f, Fish.HUT.y - .08f), end = head + V(0, -.02f, 1.05f - Mathf.Max(0, t - 1.2f) * .03f);
