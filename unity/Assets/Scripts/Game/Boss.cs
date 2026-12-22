@@ -70,7 +70,7 @@ public partial class Game
     // ---------- spawn and the intro cinematic
     void SpawnBoss()
     {
-        if (bs != null || realm == "base" || S.level > Cnt() - 1) return; int di = Off() + S.level; var D = DIST[di]; if (S.prog < D.goal) return;
+        if (bs != null || realm == "base" || realm == "hunt") return; bool test = Settings.free; int sec = test ? Mathf.Clamp(World.SectorOf(me.x, me.z), 0, Cnt() - 1) : S.level; if (sec > Cnt() - 1) return; int di = Off() + sec; var D = DIST[di]; if (!test && S.prog < D.goal) return;
         BossMats();
         var c = World.Polar(World.GateAngle(D), 46); var g = Sc.Group(); int k = D.k; float sz = D.size; bool rock = D.rock;
         var mat = D.herb ? wld.HerbMat(k, 1) : rock ? wld.distRock[di] : wld.barkMats[k]; var B = new Boss { D = D, di = di, k = k, herb = D.herb, rock = rock, mat = mat, g = g, boss = true, d = di, x = c.x, z = c.y, sx = c.x, sz = c.y, s = sz, rm = 1 + D.ri * .1f, state = "up", name = BNAME[D.herb ? 2 : rock ? 1 : 0][k] };
@@ -290,7 +290,7 @@ public partial class Game
     }
 
     // a finished district waits for the player, standing in it, to call its guardian
-    bool BossReady { get { return bs == null && cine == null && realm != "base" && realm != "hunt" && S.level < Cnt() && S.prog >= DIST[Off() + S.level].goal && hypot(me.x, me.z) > 26.6f && World.SectorOf(me.x, me.z) == S.level; } }
+    bool BossReady { get { if (Settings.free) return bs == null && cine == null && realm != "base" && realm != "hunt" && hypot(me.x, me.z) > 26.6f; return bs == null && cine == null && realm != "base" && realm != "hunt" && S.level < Cnt() && S.prog >= DIST[Off() + S.level].goal && hypot(me.x, me.z) > 26.6f && World.SectorOf(me.x, me.z) == S.level; } }
 
     // ---------- the boss loop
     void BossTick(float dt)

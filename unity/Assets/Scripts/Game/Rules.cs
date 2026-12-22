@@ -260,7 +260,15 @@ public static partial class Rules
         return (n, spent);
     }
     public static string Cost2(ShopItem s) { var p = Plan(s); return p.n > 1 ? "×" + p.n + " · " + N(p.cost) + " coins" : N(Price(s)) + " coins"; }
-    public static string N(long v) { return v.ToString("#,0", System.Globalization.CultureInfo.InvariantCulture); }
+    // numbers from a billion up are shortened the same way everywhere (prices, coin counter, rewards): 564B, 1.2T, 3.4Qa
+    public static string N(long v)
+    {
+        var ci = System.Globalization.CultureInfo.InvariantCulture;
+        if (v > -1000000000L && v < 1000000000L) return v.ToString("#,0", ci);
+        string[] u = { "B", "T", "Qa", "Qi" }; double d = System.Math.Abs((double)v) / 1e9; int i = 0;
+        while (d >= 1000 && i < u.Length - 1) { d /= 1000; i++; }
+        return (v < 0 ? "-" : "") + (d >= 100 ? d.ToString("0", ci) : d.ToString("0.#", ci)) + u[i];
+    }
 
     // pay for a district sale
     public static int Pay(Dictionary<string, int> inv, float extra = 0)
