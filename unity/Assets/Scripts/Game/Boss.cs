@@ -77,7 +77,7 @@ public partial class Game
         if (D.herb) BuildHerbBoss(B, D, g); else if (!rock) BuildTreeBoss(B, D, g); else BuildRockBoss(B, D, g, mat);
         if (di == 14 || di == 29 || di == DIST.Length - 1) // corrupted guardians: a few glitching patches that drift over the body
             for (int i = 0; i < 6; i++) { float w = rnd(.35f, .7f) * Mathf.Max(1, B.r * .5f); B.gl.Add(Sc.Box(w, w * rnd(.6f, 1.4f), w, glitchMat, 0, 0, 0, g)); }
-        B.max = B.hp = Mathf.Round(D.herb ? 70 * (1 + .8f * Mathf.Min(D.ri + 1, 12)) * Rules.Hs() * (2.5f + D.ri * .2f) : (30 + 1.2f * D.ri) * (D.rock ? Data.ROCKS : Data.KINDS)[D.k].hp * D.hp * Rules.Hs()); // herb guardians are a late-game fight
+        B.max = B.hp = Mathf.Round(D.herb ? 70 * (1 + .8f * Mathf.Min(D.ri + 1, 12)) * Rules.Hs() * (2.5f + D.ri * .2f) : (20 + 1.2f * D.ri) * (D.rock ? Data.ROCKS : Data.KINDS)[D.k].hp * D.hp * Rules.Hs()); // herb guardians are a late-game fight
         if (D.herb) B.rm = 1.5f + D.ri * .14f;
         g.At(c.x, 0, c.y); bs = B;
         var A = (D.herb ? ABIL_HERB : rock ? ABIL_MINE : ABIL_WOOD)[D.ri]; B.ab = A; StartCoroutine(HUD.Later(.6f, () => HUD.Toast("Guardian ability: " + A.n + " - " + A.d, 5)));
