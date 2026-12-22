@@ -25,6 +25,11 @@ public static class Icons
             var rat = Resources.Load<Texture2D>("Menu/ratone");
             if (rat != null) { cache[key] = rat; return rat; }
         }
+        if (key == "almost")
+        {
+            var fr = Resources.Load<Texture2D>("Menu/almost");
+            if (fr != null) { cache[key] = fr; return fr; }
+        }
         if (key == "strawhat")
         {
             var flag = Resources.Load<Texture2D>("Menu/strawhat");
