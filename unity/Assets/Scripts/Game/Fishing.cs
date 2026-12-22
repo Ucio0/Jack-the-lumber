@@ -207,7 +207,7 @@ public partial class Village
         BuildFisherman(hut);
         Kit.Board(hut, "WHENTOFISH", 0, 3.15f, 1.0f, .7f);
 
-        STATIONS.Add(new Station { id = "fish", x = lx - R_ - 1.5f, z = lz, r = 2.4f, n = "Fish in the lake" });
+        STATIONS.Add(new Station { id = "fish", x = px + .3f, z = lz, r = 1.9f, n = "Fish in the lake" }); // out on the pier
         STATIONS.Add(new Station { id = "fsell", x = hx, z = hz + 1.9f, r = 3, n = "Whentofish: sell your fish" });
         var ringM = M.Basic(new Color(1, .82f, .25f, .35f), transparent: true);
         foreach (var q in STATIONS) if (q.id == "fish" || q.id == "fsell") Sc.Mesh(Geo.Ring(1.15f, 1.27f, 40), ringM, lake, false).Rot(-Mathf.PI / 2, 0, 0).At(q.x, .05f, q.z);
