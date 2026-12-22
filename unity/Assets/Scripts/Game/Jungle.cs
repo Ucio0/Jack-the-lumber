@@ -6,42 +6,82 @@ using static R;
 public partial class Game
 {
     public static readonly List<Vector3> huntSolid = new List<Vector3>(); // x = x, y = radius, z = z
-    const float BRIDGE_X = 6, MARKET_Z = -9;
-    public static float RiverZ(float x) { return 22 + 4 * Mathf.Sin(x * .09f); }
-    public static bool HuntWater(float x, float z) { return Mathf.Abs(z - RiverZ(x)) < 3.1f && Mathf.Abs(x - BRIDGE_X) > 1.7f; }
+    const float MARKET_Z = -9;
+    // five districts: the deer meadow in the middle (inside a square moat) and one wedge per compass side, each reached by a single bridge
+    const float MOAT = 22, MOAT_W = 2.8f, OUTER = 25;
+    public static readonly string[] HDIR = { "centre", "north", "east", "south", "west" };
+    public static int HuntDist(float x, float z)
+    {
+        float ax = Mathf.Abs(x), az = Mathf.Abs(z); if (Mathf.Max(ax, az) < OUTER) return 0;
+        if (az >= ax) return z > 0 ? 1 : 3; return x > 0 ? 2 : 4;
+    }
+    public static bool HuntOpenAt(float x, float z) { int d = HuntDist(x, z); return d == 0 || Hunt.Beaten(d - 1); }
+    public static bool HuntWater(float x, float z)
+    {
+        float ax = Mathf.Abs(x), az = Mathf.Abs(z), ch = Mathf.Max(ax, az);
+        if (Mathf.Abs(ch - MOAT) < MOAT_W) { if (az >= ax ? ax < 1.7f : az < 1.7f) return false; return true; }
+        if (ch > MOAT - MOAT_W && Mathf.Abs(ax - az) / 1.4142f < MOAT_W) return true;
+        return false;
+    }
+    public static bool HuntWaterNear(float x, float z, float m)
+    {
+        if (HuntWater(x, z)) return true;
+        for (int i = 0; i < 8; i++) { float a = i * .785f; if (HuntWater(x + Mathf.Sin(a) * m, z + Mathf.Cos(a) * m)) return true; }
+        return false;
+    }
     public static bool HuntBlocked(float x, float z, float pad = 0) { if (HuntWater(x, z)) return true; foreach (var s in huntSolid) if (hypot(x - s.x, z - s.z) < s.y + pad) return true; return false; }
+    public static Vector2 HuntSpot(int d) { return d == 1 ? new Vector2(0, 42) : d == 2 ? new Vector2(42, 0) : d == 3 ? new Vector2(0, -42) : d == 4 ? new Vector2(-42, 0) : Vector2.zero; }
+    public static readonly Transform[] huntGate = new Transform[5];
+    public class HTree { public float x, z, sc, h; public bool palm; }
+    public static readonly List<HTree> huntTrees = new List<HTree>();
 
     void BuildJungle()
     {
-        huntSolid.Clear(); var rng = new System.Random(11); System.Func<float, float, float> R_ = (a, b) => a + (float)rng.NextDouble() * (b - a);
+        huntSolid.Clear(); huntTrees.Clear(); var rng = new System.Random(11); System.Func<float, float, float> R_ = (a, b) => a + (float)rng.NextDouble() * (b - a);
         var root = Sc.Group(0, 0, 0, huntRoot);
         Material wood = HM(0x6b4a2c), wood2 = HM(0x8a6238), dkwood = HM(0x4a3320), stone = HM(0x8a8f7a), moss = HM(0x5f7a48), mud = HM(0x6a5a3c);
         Material[] leaf = { HM(0x2f7a34), HM(0x3d9440), HM(0x25632c), HM(0x4fa84a) };
-        // river, wider mud banks under the water
+        // the square moat and the four diagonal rivers that wall the compass districts off from each other
         var water = M.Std(0x2f86b0, rough: .2f, emissive: 0x0c3a52);
-        for (float x = -62; x < 62; x += 3)
+        void Strip(float cx, float cz, float w, float len, float ang)
         {
-            float z0 = RiverZ(x), z1 = RiverZ(x + 3), ang = Mathf.Atan2(3, z1 - z0), len = hypot(3, z1 - z0) + .5f, mx = x + 1.5f, mz = (z0 + z1) / 2;
-            Sc.Box(8.6f, .05f, len, mud, mx, .015f, mz, root).RotY(ang);
-            Sc.Box(6.5f, .06f, len, water, mx, .04f, mz, root).RotY(ang);
+            Sc.Box(w + 3f, .05f, len + .4f, mud, cx, .015f, cz, root).RotY(ang); Sc.Box(w, .06f, len, water, cx, .04f, cz, root).RotY(ang);
         }
-        for (int i = 0; i < 24; i++) { float x = R_(-55, 55); if (Mathf.Abs(x - BRIDGE_X) < 3) continue; float z = RiverZ(x) + R_(-2.3f, 2.3f); Sc.Cyl(.55f, .55f, .02f, leaf[1], x, .09f, z, root, 10); if (i % 3 == 0) Sc.Ball(1, HM(0xf08ac0), x + .1f, .13f, z, root, .13f, .1f, .13f); }
-        // the bridge
-        float bz = RiverZ(BRIDGE_X);
-        Sc.Box(3.3f, .16f, 9f, wood, BRIDGE_X, .14f, bz, root);
-        for (int i = 0; i < 9; i++) Sc.Box(3.1f, .05f, .9f, i % 2 == 0 ? wood2 : dkwood, BRIDGE_X, .25f, bz - 4 + i * 1f, root);
-        foreach (int sd in new[] { -1, 1 })
+        float side = 2 * (MOAT + MOAT_W);
+        Strip(0, MOAT, MOAT_W * 2, side, 1.5708f); Strip(0, -MOAT, MOAT_W * 2, side, 1.5708f); Strip(MOAT, 0, MOAT_W * 2, side, 0); Strip(-MOAT, 0, MOAT_W * 2, side, 0);
+        foreach (int sx in new[] { -1, 1 }) foreach (int sz in new[] { -1, 1 }) Strip(sx * 34f, sz * 34f, MOAT_W * 2, 36f, sx * sz > 0 ? .7854f : -.7854f);
+        for (int i = 0; i < 40; i++)
         {
-            Sc.Box(.1f, .1f, 9f, wood2, BRIDGE_X + sd * 1.55f, 1f, bz, root); Sc.Box(.1f, .1f, 9f, wood2, BRIDGE_X + sd * 1.55f, .55f, bz, root);
-            for (int k = 0; k < 4; k++) Sc.Cyl(.09f, .1f, 1.15f, dkwood, BRIDGE_X + sd * 1.55f, .6f, bz - 4.2f + k * 2.8f, root, 8);
+            float t = R_(-24, 24), px, pz; int sd = i % 4; float o = R_(-2.2f, 2.2f);
+            if (sd == 0) { px = t; pz = MOAT + o; } else if (sd == 1) { px = t; pz = -MOAT + o; } else if (sd == 2) { px = MOAT + o; pz = t; } else { px = -MOAT + o; pz = t; }
+            if (!HuntWater(px, pz)) continue; Sc.Cyl(.55f, .55f, .02f, leaf[1], px, .09f, pz, root, 10); if (i % 3 == 0) Sc.Ball(1, HM(0xf08ac0), px + .1f, .13f, pz, root, .13f, .1f, .13f);
+        }
+        // four bridges, one per side; an overgrown thorn wall closes each one until the guardian before it falls
+        Material thorn = HM(0x2c4a22);
+        for (int d = 1; d <= 4; d++)
+        {
+            float bx = d == 2 ? MOAT : d == 4 ? -MOAT : 0, bz = d == 1 ? MOAT : d == 3 ? -MOAT : 0; 
+            var br = Sc.Group(bx, 0, bz, root); br.RotY(d == 2 ? 1.5708f : d == 4 ? -1.5708f : d == 3 ? 3.1416f : 0f);
+            Sc.Box(3.3f, .16f, 9f, wood, 0, .14f, 0, br);
+            for (int i = 0; i < 9; i++) Sc.Box(3.1f, .05f, .9f, i % 2 == 0 ? wood2 : dkwood, 0, .25f, -4 + i * 1f, br);
+            foreach (int sd in new[] { -1, 1 })
+            {
+                Sc.Box(.1f, .1f, 9f, wood2, sd * 1.55f, 1f, 0, br); Sc.Box(.1f, .1f, 9f, wood2, sd * 1.55f, .55f, 0, br);
+                for (int k = 0; k < 4; k++) Sc.Cyl(.09f, .1f, 1.15f, dkwood, sd * 1.55f, .6f, -4.2f + k * 2.8f, br, 8);
+            }
+            var gate = Sc.Group(0, 0, 3.3f, br); huntGate[d] = gate; // the outer end of the bridge, facing its district
+            Sc.Box(3.3f, 2.6f, .5f, thorn, 0, 1.3f, 0, gate);
+            for (int k = 0; k < 9; k++) Sc.Cyl(0, .09f, .9f, HM(0x5a3a24), -1.5f + k * .375f, 2.9f + (k % 2) * .2f, 0, gate, 5);
+            Sc.Ball(1, HM(0xff3a6a, 0x801030), 0, 1.5f, .3f, gate, .25f, .25f, .25f);
         }
         // trees
         int placed = 0, guard = 0;
-        while (placed < 80 && guard++ < 600)
+        while (placed < 90 && guard++ < 1500)
         {
-            float a = R_(0, 6.28f), r = R_(10, 56), x = Mathf.Sin(a) * r, z = Mathf.Cos(a) * r;
-            if (Mathf.Abs(z - RiverZ(x)) < 6 && Mathf.Abs(x - BRIDGE_X) < 7.5f) continue; if (Mathf.Abs(z - RiverZ(x)) < 4.8f) continue;
-            if (hypot(x, z - MARKET_Z) < 9 || hypot(x + 31, z + 27) < 10 || hypot(x - 29, z + 19) < 5) continue;
+            float a = R_(0, 6.28f), r = R_(8, 60), x = Mathf.Sin(a) * r, z = Mathf.Cos(a) * r;
+            if (HuntWaterNear(x, z, 4.2f) || Mathf.Max(Mathf.Abs(x), Mathf.Abs(z)) > 60) continue; if (Mathf.Min(Mathf.Abs(x), Mathf.Abs(z)) < 3.5f && Mathf.Max(Mathf.Abs(x), Mathf.Abs(z)) > 14) continue;
+            if (Mathf.Max(Mathf.Abs(x), Mathf.Abs(z)) < OUTER && placed > 18 && rng.NextDouble() < .6) continue;
+            if (hypot(x, z - MARKET_Z) < 9 || hypot(x + 44, z + 14) < 10 || hypot(x - 29, z + 19) < 5) continue;
             bool tooClose = false; foreach (var s in huntSolid) if (hypot(x - s.x, z - s.z) < 3.2f) { tooClose = true; break; }
             if (tooClose) continue; placed++;
             var g = Sc.Group(x, 0, z, root); float h = R_(5, 9), sc = R_(.85f, 1.3f); g.Sc1(sc); g.RotY(R_(0, 6.28f));
@@ -58,34 +98,34 @@ public partial class Game
                 Sc.Ball(1, leaf[0], 0, h + .6f, 0, g, 3.2f, 1.3f, 3.2f); Sc.Ball(1, leaf[1], 1.2f, h + 1.4f, .6f, g, 2.2f, 1.1f, 2.2f); Sc.Ball(1, leaf[2], -1.3f, h + .9f, -.8f, g, 2.4f, 1.1f, 2.4f);
                 for (int k = 0; k < 3; k++) { float vx = R_(-2, 2), vz = R_(-2, 2); Sc.Cyl(.025f, .025f, 3f, leaf[3], vx, h - 1f, vz, g, 5); }
             }
-            huntSolid.Add(new Vector3(x, .7f * sc, z));
+            huntSolid.Add(new Vector3(x, .7f * sc, z)); huntTrees.Add(new HTree { x = x, z = z, sc = sc, h = h, palm = placed % 5 == 0 });
         }
         // undergrowth, flowers and mossy rocks
         for (int i = 0; i < 90; i++)
         {
-            float x = R_(-56, 56), z = R_(-56, 56); if (hypot(x, z) > 57 || hypot(x, z - MARKET_Z) < 6 || Mathf.Abs(z - RiverZ(x)) < 3.6f) continue;
+            float x = R_(-60, 60), z = R_(-60, 60); if (hypot(x, z) > 60 || hypot(x, z - MARKET_Z) < 6 || HuntWaterNear(x, z, 1.8f)) continue;
             if (i % 3 == 0) { var g = Sc.Group(x, 0, z, root); for (int f = 0; f < 5; f++) { var fr = Sc.Group(0, .1f, 0, g); fr.RotY(f * 1.26f); Sc.Box(.22f, .03f, 1.3f, leaf[f % 4], 0, .35f, .55f, fr).Rot(-.7f, 0, 0); } }
             else if (i % 3 == 1) Sc.Ball(1, leaf[i % 4], x, .3f, z, root, R_(.5f, 1f), R_(.35f, .6f), R_(.5f, 1f));
             else { Sc.Cyl(.02f, .02f, .5f, leaf[1], x, .25f, z, root, 5); Sc.Ball(1, HM(new[] { 0xf2c230, 0xe84a8a, 0xff7a2a, 0xf0f0ff }[i % 4]), x, .55f, z, root, .15f, .12f, .15f); }
         }
         for (int i = 0; i < 16; i++)
         {
-            float x = R_(-54, 54), z = R_(-54, 54); if (hypot(x, z) < 8 || hypot(x, z) > 56 || Mathf.Abs(z - RiverZ(x)) < 5 || hypot(x, z - MARKET_Z) < 7 || hypot(x + 31, z + 27) < 9) continue;
+            float x = R_(-54, 54), z = R_(-54, 54); if (hypot(x, z) < 8 || hypot(x, z) > 58 || (Mathf.Min(Mathf.Abs(x), Mathf.Abs(z)) < 4.5f && Mathf.Max(Mathf.Abs(x), Mathf.Abs(z)) > 14) || HuntWaterNear(x, z, 3f) || hypot(x, z - MARKET_Z) < 7 || hypot(x + 44, z + 14) < 9) continue;
             float s = R_(.9f, 1.8f); Sc.Ball(1, i % 2 == 0 ? moss : HM(0x7a7f74), x, s * .45f, z, root, s, s * .75f, s * .9f); Sc.Ball(1, moss, x + .2f, s * .95f, z, root, s * .7f, s * .22f, s * .7f);
             huntSolid.Add(new Vector3(x, s * .9f, z));
         }
         for (int i = 0; i < 8; i++)
         {
-            float x = R_(-50, 50), z = R_(-50, 50); if (hypot(x, z) < 8 || Mathf.Abs(z - RiverZ(x)) < 5 || hypot(x, z - MARKET_Z) < 7) continue;
+            float x = R_(-50, 50), z = R_(-50, 50); if (hypot(x, z) < 8 || HuntWaterNear(x, z, 3f) || hypot(x, z - MARKET_Z) < 7) continue;
             var g = Sc.Group(x, 0, z, root); g.RotY(R_(0, 3.14f)); Sc.Cyl(.38f, .42f, 4.2f, wood, 0, .38f, 0, g, 9).Rot(1.5708f, 0, 0); Sc.Ball(1, moss, 0, .75f, .3f, g, .5f, .15f, 1.2f);
         }
         // ruined temple
         {
-            var g = Sc.Group(-31, 0, -27, root);
-            for (int k = 0; k < 6; k++) { float a = k * 1.047f, px = Mathf.Sin(a) * 5, pz = Mathf.Cos(a) * 5, h = k % 3 == 1 ? 2.1f : 4.6f; Sc.Cyl(.6f, .7f, h, stone, px, h / 2, pz, g, 10); Sc.Ball(1, moss, px, h * .6f, pz, g, .75f, .5f, .75f); huntSolid.Add(new Vector3(-31 + px, .85f, -27 + pz)); }
+            var g = Sc.Group(-44, 0, -14, root);
+            for (int k = 0; k < 6; k++) { float a = k * 1.047f, px = Mathf.Sin(a) * 5, pz = Mathf.Cos(a) * 5, h = k % 3 == 1 ? 2.1f : 4.6f; Sc.Cyl(.6f, .7f, h, stone, px, h / 2, pz, g, 10); Sc.Ball(1, moss, px, h * .6f, pz, g, .75f, .5f, .75f); huntSolid.Add(new Vector3(-44 + px, .85f, -14 + pz)); }
             Sc.Box(3f, .9f, 1.6f, stone, 0, .45f, 0, g); Sc.Box(2.2f, .3f, 1f, HM(0xc9b46a), 0, 1.05f, 0, g); Sc.Box(4f, .3f, 5f, stone, 0, .15f, 0, g).Sc3(1, 1, 1);
             Sc.Box(5.6f, .8f, .9f, stone, 0, 4.9f, 5, g).Rot(0, 0, .05f); Sc.Box(4f, .7f, .9f, stone, 1f, .35f, -3.2f, g).Rot(0, .4f, .12f);
-            huntSolid.Add(new Vector3(-31, 1.7f, -27));
+            huntSolid.Add(new Vector3(-44, 1.7f, -14));
         }
         // totem pole
         {

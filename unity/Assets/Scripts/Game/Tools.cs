@@ -82,7 +82,7 @@ public partial class Game
         }
         // buildings: the village in the base, the camp and depot elsewhere (same shapes the player bumps into)
         System.Action<float, float, float> bld = (cx, cz, r) => cand(cx, cz, r * .9f, 0, 3.2f);
-        if (realm == "base") vil.Collide(bld); else { foreach (var x in new[] { -1.8f, 0, 1.8f }) bld(x, -3.8f, 1.3f); }
+        if (realm == "base") vil.Collide(bld); else if (realm == "hunt") { foreach (var sd in huntSolid) bld(sd.x, sd.z, sd.y / .9f * .9f); foreach (var ht in huntTrees) { cand(ht.x, ht.z, .4f * ht.sc, 0, ht.h * ht.sc); if (ht.palm) blob(ht.x, ht.z, 1.6f * ht.sc, ht.h * .85f * ht.sc, ht.h * 1.05f * ht.sc); else blob(ht.x, ht.z, 2.6f * ht.sc, (ht.h - .4f) * ht.sc, (ht.h + 2f) * ht.sc); } } else { foreach (var x in new[] { -1.8f, 0, 1.8f }) bld(x, -3.8f, 1.3f); }
         // pets and workers: you fly to them, and the hook follows them while they move
         if (pet != null && pet.g.gameObject.activeSelf && (h = cand(pet.x, pet.z, .35f, 0, .9f)) != null) { h.pb = pet; h.stand = 1.2f; }
         foreach (var w in helpers) if (w.g.gameObject.activeInHierarchy && (h = cand(w.x, w.z, .32f, 0, 1.95f)) != null) { h.hb = w; h.stand = 1.2f; }

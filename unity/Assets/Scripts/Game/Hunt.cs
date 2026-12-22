@@ -84,8 +84,8 @@ public static class Hunt
         string b = "The Great Hunt", sm; float prog = -1;
         if (all) sm = "Every beast conquered. Hunt for loot";
         else if (boss != null && !boss.dead) sm = "Defeat " + k.boss;
-        else if (kills >= 20) sm = "Press T to call " + k.boss;
-        else { sm = "Hunt " + k.pl + " " + kills + " / 20 for the boss call"; prog = kills / 20f; }
+        else if (kills >= 20) sm = "Press T in the " + Game.HDIR[c] + " district to call " + k.boss;
+        else { sm = "Hunt " + k.pl + (c > 0 ? " in the " + Game.HDIR[c] + " district " : " ") + kills + " / 20 for the boss call"; prog = kills / 20f; }
         string loot = "Pelts " + Get("h" + c) + " · bones " + Get("b" + c) + " · meat " + Get("m" + c) + " · armor -" + Mathf.RoundToInt(Reduction() * 100) + "%";
         float hb = TextH(b, 14, w - 20, true), hs = TextH(sm, 11, w - 20, true), hl = TextH(loot, 10, w - 20, false), h = 6 + hb + hs + hl + (prog >= 0 ? 12 : 0) + 8;
         var r = new Rect(x, y, w, h); Panel(r, Hex("#15100bd9"), Hex("#ffe2a855"), 8);
@@ -120,7 +120,7 @@ public static class Hunt
 public partial class Game
 {
     public static readonly List<Beast> beasts = new List<Beast>(); public static Beast huntBoss, aimB;
-    Transform huntRoot; float hSpawnT, hStepT; static readonly Dictionary<string, Material> hMats = new Dictionary<string, Material>();
+    Transform huntRoot; float hSpawnT, hGateT; static readonly Dictionary<string, Material> hMats = new Dictionary<string, Material>();
 
     static Material HM(int c, int em = 0)
     {
@@ -236,13 +236,15 @@ public partial class Game
     void HuntCallBoss()
     {
         int c = Hunt.Cur(); if (Hunt.All() || huntBoss != null || Hunt.Beaten(c) || Hunt.Get("k" + c) < 20) return;
-        float fx_ = -Mathf.Sin(me.yaw), fz = -Mathf.Cos(me.yaw), x = me.x + fx_ * 17, z = me.z + fz * 17; float r = hypot(x, z); if (r > 52) { x *= 52 / r; z *= 52 / r; }
+        if (HuntDist(me.x, me.z) != c) { HUD.Toast("Go to the " + HDIR[c] + " district to call " + Hunt.K[c].boss, 4); return; }
+        float fx_ = -Mathf.Sin(me.yaw), fz = -Mathf.Cos(me.yaw), x = me.x + fx_ * 15, z = me.z + fz * 15;
+        if (HuntDist(x, z) != c || HuntBlocked(x, z, 1.5f)) { var sp = HuntSpot(c); x = sp.x; z = sp.y; }
         var b = SpawnBeast(c, true, x, z); b.aggro = true; huntBoss = b; b.ry = Mathf.Atan2(me.x - x, me.z - z);
         HUD.Toast(Hunt.K[c].boss + " charges out of the wild!", 4); HUD.Flash(.5f); Sfx("power"); me.shake = .6f;
     }
     string HuntPrompt()
     {
-        int c = Hunt.Cur(); if (Hunt.All() || huntBoss != null || Hunt.Beaten(c) || Hunt.Get("k" + c) < 20 || menu) return null;
+        int c = Hunt.Cur(); if (Hunt.All() || huntBoss != null || Hunt.Beaten(c) || Hunt.Get("k" + c) < 20 || menu || HuntDist(me.x, me.z) != c) return null;
         return "press T to call " + Hunt.K[c].boss;
     }
 
@@ -276,16 +278,26 @@ public partial class Game
         if (menu || cine != null) return;
         // regeneration over time from a hearty meal
         if (Rules.Pot("p_f3", 1) > 0 && me.hp < me.hpMax) me.hp = Mathf.Min(me.hpMax, me.hp + me.hpMax * .015f * dt);
-        // keep the wild populated
-        int cur = Hunt.Cur(), want = (huntBoss != null ? 5 : 9) + cur;
-        int alive = 0; foreach (var b in beasts) if (!b.dead) alive++;
-        if (alive < want && (hSpawnT -= dt) <= 0)
+        // keep every open district populated: deer in the middle, one kind of beast in each compass district
+        int cur = Hunt.Cur();
+        for (int d = 1; d <= 4; d++) if (huntGate[d] != null) huntGate[d].Vis(!Hunt.Beaten(d - 1));
+        if ((hGateT -= dt) <= 0 && HuntDist(me.x, me.z) == 0)
+            for (int d = 1; d <= 4; d++) if (!Hunt.Beaten(d - 1)) { var sp = HuntSpot(d) * (25.3f / 42f); if (hypot(me.x - sp.x, me.z - sp.y) < 5) { hGateT = 6; HUD.Toast("Thorns block the bridge to the " + HDIR[d] + ". Defeat " + Hunt.K[d - 1].boss + " first", 4); Sfx("deny"); break; } }
+        if ((hSpawnT -= dt) <= 0)
         {
-            hSpawnT = .8f; float tw = 0; var w = new float[Hunt.K.Length];
-            for (int i = 0; i <= Mathf.Min(cur, 4); i++) { w[i] = i == cur ? 2.4f : 1.5f; tw += w[i]; }
-            float pick = Random.value * tw; int tier = 0; for (int i = 0; i < w.Length; i++) { pick -= w[i]; if (pick <= 0) { tier = i; break; } }
-            float a = rnd(0, 6.28f), r = rnd(18, 36), px = me.x + Mathf.Sin(a) * r, pz = me.z + Mathf.Cos(a) * r, rr = hypot(px, pz); if (rr > 52) { px *= 52 / rr; pz *= 52 / rr; }
-            if (hypot(px - me.x, pz - me.z) > 11 && !HuntBlocked(px, pz, 1f)) { SpawnBeast(tier, false, px, pz); if (tier == 1) { SpawnBeast(1, false, px + rnd(-2, 2), pz + rnd(-2, 2)); } }
+            hSpawnT = .6f; var cnt = new int[5]; foreach (var b in beasts) if (!b.dead && !b.boss) cnt[b.tier]++;
+            for (int d = 0; d <= Mathf.Min(cur, 4); d++)
+            {
+                if (cnt[d] >= (d == 0 ? 8 : 6)) continue;
+                for (int tries = 0; tries < 12; tries++)
+                {
+                    float a = rnd(0, 6.28f), r = rnd(5, 60), px = Mathf.Sin(a) * r, pz = Mathf.Cos(a) * r;
+                    if (HuntDist(px, pz) != d || HuntBlocked(px, pz, 1.2f) || hypot(px - me.x, pz - me.z) < 12) continue;
+                    SpawnBeast(d, false, px, pz); if (d == 1) { SpawnBeast(1, false, px + rnd(-2, 2), pz + rnd(-2, 2)); }
+                    break;
+                }
+                break;
+            }
         }
         for (int i = beasts.Count - 1; i >= 0; i--)
         {
@@ -295,12 +307,13 @@ public partial class Game
         }
     }
 
+    static bool BeastBlocked(Beast b, float x, float z) { return HuntDist(x, z) != b.tier || HuntBlocked(x, z, .4f); }
     static float WrapA(float a) { return Mathf.Repeat(a + Mathf.PI, Mathf.PI * 2) - Mathf.PI; }
     void BeastTick(Beast b, float dt)
     {
         var K = Hunt.K[b.tier];
         if (b.dead) { b.deadT += dt; float p = Mathf.Min(1, b.deadT / .45f); Pose(b, p * 85, 0, -p * .1f); return; }
-        b.hitT -= dt; b.barT -= dt; b.atkCD -= dt; b.pounceCD -= dt; b.panic -= dt; b.wanderT -= dt;
+        float ox = b.x, oz = b.z; b.hitT -= dt; b.barT -= dt; b.atkCD -= dt; b.pounceCD -= dt; b.panic -= dt; b.wanderT -= dt;
         float dx = me.x - b.x, dz = me.z - b.z, d = hypot(dx, dz), toP = Mathf.Atan2(dx, dz);
         int mode = b.boss ? 2 : K.mode; float sp = 0, want = b.ry, turn = 7;
         float rng = K.range * b.sc;
@@ -311,7 +324,7 @@ public partial class Game
             if (b.tired > 0) { b.tired -= dt; if (b.tired <= 0) b.stam = 3; }
             if (scared)
             {
-                want = toP + Mathf.PI + Mathf.Sin(clock * 1.7f + b.seed) * .55f; if (hypot(b.x, b.z) > 48) want = Mathf.Atan2(-b.x, -b.z) + Mathf.Sin(clock * 3 + b.seed) * .8f;
+                want = toP + Mathf.PI + Mathf.Sin(clock * 1.7f + b.seed) * .55f;
                 b.stam -= dt; if (b.stam <= 0 && b.tired <= 0) b.tired = 3.5f; sp = K.speed * (b.tired > 0 ? .5f : 1) * (1 + .15f * Mathf.Sin(clock * 5 + b.seed)); turn = 9;
             }
             else { b.stam = Mathf.Min(6, b.stam + dt * .8f); sp = WanderSp(b, ref want, K.speed * .25f); }
@@ -342,8 +355,8 @@ public partial class Game
             else sp = WanderSp(b, ref want, K.speed * .25f);
         }
         b.ry += WrapA(want - b.ry) * Mathf.Min(1, dt * turn);
-        if (sp > 0) { float nx = b.x + Mathf.Sin(b.ry) * sp * dt, nz = b.z + Mathf.Cos(b.ry) * sp * dt; if (HuntBlocked(nx, nz, .4f)) { b.ry += (b.seed % 2 < 1 ? 1 : -1) * 1.1f; b.wanderT = 0; b.wanderA = -99; } else { b.x = nx; b.z = nz; } }
-        float rr = hypot(b.x, b.z); if (rr > 54) { b.x *= 54 / rr; b.z *= 54 / rr; }
+        if (sp > 0) { float nx = b.x + Mathf.Sin(b.ry) * sp * dt, nz = b.z + Mathf.Cos(b.ry) * sp * dt; if (!BeastBlocked(b, nx, nz)) { b.x = nx; b.z = nz; } else if (!BeastBlocked(b, nx, b.z)) b.x = nx; else if (!BeastBlocked(b, b.x, nz)) b.z = nz; else { b.ry += (b.seed % 2 < 1 ? 1 : -1) * 1.1f; b.wanderT = 0; b.wanderA = -99; } }
+        if (HuntDist(b.x, b.z) != b.tier || HuntWater(b.x, b.z)) { b.x = ox; b.z = oz; }
         float pd = hypot(b.x - me.x, b.z - me.z), minD = .7f * b.sc + .25f; if (pd < minD && pd > 0) { b.x = me.x + (b.x - me.x) / pd * minD; b.z = me.z + (b.z - me.z) / pd * minD; }
         if (b.head != null && b.wind <= 0) b.head.localPosition = new Vector3(0, b.head.localPosition.y, Mathf.Lerp(b.head.localPosition.z, b.tier == 0 ? K.bl * 1.05f : K.bl * .98f, dt * 8));
         // legs swing with speed, the whole body hops a little when hit
@@ -355,7 +368,7 @@ public partial class Game
     float WanderSp(Beast b, ref float want, float spd)
     {
         if (b.wanderT <= 0) { b.wanderT = rnd(2, 5); b.wanderA = Random.value < .45f ? -99 : rnd(0, 6.28f); }
-        if (hypot(b.x, b.z) > 46) b.wanderA = Mathf.Atan2(-b.x, -b.z);
+        if (hypot(b.x, b.z) > 58) b.wanderA = Mathf.Atan2(-b.x, -b.z);
         if (b.wanderA < -50) return 0; want = b.wanderA; return spd;
     }
 }
