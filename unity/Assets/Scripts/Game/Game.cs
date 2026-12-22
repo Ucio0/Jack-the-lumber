@@ -192,7 +192,7 @@ public partial class Game : MonoBehaviour
     float Damage(Node t, bool lucky) { return Damage(t.rl, lucky); }
     float Damage(string rl, bool lucky)
     {
-        return (1 + S.up[Data.ToolUp(rl)] * .8f) * (1 + Rules.Ab("dmg")) * (1 + Rules.GearDmg(rl)) * (1 + Rules.FgDmg(rl)) * (1 + S.pk[Data.Pre(rl) + "blood"] * .08f) * (S.cls == Data.ClassOf(rl) ? 1.15f : 1) * (Rules.Buff("axe") ? 2 : 1) * (1 + Rules.Pot("p_might", .5f)) * (1 + Rules.GloveB(1)) * (1 + Rules.ToolB(0) + Rules.BonusDmg()) * (lucky ? 2 : 1);
+        return (1 + S.up[Data.ToolUp(rl)] * .8f) * (1 + Rules.Ab("dmg")) * (1 + Rules.GearDmg(rl)) * (1 + Rules.FgDmg(rl)) * (1 + S.pk[Data.Pre(rl) + "blood"] * .08f) * (S.cls == Data.ClassOf(rl) ? 1.15f : 1) * (Rules.Buff("axe") ? 2 : 1) * (1 + Rules.Pot("p_might", .5f)) * (1 + Rules.GloveB(1)) * (1 + Rules.ToolB(0) + Rules.BonusDmg() + Book.Bonus()) * (lucky ? 2 : 1);
     }
     int DropCount(Node t) { return t.Kd.drops + (Random.value < S.up["bonus"] * .1f + Rules.Ab("drop") + Rules.FgX(t.rl) + S.pk[Data.Pre(t.rl) + "harvest"] * .04f + (t.herb ? S.up["satchel"] * .06f : 0) + Rules.Pot("p_bloom", .5f) ? 1 : 0); }
     float Dist(Node t) { return hypot(t.x - me.x, t.z - me.z); }
@@ -238,14 +238,16 @@ public partial class Game : MonoBehaviour
     }
     void LuckyPay(Node t)
     {
-        string it = t.Kd.item; long c = (long)(20 * DIST[t.d].val * 3);
+        bool gold = t.gold > 0; if (gold) { GoldEnd(t, true); S.dx["g"] = State.Get(S.dx, "g") + 1; }
+        string it = t.Kd.item; long c = (long)((gold ? 60 : 20) * DIST[t.d].val * 3);
         S.coins += c; S.run += c; S.life += c;
         for (int i = 0; i < 20; i++) Spill(it, t.x + rnd(-.5f, .5f), rnd(.3f, .6f), t.z + rnd(-.5f, .5f), DIST[t.d].val);
         for (int i = 0; i < 5; i++) Spill("gem", t.x + rnd(-.5f, .5f), rnd(.3f, .6f), t.z + rnd(-.5f, .5f), 1);
-        HUD.Toast("Lucky " + (t.rock ? "vein" : t.herb ? "herb" : "tree") + "! 20 more, 5 gems and " + Rules.N(c) + " coins", 6); HUD.Coins(c); Sfx("power");
+        HUD.Toast((gold ? "GOLDEN " : "Lucky ") + (t.rock ? "vein" : t.herb ? "herb" : "tree") + "! 20 more, 5 gems and " + Rules.N(c) + " coins", 6); HUD.Coins(c); Sfx("power");
     }
     void Reward(Node t)
     {
+        BookFind(t); CoinPop(t);
         if (t.lucky) { t.lucky = false; LuckyPay(t); }
         DropGear(t.rl); streak++; streakT = 9; int n = Mathf.Min(streak, 10);
         if (n > 1) { int c = n * 2; S.coins += c; Sfx("bonus", n); HUD.Floater("COMBO ×" + streak + "  +" + c, Painter.Hex("#ffd23f"), HUD.vw / 2, HUD.vh * .36f, 20 + n * 1.5f, -50, 1100); }
@@ -379,7 +381,7 @@ public partial class Game : MonoBehaviour
         Settings.SetFree(false); var o = S; var n = new State();
         n.cls = o.cls; n.clsT = o.clsT; n.chT = o.chT; n.acorns = o.acorns + g; n.ach = o.ach; n.rebirths = o.rebirths + 1; n.ch = o.ch;
         n.life = o.life; n.total = o.total; n.mined = o.mined; n.picked = o.picked;
-        n.fish = o.fish; n.fishDex = o.fishDex; n.fishBest = o.fishBest; n.fishN = o.fishN;
+        n.dx = o.dx; n.fish = o.fish; n.fishDex = o.fishDex; n.fishBest = o.fishBest; n.fishN = o.fishN;
         n.pts = o.pts + g; n.bestW = Mathf.Max(o.bestW, o.lv["wood"]); n.bestM = Mathf.Max(o.bestM, o.lv["mine"]); n.herbOpen = o.herbOpen; n.herbSeen = o.herbSeen;
         n.coins = 150 * n.pk["head"]; // gold resets to 0; only the Head start perk grants coins
         S = n;
@@ -624,7 +626,7 @@ public partial class Game : MonoBehaviour
             foreach (var kv in S.inv) S.mat[kv.Key] = State.Get(S.mat, kv.Key) + kv.Value; vil.Deliver(new Dictionary<string, int>(S.inv), new Vector2(me.x, me.z));
             foreach (var key in new List<string>(S.inv.Keys)) S.inv[key] = 0; S.extra = 0; Earn(c); cartT = 4; Sfx("sell", n); HUD.Floater("Cart sold " + n + " for " + c, Painter.Hex("#9fe8ff"), HUD.vw / 2, HUD.vh * .5f, 26, -80, 1500);
         }
-        HerbGateTick(dt); OrbTick(dt); CrewTick(dt); PetTick(dt); BossTick(dt); ThrowTick(dt); FishTick(dt); CatchTick(dt);
+        GoldTick(dt); HerbGateTick(dt); OrbTick(dt); CrewTick(dt); PetTick(dt); BossTick(dt); ThrowTick(dt); FishTick(dt); CatchTick(dt);
         // portals
         foreach (var q in wld.portals) if (q.g.gameObject.activeSelf) q.disc.localRotation *= Quaternion.AngleAxis(dt * .8f * Mathf.Rad2Deg, Vector3.forward);
         if (travelCD > 0) travelCD -= dt;

@@ -49,6 +49,7 @@ public static partial class Menu
             case "co": Cosmetics(); break;
             case "cr": Crew(); Companions(); break;
             case "rl": Relics(); break;
+            case "bk": BookTab(); break;
             case "pr": Prestige(); break;
         }
         contentH = sy - top + 24; UI.clickTop = 0;
@@ -60,7 +61,7 @@ public static partial class Menu
     static void Header()
     {
         float inner = Mathf.Min(948, W - 32), hx = (W - inner) / 2;
-        string[][] tabs = { new[] { "up", "up", "Upgrades", "" }, new[] { "co", "palette", "Cosmetics", "" }, new[] { "cr", "people", "Crew", "" }, new[] { "rl", "urn", "Relics", RelicN() > 0 ? "· " + RelicN() : "" }, new[] { "pr", "acorn", "Prestige", S.acorns > 0 ? "· " + S.acorns : "" } };
+        string[][] tabs = { new[] { "up", "up", "Upgrades", "" }, new[] { "co", "palette", "Cosmetics", "" }, new[] { "cr", "people", "Crew", "" }, new[] { "bk", "scroll", "Book", Book.DoneCount() > 0 ? "· " + Book.DoneCount() : "" }, new[] { "rl", "urn", "Relics", RelicN() > 0 ? "· " + RelicN() : "" }, new[] { "pr", "acorn", "Prestige", S.acorns > 0 ? "· " + S.acorns : "" } };
         float tabsW = 6; foreach (var t in tabs) tabsW += TabW(t) + 4;
         string coins = N(S.coins); float chipW = 12 + 16 + 6 + TextW(coins, 15, true) + 12;
         string bulkT = "Buy " + (Rules.bulk == 0 ? "max" : "×" + Rules.bulk); float bulkW = TextW("Buy max", 15, true) + 28, // room is kept on every tab so nothing moves
@@ -387,6 +388,17 @@ public static partial class Menu
     }
 
     // ---------- relics
+    static void BookTab()
+    {
+        Book.Check(); var secs = Book.All();
+        Note("Everything you find is logged here. Finish a section for +3% damage, for good. Now +" + Mathf.RoundToInt(Book.Bonus() * 100) + "% from " + Book.DoneCount() + " of " + secs.Count + " sections. Golden finds: " + State.Get(S.dx, "g"));
+        foreach (var s in secs)
+        {
+            int got = s.items.FindAll(e => e.ok).Count; Sec(s.title, got + "/" + s.items.Count + (s.Done ? " · done, +3% damage" : ""));
+            Card Mk(int i) { var e = s.items[i]; return new Card { icon = e.ok ? e.icon : "lock", nm = e.ok ? e.n : "???", ds = e.ok ? (e.c > 0 ? "Found " + N(e.c) : "Found") : "Not found yet", grey = !e.ok, lockDim = !e.ok }; }
+            Grid(s.items.Count, 200, (i, w) => CardH(Mk(i), w), (i, r) => DrawCard(Mk(i), r));
+        }
+    }
     static void Relics()
     {
         var parts = new List<string>(); foreach (var t in RELIC_T) parts.Add("<b>+" + Mathf.RoundToInt(Rules.Ab(t.k) * 100) + "%</b> " + System.Text.RegularExpressions.Regex.Replace(t.d, @"^\+\d+% ", ""));

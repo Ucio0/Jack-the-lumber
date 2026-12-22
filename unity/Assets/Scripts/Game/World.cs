@@ -7,7 +7,7 @@ using static Data;
 // A tree or a rock (the web game's `t` objects).
 public class Node
 {
-    public bool lucky;
+    public bool lucky; public float gold; public Transform beam;
     public MeshRenderer[] bodyR; public Material[] bodyMats;
     public float x, z, s = 1, age, hp, max, bend, bendV, sq, sqV, barT, ghost = 1, rotY, bump;
     public bool carried, boss, minion, corrupt;
