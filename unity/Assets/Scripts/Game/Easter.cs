@@ -179,7 +179,7 @@ public partial class Game
         ratLabel = Label.Make("Lost Ratone", Sc.Group(0, .95f, 0, ratG), Vector3.zero, .6f);
     }
     // a thin limb from point a to point b (local to par)
-    static Transform Limb(Transform par, Vector3 a, Vector3 b, float r, Material m)
+    static Transform RoachLimb(Transform par, Vector3 a, Vector3 b, float r, Material m)
     {
         var mid = (a + b) / 2; var t = Sc.Cyl(r, r, (b - a).magnitude, m, mid.x, mid.y, mid.z, par, 6);
         t.localRotation = Quaternion.FromToRotation(Vector3.up, (b - a).normalized); return t;
@@ -199,16 +199,16 @@ public partial class Game
             Sc.Ball(.022f, dark, sd * .06f, .19f, .38f, goBody);                     // eye
             // feelers
             Vector3 p0 = V(sd * .03f, .17f, .4f), p1 = V(sd * .1f, .3f, .62f), p2 = V(sd * .2f, .34f, .9f), p3 = V(sd * .3f, .3f, 1.15f);
-            Limb(goBody, p0, p1, .006f, m); Limb(goBody, p1, p2, .005f, m); Limb(goBody, p2, p3, .004f, m);
+            RoachLimb(goBody, p0, p1, .006f, m); RoachLimb(goBody, p1, p2, .005f, m); RoachLimb(goBody, p2, p3, .004f, m);
             // four walking legs: hip, knee, foot
             foreach (float lz in new[] { .12f, -.1f })
             {
                 Vector3 h = V(sd * .1f, .14f, lz), k = V(sd * .24f, .26f, lz + (lz > 0 ? .06f : -.08f)), f = V(sd * .34f, 0, lz + (lz > 0 ? .12f : -.2f));
-                Limb(goBody, h, k, .014f, m); Limb(goBody, k, f, .01f, m);
+                RoachLimb(goBody, h, k, .014f, m); RoachLimb(goBody, k, f, .01f, m);
             }
             // front leg: raised to hold the poster
             Vector3 fh = V(sd * .08f, .18f, .26f), fk = V(sd * .2f, .3f, .36f), fhand = V(sd * .22f, .45f, .5f);
-            Limb(goBody, fh, fk, .014f, m); Limb(goBody, fk, fhand, .011f, m); Sc.Ball(.018f, m, fhand.x, fhand.y, fhand.z, goBody);
+            RoachLimb(goBody, fh, fk, .014f, m); RoachLimb(goBody, fk, fhand, .011f, m); Sc.Ball(.018f, m, fhand.x, fhand.y, fhand.z, goBody);
         }
         goPoster = Sc.Group(0, .45f, .52f, goBody);
         Kit.Box(goPoster, .46f, .6f, .012f, paper, 0, 0, 0);
