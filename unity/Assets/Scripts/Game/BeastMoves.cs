@@ -11,7 +11,7 @@ public partial class Game
     bool MoveReady(Beast b, float d)
     {
         if (b.skill > 0 || b.wind > 0 || b.pounce > 0 || b.atkCD > 0) return false;
-        if (b.tier == 1) return d < 16 && !b.pack && (b.boss || clock >= howlNext);
+        if (b.tier == 1) return b.boss && d < 16 && !b.pack; // only the Pack Alpha howls; ordinary wolves never call others
         if (b.tier == 2) return d < Hunt.K[2].range * b.sc + .6f;
         if (b.tier == 3) return d < (b.boss ? 6 : 4);
         return b.tier == 4 && d > 2 && d < (b.boss ? 11 : 8);
