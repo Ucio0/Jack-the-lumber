@@ -217,7 +217,7 @@ public partial class World
             for (int i = 0; i < 9; i++) { var b = Sc.Group(-1.8f + i * .45f, 2.25f, -.9f, g); Sc.Cyl(.02f, .02f, .25f, beam, 0, -.12f, 0, b, 6); Sc.Mesh(Geo.Cone(.14f, .46f, 8), herbMats[i][i % 3 == 0 ? 2 : 1], b).At(0, -.45f, 0); }
             for (int i = 0; i < 5; i++) { Sc.Cyl(.13f, .13f, .26f, herbMats[i * 2][2], -1.3f + i * .65f, 1.1f, .45f, g, 10); Sc.Cyl(.09f, .09f, .06f, beam, -1.3f + i * .65f, 1.26f, .45f, g, 10); }
             CampProps();
-            var s = Kit.Board(g, "HERB HUT", 0, 2.2f, 1.45f); s.text = "Sell your herbs here";
+            var s = Kit.Board(g, "ESCO'S BAR", 0, 2.2f, 1.45f); s.text = "Sell your herbs here";
             Kit.Emblem(g, "saw", 0, 3.5f, 1.55f);
         });
     }
