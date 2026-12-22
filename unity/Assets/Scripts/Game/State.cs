@@ -38,7 +38,7 @@ public class State
     public List<Acc> acc = new List<Acc>();
     public List<Worker> wk = new List<Worker>();
     // kept across prestiges: prestige points ever gained, best districts cleared per realm, botanist unlocked / shown
-    public int pts, bestW, bestM, herbOpen, herbSeen, daniel;
+    public int pts, bestW, bestM, herbSeen, daniel, herbOpen = 1;  // the Herb Wilds stay open for now
     public Dictionary<string, int> pot = new Dictionary<string, int>(); // bottled potions from the alchemy bench
     // fishing: the bucket (x = species, y = kg), catches per species, heaviest per species in 1/100 kg, total caught
     public List<Vector2> fish = new List<Vector2>(); public Dictionary<string, int> fishDex = new Dictionary<string, int>(), fishBest = new Dictionary<string, int>(); public int fishN;
@@ -111,7 +111,7 @@ public class State
             S.coins = L("coins"); S.run = L("run"); S.life = L("life"); S.t = L("t"); S.clsT = L("clsT"); S.chT = L("chT"); S.acorns = I("acorns"); S.rebirths = I("rebirths"); S.total = I("total"); S.mined = I("mined"); S.picked = I("picked");
             S.houses = I("houses"); S.hc = I("hc"); S.pl = I("pl"); S.br = I("br"); S.pt = I("pt");
             S.extra = d.TryGetValue("extra", out var ex) && ex is double exd ? (float)exd : 0;
-            S.pts = I("pts"); S.bestW = I("bestW"); S.bestM = I("bestM"); S.herbOpen = I("herbOpen"); S.herbSeen = I("herbSeen"); S.daniel = I("daniel");
+            S.pts = I("pts"); S.bestW = I("bestW"); S.bestM = I("bestM"); S.herbOpen = 1; S.herbSeen = I("herbSeen"); S.daniel = I("daniel");
             S.cls = Str("cls", ""); S.rl = Str("rl", "base"); if (S.rl != "wood" && S.rl != "mine" && !(S.rl == "herb" && S.herbOpen != 0) && S.rl != "hunt") S.rl = "base";
             S.pet = Str("pet", null); if (S.pet != null && !Data.PETS.ContainsKey(S.pet)) S.pet = null;
             foreach (var (k, into) in new (string, Dictionary<string, int>)[] { ("pk", S.pk), ("ach", S.ach), ("up", S.up), ("inv", S.inv), ("made", S.made), ("cut", S.cut), ("cq", S.cq), ("art", S.art), ("gear", S.gear), ("geq", S.geq), ("mat", S.mat), ("fg", S.fg), ("bk", S.bk), ("pets", S.pets), ("lv", S.lv), ("pg", S.pg), ("pot", S.pot), ("fishDex", S.fishDex), ("fishBest", S.fishBest), ("dx", S.dx), ("hunt", S.hunt) }) Into(k, into);
