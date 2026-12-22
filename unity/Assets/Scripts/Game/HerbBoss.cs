@@ -23,7 +23,7 @@ public partial class Game
     readonly List<Pool> pools = new List<Pool>();
     Material poisonMat, fangMat;
 
-    void HerbClear() { foreach (var o in pools) { Del(o.m); if (o.s != null) o.s.Kill(); } pools.Clear(); SplashClear(); }
+    void HerbClear() { foreach (var o in pools) { Del(o.m); if (o.s != null) o.s.Kill(); } pools.Clear(); SplashClear(); DropHeldRock(); }
     Material Poison() { if (poisonMat == null) poisonMat = M.Std(0x8aff3a, emissive: 0x3a9010, emissiveIntensity: 1.4f, rough: .2f); return poisonMat; }
 
     // a lobbed glob of venom: it leaves a pool that burns whoever stands in it

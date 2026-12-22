@@ -8,7 +8,7 @@ public partial class Game
 {
     const float ACID_F = .07f; const int ACID_N = 27;
     static Texture2D[] acid; static Texture2D acidDrop;
-    class Splash { public Spr s; public float t; }
+    class Splash { public Spr s; public float t, step; public Texture2D[] frames; }
     readonly List<Splash> splashes = new List<Splash>(); float gasT;
 
     static Texture2D PixelTex(int w, int h, Color[] px, int x, int y, int pw, int ph)
@@ -51,14 +51,14 @@ public partial class Game
         gasT = rnd(.35f, .6f);
         float a = rnd(0, 6.28f), r = rnd(1.8f, 5.5f);
         var s = AcidGround(me.x + Mathf.Sin(a) * r, me.z + Mathf.Cos(a) * r, rnd(1.4f, 2.4f));
-        if (s != null) splashes.Add(new Splash { s = s });
+        if (s != null) splashes.Add(new Splash { s = s, frames = acid, step = ACID_F, t = 2 * ACID_F });
     }
     void SplashTick(float dt)
     {
         for (int i = splashes.Count - 1; i >= 0; i--)
         {
-            var o = splashes[i]; o.t += dt; int f = 2 + (int)(o.t / ACID_F);
-            if (f >= ACID_N) { o.s.Kill(); splashes.RemoveAt(i); } else o.s.Frame(acid[f]);
+            var o = splashes[i]; o.t += dt; int f = (int)(o.t / o.step);
+            if (f >= o.frames.Length) { o.s.Kill(); splashes.RemoveAt(i); } else o.s.Frame(o.frames[f]);
         }
     }
     void SplashClear() { foreach (var o in splashes) o.s.Kill(); splashes.Clear(); }
