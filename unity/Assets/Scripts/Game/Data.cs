@@ -144,7 +144,7 @@ public static partial class Data
         {"wood",new Env{fog=0xac9c88,dens=.015f,floor=0xffffff,sun=3.4f}},
         {"mine",new Env{fog=0x8c7c70,dens=.019f,floor=0x8a8078,sun=2.7f}},
         {"herb",new Env{fog=0x8aa884,dens=.017f,floor=0xb8e0a0,sun=3.1f}},
-        {"hunt",new Env{fog=0x9aa68a,dens=.014f,floor=0xd4dcb4,sun=3.2f}}};
+        {"hunt",new Env{fog=0x86a584,dens=.016f,floor=0x9cc87c,sun=3.1f}}};
     // leaf colour per kind per season
     public static readonly Vector3[][] LEAFK = {
         new[]{new Vector3(1.1f,1.25f,.9f),new Vector3(1,1,1),new Vector3(1.2f,.9f,.6f),new Vector3(2.1f,2.4f,2.8f)},
