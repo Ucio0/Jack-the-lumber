@@ -57,7 +57,7 @@ public static class Fish
         var w8 = new float[ALL.Length]; float tot = 0;
         for (int k = 0; k < ALL.Length; k++)
         {
-            float b = k == WHALE ? .01f : k == GOLDEN_FISH ? .015f : .975f * odds[ALL[k].r] / sum / per[ALL[k].r];
+            float b = k == WHALE ? (State.Get(Game.S.dx, "whaleCaught") > 0 ? 0 : .01f) : k == GOLDEN_FISH ? .015f : .975f * odds[ALL[k].r] / sum / per[ALL[k].r];
             w8[k] = b * Mathf.Max(.1f, Mathf.Pow(.8f, State.Get(Game.S.fishDex, k.ToString()))); tot += w8[k];
         }
         float x = Random.value * tot; int i = 0; for (; i < ALL.Length - 1; i++) { x -= w8[i]; if (x < 0) break; }
@@ -409,7 +409,8 @@ public partial class Game
     void Landed(Angling g)
     {
         S.fish.Add(new Vector2(g.i, g.w)); S.fishN++;
-        string k = g.i.ToString(); S.fishDex[k] = State.Get(S.fishDex, k) + 1; S.fishBest[k] = Mathf.Max(State.Get(S.fishBest, k), Mathf.RoundToInt(g.w * 100));
+        string k = g.i.ToString(); S.fishDex[k] = State.Get(S.fishDex, k) + 1; if (g.i == Fish.WHALE) S.dx["whaleCaught"] = 1; // the whale is a one-time catch until the next rebirth or hard reset
+        S.fishBest[k] = Mathf.Max(State.Get(S.fishBest, k), Mathf.RoundToInt(g.w * 100));
         S.Save();
         g.reel = 0; g.bobOn = false;
         var a = angler; a.fish = Fish.Make(g.i, g.w, a.av.root); a.fish.g.Vis(false);
