@@ -81,7 +81,7 @@ public partial class Game
         var A = (D.herb ? ABIL_HERB : rock ? ABIL_MINE : ABIL_WOOD)[D.ri]; B.ab = A; StartCoroutine(HUD.Later(.6f, () => HUD.Toast("Guardian ability: " + A.n + " - " + A.d, 5)));
         me.hpMax = HpMax(); me.hp = me.hpMax; B.cine = true; g.Sc1(.02f); StartCine(); wld.PaintGates();
     }
-    float HpMax() { return 100 + 8 * Rules.Cl() + Rules.GearHp(); } // GearHp includes the Tough hide upgrade
+    float HpMax() { return (100 + 8 * Rules.Cl() + Rules.GearHp() + Hunt.ArmorHp()) * (1 + Rules.Pot("p_f2", .25f) + Rules.Pot("p_f4", .15f)); } // GearHp includes the Tough hide upgrade
     void StartCine()
     {
         cine = new Cine { a0 = Mathf.Atan2(-bs.x, -bs.z) + .42f };
@@ -153,8 +153,8 @@ public partial class Game
     // ---------- the player's health
     void DoKO()
     {
-        S.prog = Mathf.FloorToInt(S.prog * .5f); hook = null; me.insp = 0; me.stun = 0; me.vx = me.vz = 0; me.y = me.vy = 0; me.rootT = 0; me.hurtT = 9;
-        Travel("base", true); me.hp = me.hpMax; HUD.Toast("You were knocked out! You wake up in the village. Half of this district's progress is lost.", 6); S.Save();
+        bool hunted = realm == "hunt"; if (!hunted) S.prog = Mathf.FloorToInt(S.prog * .5f); hook = null; me.insp = 0; me.stun = 0; me.vx = me.vz = 0; me.y = me.vy = 0; me.rootT = 0; me.hurtT = 9;
+        Travel("base", true); me.hp = me.hpMax; HUD.Toast(hunted ? "The beasts got you! You wake up in the village" : "You were knocked out! You wake up in the village. Half of this district's progress is lost.", 6); S.Save();
     }
     void Hurt(float d, float fx_, float fz, float kb = 12)
     {
@@ -290,7 +290,7 @@ public partial class Game
     }
 
     // a finished district waits for the player, standing in it, to call its guardian
-    bool BossReady { get { return bs == null && cine == null && realm != "base" && S.level < Cnt() && S.prog >= DIST[Off() + S.level].goal && hypot(me.x, me.z) > 26.6f && World.SectorOf(me.x, me.z) == S.level; } }
+    bool BossReady { get { return bs == null && cine == null && realm != "base" && realm != "hunt" && S.level < Cnt() && S.prog >= DIST[Off() + S.level].goal && hypot(me.x, me.z) > 26.6f && World.SectorOf(me.x, me.z) == S.level; } }
 
     // ---------- the boss loop
     void BossTick(float dt)
@@ -298,7 +298,7 @@ public partial class Game
         CorruptTick(dt);
         if (cine != null && bs != null && !menu) { me.inv = 1; me.swing = 0; me.vx = me.vz = 0; }
         { string lk = S.lv["wood"] + "," + S.lv["mine"] + "," + S.lv["herb"] + realm; if (lk != lockKey) { lockKey = lk; ApplyLocks(); } }
-        HUD.bossPrompt = BossReady && !menu ? "press T to spawn the boss" : null;
+        HUD.bossPrompt = BossReady && !menu ? "press T to spawn the boss" : realm == "hunt" ? HuntPrompt() : null;
         if (menu) return;
         if (bs != null && !bs.cine && cine == null) AbilityTick(dt);
         me.hpMax = HpMax(); if (me.inv > 0) me.inv -= dt; me.hurtT += dt; if (me.rootT > 0) me.rootT -= dt;

@@ -43,7 +43,7 @@ public class State
     // fishing: the bucket (x = species, y = kg), catches per species, heaviest per species in 1/100 kg, total caught
     public List<Vector2> fish = new List<Vector2>(); public Dictionary<string, int> fishDex = new Dictionary<string, int>(), fishBest = new Dictionary<string, int>(); public int fishN;
     // the collection book: finds per kind ("t0", "r2", "h1"), golden finds ("g") and finished sections ("d_t")
-    public Dictionary<string, int> dx = new Dictionary<string, int>();
+    public Dictionary<string, int> dx = new Dictionary<string, int>(), hunt = new Dictionary<string, int>();
     public Dictionary<string, object> ch; // character from the creator (later batch); kept as raw data
 
     public State() { foreach (var s in Data.SHOP) up[s.k] = 0; foreach (var q in Data.PERKS) pk[q.k] = 0; }
@@ -76,7 +76,7 @@ public class State
         var fishL = new List<object>();
         foreach (var f in fish) fishL.Add(new List<object> { (double)f.x, System.Math.Round((double)f.y, 2) });
         return new Dictionary<string, object> {
-            {"dx",dx},{"fish",fishL},{"fishDex",fishDex},{"fishBest",fishBest},{"fishN",fishN},
+            {"dx",dx},{"hunt",hunt},{"fish",fishL},{"fishDex",fishDex},{"fishBest",fishBest},{"fishN",fishN},
             {"coins",coins},{"run",run},{"life",life},{"t",t},{"clsT",clsT},{"chT",chT},{"acorns",acorns},{"rebirths",rebirths},{"total",total},{"mined",mined},{"picked",picked},{"houses",houses},{"hc",hc},{"pl",pl},{"br",br},{"pt",pt},
             {"extra",extra},{"cls",cls},{"rl",rl},{"pet",pet},{"pk",pk},{"ach",ach},{"up",up},{"inv",inv},{"made",made},{"cut",cut},{"cq",cq},{"art",art},{"gear",gear},{"geq",geq},{"mat",mat},{"fg",fg},
             {"pts",pts},{"bestW",bestW},{"bestM",bestM},{"herbOpen",herbOpen},{"herbSeen",herbSeen},{"pot",pot},{"bk",bk},{"pets",pets},{"lv",lv},{"pg",pg},{"cos",new Dictionary<string,object>{{"own",cosOwn},{"eq",cosEq}}},{"acc",accL},{"ch",ch},{"wk",WkL()}};
@@ -112,9 +112,9 @@ public class State
             S.houses = I("houses"); S.hc = I("hc"); S.pl = I("pl"); S.br = I("br"); S.pt = I("pt");
             S.extra = d.TryGetValue("extra", out var ex) && ex is double exd ? (float)exd : 0;
             S.pts = I("pts"); S.bestW = I("bestW"); S.bestM = I("bestM"); S.herbOpen = I("herbOpen"); S.herbSeen = I("herbSeen");
-            S.cls = Str("cls", ""); S.rl = Str("rl", "base"); if (S.rl != "wood" && S.rl != "mine" && !(S.rl == "herb" && S.herbOpen != 0)) S.rl = "base";
+            S.cls = Str("cls", ""); S.rl = Str("rl", "base"); if (S.rl != "wood" && S.rl != "mine" && !(S.rl == "herb" && S.herbOpen != 0) && S.rl != "hunt") S.rl = "base";
             S.pet = Str("pet", null); if (S.pet != null && !Data.PETS.ContainsKey(S.pet)) S.pet = null;
-            foreach (var (k, into) in new (string, Dictionary<string, int>)[] { ("pk", S.pk), ("ach", S.ach), ("up", S.up), ("inv", S.inv), ("made", S.made), ("cut", S.cut), ("cq", S.cq), ("art", S.art), ("gear", S.gear), ("geq", S.geq), ("mat", S.mat), ("fg", S.fg), ("bk", S.bk), ("pets", S.pets), ("lv", S.lv), ("pg", S.pg), ("pot", S.pot), ("fishDex", S.fishDex), ("fishBest", S.fishBest), ("dx", S.dx) }) Into(k, into);
+            foreach (var (k, into) in new (string, Dictionary<string, int>)[] { ("pk", S.pk), ("ach", S.ach), ("up", S.up), ("inv", S.inv), ("made", S.made), ("cut", S.cut), ("cq", S.cq), ("art", S.art), ("gear", S.gear), ("geq", S.geq), ("mat", S.mat), ("fg", S.fg), ("bk", S.bk), ("pets", S.pets), ("lv", S.lv), ("pg", S.pg), ("pot", S.pot), ("fishDex", S.fishDex), ("fishBest", S.fishBest), ("dx", S.dx), ("hunt", S.hunt) }) Into(k, into);
             S.fishN = I("fishN");
             if (d.TryGetValue("fish", out var fv) && fv is List<object> fl)
                 foreach (var o in fl) if (o is List<object> q && q.Count == 2 && q[0] is double fi && q[1] is double fw && fi >= 0 && fi < Fish.ALL.Length) S.fish.Add(new Vector2((int)fi, (float)fw));

@@ -613,7 +613,7 @@ public partial class World
     void Portals()
     {
         MakePortal(-17, -10, "#58e07a", "FOREST", "wood"); MakePortal(17, -10, "#ff9a4a", "MINE", "mine"); MakePortal(0, 10, "#8fd0ff", "BASE", "base");
-        MakePortal(HERB_GATE.x, HERB_GATE.y, "#b06aff", "HERB WILDS", "herb");
+        MakePortal(HERB_GATE.x, HERB_GATE.y, "#b06aff", "HERB WILDS", "herb"); MakePortal(HUNT_GATE.x, HUNT_GATE.y, "#ff7a3a", "THE HUNT", "hunt");
     }
 
     // ---------- districts: fences, gates, signs, gravel and fog walls
@@ -754,7 +754,7 @@ public partial class World
         string key = Game.realm; for (int i = 0; i < Game.Cnt(); i++) key += Game.Open(Game.Off() + i) ? '1' : '0';
         if (key == cullKey) return;
         cullKey = key;
-        for (int i = 0; i < gates.Count; i++) fogW[i].Vis(!inBase && gates[i].D.rl == rl && !Game.Open(gates[i].i));
+        for (int i = 0; i < gates.Count; i++) fogW[i].Vis(!inBase && Game.realm != "hunt" && gates[i].D.rl == rl && !Game.Open(gates[i].i));
         outerWall.Vis(!inBase); baseWall.Vis(inBase);
         foreach (var t in trees) t.g.Vis(Game.realm == "wood" && Game.Open(t.d));
         foreach (var t in rocks) t.g.Vis(Game.realm == "mine" && Game.Open(t.d));
@@ -766,7 +766,7 @@ public partial class World
             void Add(Transform t) { var p = t.localPosition; if (hypot(p.x, p.z) > 27) scenery.Add(t); }
             foreach (var d in decor) if (d.localPosition == Vector3.zero) foreach (Transform c in d) Add(c); else Add(d);
         }
-        foreach (var t in scenery) { var p = t.localPosition; float r = hypot(p.x, p.z); t.Vis(inBase ? r < BASE_R + 2 : r <= ROUT + 1 && Game.Open(Game.Off() + SectorOf(p.x, p.z))); }
+        foreach (var t in scenery) { var p = t.localPosition; float r = hypot(p.x, p.z); t.Vis(inBase ? r < BASE_R + 2 : r <= ROUT + 1 && (Game.realm == "hunt" || Game.Open(Game.Off() + SectorOf(p.x, p.z)))); }
     }
 
     // ---------- seasons

@@ -51,6 +51,11 @@ public static partial class Data
         {"p_might",new Buff{n="Thyme draught",c=0xff6a4a,t=180,i="p_might",d="+50% tool damage"}},
         {"p_swift",new Buff{n="Chicory tonic",c=0x4aa8ff,t=180,i="p_swift",d="+30% walk and +25% swing speed"}},
         {"p_luck",new Buff{n="Lucky nectar",c=0x66e055,t=180,i="p_luck",d="+20% lucky hits"}},
+        {"p_f0",new Buff{n="Venison jerky",c=0xd9a066,t=240,i="boots",d="+15% walking speed"}},
+        {"p_f1",new Buff{n="Wolf stew",c=0xb9bcc2,t=240,i="sword",d="+20% damage"}},
+        {"p_f2",new Buff{n="Tiger steak",c=0xd9822b,t=240,i="heart",d="+25% max health"}},
+        {"p_f3",new Buff{n="Bear roast",c=0x7a5538,t=240,i="stew",d="Less damage taken, heals over time"}},
+        {"p_f4",new Buff{n="Mutant feast",c=0x9bff4a,t=240,i="burst",d="Damage, health and armor"}},
         {"p_ward",new Buff{n="Hempskin salve",c=0x9ab0c0,t=180,i="p_ward",d="Take half damage"}},
         {"p_bloom",new Buff{n="Bountiful brew",c=0xd86a3a,t=180,i="p_bloom",d="+50% chance of an extra drop"}},
         {"p_gold",new Buff{n="Golden syrup",c=0xffd23f,t=180,i="p_gold",d="Sales pay 50% more"}},
@@ -174,7 +179,7 @@ public static partial class Rules
     public static float Lk(string rl) { return F(rl).luck + (Any("hat") ? .03f : 0) + Pot("p_luck", .2f); }
     public static int HideHp() { int best = Mathf.Clamp(Mathf.Max(S.lv["wood"], S.lv["mine"]) - 1, 0, 14); return S.up["hp"] * Mathf.RoundToInt(6 * (1 + .1f * best)); }
     public static int GearHp() { return HideHp() + (Any("shirt") ? 12 : 0) + (Sea() == 3 ? 10 : 0) + Mathf.RoundToInt(ArtB("hp") * 100); }
-    public static float GearWalk() { return (Any("shoes") ? .05f : 0) + (Sea() == 0 ? .05f : 0) + Pot("p_swift", .3f); }
+    public static float GearWalk() { return (Any("shoes") ? .05f : 0) + (Sea() == 0 ? .05f : 0) + Pot("p_swift", .3f) + Pot("p_f0", .15f); }
     public static bool CanCorrupt(string rl) { return Fg(rl) >= 6; }
     public static float Hs() { return 1 + .35f * S.rebirths; }
     public static int AchN() { return S.ach.Count; }
