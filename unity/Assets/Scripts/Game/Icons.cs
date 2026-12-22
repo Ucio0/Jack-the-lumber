@@ -8,6 +8,7 @@ using UnityEngine;
 public static class Icons
 {
     static readonly Dictionary<string, Texture2D> cache = new Dictionary<string, Texture2D>();
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)] static void ResetIconsCache() { cache.Clear(); } // a second Play without a domain reload must not reuse destroyed materials (they draw pink)
     static Painter g; const float K = 2;
 
     public static Texture2D Get(string key)

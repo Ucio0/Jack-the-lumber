@@ -10,6 +10,7 @@ using static Data;
 public partial class Game
 {
     static readonly Dictionary<int, Material> bbMats = new Dictionary<int, Material>();
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)] static void ResetBossBuildCache() { bbMats.Clear(); } // a second Play without a domain reload must not reuse destroyed materials (they draw pink)
     static Geo bbShard, bbThorn, bbSpike;
     static readonly float[] BB_MID = { 5.6f, 5.3f, 6f };
 

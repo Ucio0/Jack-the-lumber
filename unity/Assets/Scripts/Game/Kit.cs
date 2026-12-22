@@ -9,6 +9,7 @@ public static class Kit
 {
     static World W { get { return World.I; } }
     static readonly Dictionary<string, Material> cache = new Dictionary<string, Material>();
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)] static void ResetKitCache() { cache.Clear(); } // a second Play without a domain reload must not reuse destroyed materials (they draw pink)
 
     // merge everything under root that never moves on its own into one mesh per material, so it is drawn in far fewer calls
     public static void Bake(Transform root, ICollection<Transform> skip = null)
