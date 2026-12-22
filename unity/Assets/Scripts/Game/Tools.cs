@@ -8,7 +8,7 @@ public partial class Game
 {
     // x, y, z: where the hook is; fly/flyT: the throw out; taut: rope sag (0 slack, 1 tight); hb/pb: the worker or pet it is stuck to
     public class Hook { public float x, y, z, stand, t, fly, flyT, taut, rs, d0, size; public bool boss; public Helper hb; public PetBody pb; }
-    class Thrown { public Transform g, inner; public Vector3 v; public float life, spin; public bool pick, back; public int tool; }
+    class Thrown { public Transform g, inner; public Vector3 v; public float life, spin; public bool pick, back; public int tool; public int phase; public float pt; public HashSet<object> got = new HashSet<object>(); }
     public static Hook hook; public static float hookCD, hookMax = 3, throwCD, throwMax = 1.1f; float hookBoss;
     readonly List<Thrown> thrown = new List<Thrown>();
     public static bool fling; // after a hook release you keep your momentum until you land
@@ -162,8 +162,8 @@ public partial class Game
         }
         else if (sickle)
         {
-            var at = new Vector3(0, .42f, 0); // a crescent of short bars curving off the top of the handle
-            for (int i = 1; i <= 8; i++) { float a = i * .36f; var to = new Vector3(0, .42f + Mathf.Sin(a) * .24f, .2f - Mathf.Cos(a) * .2f); var mid = (at + to) / 2; var dv = to - at; Sc.Box(.035f, .085f - i * .007f, dv.magnitude + .02f, i % 2 == 0 && hands.tipped ? hands.trim : metal, mid.x, mid.y, mid.z, inner).Rot(-Mathf.Atan2(dv.y, dv.z), 0, 0); at = to; }
+            var bl = Sc.Mesh(Geo.Extrude(Hands.SickleShape(1), .024f, .006f, .006f, 2).Translate(0, 0, -.012f), metal, inner); bl.At(0, .4f, 0); bl.Rot(0, Mathf.PI / 2, 0).Sc3(1.15f, 1.15f, 1);
+            if (hands.tipped) { var ed = Sc.Mesh(Geo.Extrude(Hands.SickleShape(.4f, 1, false), .034f, .005f, .005f, 2).Translate(0, 0, -.017f), hands.trim, inner); ed.At(0, .4f, 0); ed.Rot(0, Mathf.PI / 2, 0).Sc3(1.15f, 1.15f, 1); }
         }
         else
         {
@@ -181,28 +181,33 @@ public partial class Game
         if (hook == null && hookRope != null && hookRope.enabled) { hookRope.enabled = false; hookHead.Vis(false); }
         for (int i = thrown.Count - 1; i >= 0; i--)
         {
-            var o = thrown[i]; var pos = o.g.localPosition; var prev = pos; o.life -= dt; o.v.y -= 7 * dt; if (o.back) { var to = new Vector3(me.x, 1.2f, me.z) - pos; o.v = to.normalized * 30; } pos += o.v * dt; o.g.localPosition = pos;
+            var o = thrown[i]; var pos = o.g.localPosition; var prev = pos; o.life -= dt;
+            // boomerang: after the first hit the tool carries on past the target, then swings round and flies home straight back through it
+            if (o.phase == 1) { o.pt -= dt; o.v *= Mathf.Exp(-5f * dt); if (o.pt <= 0) { o.phase = 2; o.back = true; o.got.Clear(); o.life = 3; } }
+            else if (o.phase == 2) { var to = new Vector3(me.x, 1.2f, me.z) - pos; o.v = to.normalized * 32; }
+            else o.v.y -= 7 * dt;
+            pos += o.v * dt; o.g.localPosition = pos;
             if (o.v.sqrMagnitude > 1e-6f) o.g.localRotation = Quaternion.LookRotation(o.v); o.spin += dt * 22; o.inner.localRotation = EulerXYZ(o.spin, 0, 0);
-            float dmg = Damage(o.tool == SICKLE ? "herb" : o.pick ? "mine" : "wood", false) * 2.2f * (1 + S.up["thrdmg"] * .15f); bool hit = false; int n = Mathf.Max(1, Mathf.CeilToInt(Vector3.Distance(prev, pos) / .6f));
+            float dmg = Damage(o.tool == SICKLE ? "herb" : o.pick ? "mine" : "wood", false) * 2.2f * (1 + S.up["thrdmg"] * .15f); bool hit = false; int n = o.phase == 1 ? 0 : Mathf.Max(1, Mathf.CeilToInt(Vector3.Distance(prev, pos) / .6f));
             for (int k = 1; k <= n && !hit; k++)
             {
                 var q = Vector3.Lerp(prev, pos, k / (float)n);
-                if (bs != null && !bs.dead && ToolOf(bs) == o.tool && hypot(q.x - bs.x, q.z - bs.z) < bs.r + .4f && q.y < bs.hy * 1.5f && q.y > 0)
-                { hit = true; bs.hp -= dmg; BossHit(bs, false, dmg); HUD.Floater(Mathf.Round(dmg).ToString(), Painter.Hex("#ffe08a"), HUD.vw / 2, HUD.vh * .4f, 30, -50, 700); if (bs.hp <= 0) BossDie(); break; }
-                foreach (var m in minions) if (hypot(q.x - m.x, q.z - m.z) < 1 && q.y < 1.4f) { hit = true; MinionDie(m); break; }
+                if (bs != null && !bs.dead && !o.got.Contains(bs) && ToolOf(bs) == o.tool && hypot(q.x - bs.x, q.z - bs.z) < bs.r + .4f && q.y < bs.hy * 1.5f && q.y > 0)
+                { hit = true; o.got.Add(bs); bs.hp -= dmg; BossHit(bs, false, dmg); HUD.Floater(Mathf.Round(dmg).ToString(), Painter.Hex("#ffe08a"), HUD.vw / 2, HUD.vh * .4f, 30, -50, 700); if (bs.hp <= 0) BossDie(); break; }
+                foreach (var m in minions) if (!o.got.Contains(m) && hypot(q.x - m.x, q.z - m.z) < 1 && q.y < 1.4f) { hit = true; o.got.Add(m); MinionDie(m); break; }
                 if (hit) break;
                 var list = realm == "wood" ? wld.trees : realm == "mine" ? wld.rocks : realm == "herb" ? wld.herbs : null; if (list == null) continue;
                 foreach (var t in list)
-                    if (ToolOf(t) == o.tool && t.state == "up" && t.g.gameObject.activeSelf && Open(t.d) && !Blocked(t) && hypot(t.x - q.x, t.z - q.z) < (t.rock ? 1.3f : .8f * t.s) && q.y < (t.rock ? 1.8f : t.herb ? 2.2f : 6))
+                    if (!o.got.Contains(t) && ToolOf(t) == o.tool && t.state == "up" && t.g.gameObject.activeSelf && Open(t.d) && !Blocked(t) && hypot(t.x - q.x, t.z - q.z) < (t.rock ? 1.3f : .8f * t.s) + (o.phase == 2 ? .35f : 0) && q.y < (t.rock ? 1.8f : t.herb ? 2.2f : 6))
                     {
-                        hit = true; t.hp -= dmg * .5f; Sfx(t.rock ? "pick" : t.herb ? "snip" : "chop"); // a throw is 1.1x a swing on trees, rocks and herbs, 2.2x on enemies
+                        hit = true; o.got.Add(t); t.hp -= dmg * .5f; Sfx(t.rock ? "pick" : t.herb ? "snip" : "chop"); // a throw is 1.1x a swing on trees, rocks and herbs, 2.2x on enemies
                         if (t.herb) { HerbStrike(t, false); if (t.hp <= 0) HerbCut(t, true); }
                         else { Strike(t, false, q.x, q.z); if (t.hp <= 0) { if (t.rock) Shatter(t); else Fell(t, true); } }
                         break;
                     }
             }
-            if (hit && S.up["boom"] > 0 && !o.back) { o.back = true; o.life = 3; hit = false; }
-            if (hit || (pos.y < .15f && !o.back) || o.life <= 0 || (o.back && hypot(pos.x - me.x, pos.z - me.z) < 1.2f))
+            if (hit && S.up["boom"] > 0) { if (o.phase == 0) { o.phase = 1; o.pt = .18f; o.life = 3; hit = false; } else if (o.phase == 2) hit = false; }
+            if (hit || (pos.y < .15f && o.phase == 0) || o.life <= 0 || (o.back && hypot(pos.x - me.x, pos.z - me.z) < 1.2f))
             {
                 if (!hit && pos.y < .15f) { fx.Dust(pos.x, .2f, pos.z, 3, 0xa89068, .6f, .2f); Sfx("step"); }
                 Del(o.g); thrown.RemoveAt(i);

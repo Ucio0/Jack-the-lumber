@@ -251,7 +251,11 @@ public partial class Game
             float l0 = wv, l1 = -wv, a0 = -wv * .8f, a1 = working ? -1.25f + Mathf.Sin(clock * 7) * .85f : wv * .8f, y = Mathf.Abs(wv) * .04f;
             if (b.rest != null && b.rest.phase == "sit") { l0 = l1 = -1.35f; a1 = 0; y = -.32f; }
             float lean = b.gait * .08f, az = .08f, az0 = -.08f;
-            if (working && b.w.c == "botanist") { lean = .42f; a1 = -1.15f + Mathf.Sin(clock * 8) * .3f; az = .08f + Mathf.Cos(clock * 8) * .5f; a0 = -.8f; } // digging round the root
+            if (working && b.w.c == "botanist")
+            { // stoop, steady the plant with the free hand, then hook the sickle round the stem and pull it in with one clean cut
+                float u = Mathf.Clamp01(b.tap / .9f), reach = u < .45f ? Mathf.SmoothStep(0, 1, u / .45f) : 1, cut = u < .45f ? 0 : u < .75f ? Mathf.SmoothStep(0, 1, (u - .45f) / .3f) : 1 - Mathf.SmoothStep(0, 1, (u - .75f) / .25f);
+                lean = .5f + .08f * reach; a1 = Mathf.Lerp(-.7f, -1.3f, reach) + cut * .2f; az = Mathf.Lerp(.05f, -.12f, reach) - cut * .4f; a0 = -.9f - reach * .15f; az0 = -.12f; y = -.04f * reach;
+            }
             else if (working && b.w.c == "lumberjack")
             { // one-handed axe chop: swing it high over the shoulder, then bring it down on the trunk as the chips fly
                 float u = Mathf.Clamp01(b.tap / .9f), up = u < .7f ? Mathf.SmoothStep(0, 1, u / .7f) : 1 - Mathf.Pow((u - .7f) / .3f, 2);
