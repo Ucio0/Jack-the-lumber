@@ -386,25 +386,35 @@ public partial class Village
             Box(p, .1f, .3f, .035f, jacket, sd * .13f, 1.2f, .17f).Rot(0, 0, sd * .12f);
             Box(p, .1f, .06f, .04f, shirt, sd * .08f, 1.5f, .15f).Rot(0, 0, sd * -.5f);
         }
-        // head: wavy dark hair swept to the sides, thick moustache, heavy brows, full cheeks
-        Sc.Ball(.15f, hairM, 0, .035f, -.015f, head, 1.08f, 1f, 1.02f); Sc.Ball(.1f, hairM, 0, .1f, .06f, head, 1.4f, .5f, .9f);
+        // a brand new head, built bigger so the face reads: full round face, heavy-lidded eyes under thick brows, broad nose, a big thick moustache and dark wavy hair
+        head.gameObject.SetActive(false);
+        var h = Sc.Group(0, 1.75f, 0, p); h.Sc1(1.35f); head = h;
+        var skinD = M.Std(0xb98a68, rough: .9f); var white = M.Std(0xf4f4f0, rough: .5f); var dark = M.Std(0x120c08, rough: .5f); var lip = M.Std(0x8a4a3c, rough: .7f);
+        Sc.Ball(.13f, skin, 0, 0, 0, h, 1.0f, 1.12f, 1.0f); Sc.Ball(.12f, skin, 0, -.06f, .015f, h, 1.04f, .8f, .96f);                               // skull and a full jaw
         foreach (var sd in new[] { -1, 1 })
         {
-            Sc.Ball(.07f, hairM, sd * .125f, .02f, .0f, head, .8f, 1.3f, 1f); Sc.Ball(.05f, hairM, sd * .1f, -.05f, -.04f, head, 1, 1.2f, 1);          // waves over the ears
-            Box(head, .06f, .018f, .025f, hairM, sd * .045f, .06f, .12f).Rot(0, 0, sd * -.15f);                                                      // heavy brows
-            Sc.Ball(.05f, skin, sd * .09f, -.045f, .075f, head, 1, 1, .8f);                                                                           // full cheeks
-            Box(head, .03f, .06f, .028f, hairM, sd * .06f, -.08f, .115f);                                                                             // moustache ends droop
+            Sc.Ball(.058f, skin, sd * .085f, -.045f, .07f, h, 1, 1, .8f); Sc.Ball(.03f, skin, sd * .13f, -.005f, 0, h, .5f, 1, .8f);                  // cheeks and ears
+            Sc.Ball(.027f, white, sd * .05f, .02f, .108f, h, 1.25f, .75f, .5f); Sc.Ball(.015f, dark, sd * .05f, .02f, .124f, h, 1, 1, .5f);            // eyes
+            Box(h, .075f, .03f, .035f, skin, sd * .05f, .04f, .113f);                                                                                 // heavy upper lids
+            Box(h, .08f, .024f, .03f, hairM, sd * .054f, .068f, .112f).Rot(0, 0, sd * -.14f);                                                        // thick dark brows
+            Box(h, .035f, .1f, .04f, hairM, sd * .122f, -.005f, .05f);                                                                                // sideburns
+            Box(h, .05f, .05f, .03f, hairM, sd * .07f, -.07f, .118f).Rot(0, 0, sd * .5f);                                                            // moustache wings
+            Box(h, .03f, .06f, .028f, hairM, sd * .085f, -.09f, .108f);                                                                              // drooping ends
+            Sc.Ball(.007f, dark, sd * .015f, -.043f, .15f, h);                                                                                         // nostrils
         }
-        Box(head, .13f, .035f, .03f, hairM, 0, -.058f, .12f);                                                                                          // the big moustache
+        Sc.Ball(.033f, skin, 0, -.012f, .125f, h, 1, 1.35f, 1.1f); Sc.Ball(.03f, skinD, 0, -.04f, .14f, h, 1.25f, .9f, 1);                          // broad nose
+        Box(h, .15f, .045f, .03f, hairM, 0, -.064f, .128f); Box(h, .07f, .012f, .02f, lip, 0, -.1f, .122f);                                           // the big moustache over a small mouth
+        Sc.Mesh(Geo.Sphere(.145f, 24, 12, 0, TAU, 0, Mathf.PI * .6f), hairM, h).At(0, .02f, -.02f).Rot(-.3f, 0, 0).Sc3(1.06f, 1.06f, 1.1f);               // thick dark hair, pushed back off the forehead
+        Sc.Ball(.12f, hairM, 0, -.01f, -.07f, h, 1.05f, 1.1f, .9f);
+        foreach (var fx_ in new[] { -.09f, -.03f, .03f, .09f }) Sc.Ball(.045f, hairM, fx_, .1f - Mathf.Abs(fx_) * .3f, .085f, h, 1.3f, .6f, 1);       // wavy fringe above the brows
         // three lines of crushed herbs along the bar: green, blue and white
         var line = new[] { M.Std(0x5fd04a, emissive: 0x1a5a10, rough: .9f), M.Std(0x4aa8ff, emissive: 0x104a90, rough: .9f), M.Std(0xf4f4ee, emissive: 0x505050, rough: .9f) };
         for (int i = 0; i < 3; i++)
         {
-            float x = -.7f + i * .7f; Box(root, .06f, .012f, .5f, W.black, x, .978f, -3.5f);                                                          // a dark mat under each line
-            Box(root, .035f, .014f, .46f, line[i], x, .99f, -3.5f);
-            for (int k = 0; k < 7; k++) Sc.Ball(.012f, line[i], x + rnd(-.05f, .05f), .985f, -3.5f + rnd(-.25f, .25f), root);
+            float x = -.7f + i * .7f;
+            Box(root, .46f, .014f, .035f, line[i], x, .99f, -3.5f);   // runs left to right, the way he slides along it
+            for (int k = 0; k < 7; k++) Sc.Ball(.012f, line[i], x + rnd(-.25f, .25f), .985f, -3.5f + rnd(-.05f, .05f), root);
         }
-        var bottle = M.Std(0x2a5a3a, rough: .2f); foreach (var bx in new[] { -1.45f, 1.45f }) { Cyl(root, .06f, .06f, .26f, bottle, bx, 1.1f, -3.4f, 10); Cyl(root, .025f, .03f, .12f, bottle, bx, 1.29f, -3.4f, 8); }
         keepers.Add(new Keeper { g = p, arm0 = arms[0], arm1 = arms[1], head = head, sniff = true, baseZ = baseZ });
     }
 

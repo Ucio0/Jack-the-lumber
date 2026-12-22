@@ -212,13 +212,7 @@ public partial class World
             for (float x = -1.9f; x <= 1.95f; x += .42f) Kit.Box(g, .38f, 1.5f, .08f, plank, x, .8f, -1.45f);
             Kit.Gable(g, 0, 2.65f, -.25f, 2.9f, 4.6f, 1.35f, roof, 0x8a6238, true);
             Kit.Box(g, 3.6f, .14f, .9f, plank, 0, .9f, .5f); foreach (var sx in new[] { -1, 1 }) Kit.Box(g, .2f, .85f, .7f, beam, sx * 1.6f, .43f, .5f);
-            // bundles hung up to dry, and jars on the counter
-            Kit.Box(g, 4.2f, .07f, .07f, beam, 0, 2.3f, -.9f);
-            for (int i = 0; i < 9; i++) { var b = Sc.Group(-1.8f + i * .45f, 2.25f, -.9f, g); Sc.Cyl(.02f, .02f, .25f, beam, 0, -.12f, 0, b, 6); Sc.Mesh(Geo.Cone(.14f, .46f, 8), herbMats[i][i % 3 == 0 ? 2 : 1], b).At(0, -.45f, 0); }
-            for (int i = 0; i < 5; i++) { Sc.Cyl(.13f, .13f, .26f, herbMats[i * 2][2], -1.3f + i * .65f, 1.1f, .45f, g, 10); Sc.Cyl(.09f, .09f, .06f, beam, -1.3f + i * .65f, 1.26f, .45f, g, 10); }
-            CampProps();
             var s = Kit.Board(g, "ESCO'S BAR", 0, 2.2f, 1.45f); s.text = "Sell your herbs here";
-            Kit.Emblem(g, "saw", 0, 3.5f, 1.55f);
         });
     }
 }
