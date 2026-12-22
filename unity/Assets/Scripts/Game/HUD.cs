@@ -43,28 +43,29 @@ public class HUD : MonoBehaviour
         float u = potT / dur, fade = Mathf.Clamp01((1 - u) / .25f); var c = Painter.Hex(BUFFS[potKey].c); float cx = W / 2, by = H - 150;
         if (potDrink)
         {
-            // the potion is in his hand: it comes up from the lower right, tips back at the mouth and gets gulped down
-            float rise = Mathf.SmoothStep(0, 1, Mathf.Clamp01(u / .3f)), tip = Mathf.SmoothStep(0, 1, Mathf.Clamp01((u - .28f) / .22f)), away = Mathf.SmoothStep(0, 1, Mathf.Clamp01((u - .82f) / .18f));
-            bool glug = u > .5f && u < .78f; float jig = glug ? Mathf.Sin(u * 90) * 2.5f : 0;
-            float hx = Mathf.Lerp(W * .78f, cx + 10, rise) + away * 90, hy = Mathf.Lerp(H + 50, H - 120, rise) - tip * 26 + away * 120 + jig;
-            Color skin = Painter.Hex("#e0a97c"); try { var sk = Overlay.CS(Game.S.ch, "skin"); if (sk != null) skin = Painter.Hex(sk); } catch { }
-            var m0 = GUI.matrix; GUIUtility.RotateAroundPivot(-tip * 40, new Vector2(hx, hy + 70));
-            var m1 = GUI.matrix; GUIUtility.RotateAroundPivot(-16 * (1 - rise * .5f), new Vector2(hx, hy + 20)); Box(new Rect(hx - 34, hy + 14, 68, 620), A(Painter.Hex("#a8322a"), fade), 16); Box(new Rect(hx - 34, hy + 120, 68, 14), A(Painter.Hex("#6a1a14"), fade), 0); GUI.matrix = m1;   // plaid sleeve
-            Box(new Rect(hx - 28, hy - 2, 56, 46), A(skin, fade), 18);                                                                                                                              // palm
-            var m2 = GUI.matrix; GUIUtility.RotateAroundPivot(-tip * 60, new Vector2(hx, hy + 10)); Icon(new Rect(hx - 40, hy - 78, 80, 80), potKey, fade); GUI.matrix = m2;                         // the bottle
-            for (int i = 0; i < 4; i++) Box(new Rect(hx - 27 + i * 13, hy - 18 + (i % 2) * 3, 12, 30), A(Color.Lerp(skin, Color.black, .08f), fade), 6);                                              // fingers
-            Box(new Rect(hx + 22, hy - 30, 14, 26), A(skin, fade), 7); GUI.matrix = m0;                                                                                                             // thumb
-            if (glug)
+            // the bottle rises to the middle of the screen, tips toward the mouth, the potion level drops with each gulp, then it lowers and the screen glows
+            float rise = Mathf.SmoothStep(0, 1, Mathf.Clamp01(u / .25f)), tip = Mathf.SmoothStep(0, 1, Mathf.Clamp01((u - .25f) / .2f)), away = Mathf.SmoothStep(0, 1, Mathf.Clamp01((u - .8f) / .2f));
+            float gulp = Mathf.Clamp01((u - .45f) / .33f); float level = 1 - gulp; float jig = (u > .45f && u < .78f) ? Mathf.Sin(u * 80) * 2f : 0;
+            float hx = cx + 40 - tip * 20, hy = Mathf.Lerp(H + 120, H * .62f, rise) - tip * 30 + away * 220 + jig, ang = -tip * 55, bw = 70, bh = 120;
+            var m0 = GUI.matrix; GUIUtility.RotateAroundPivot(ang, new Vector2(hx, hy));
+            Box(new Rect(hx - bw / 2 - 3, hy - bh / 2, bw + 6, bh), A(new Color(.85f, .95f, 1f), .35f * fade), 22);                                // glass body
+            float lh = (bh - 18) * level; Box(new Rect(hx - bw / 2 + 4, hy + bh / 2 - 6 - lh, bw - 8, lh), A(c, .95f * fade), 18);                   // the potion, dropping
+            Box(new Rect(hx - 16, hy - bh / 2 - 34, 32, 38), A(new Color(.85f, .95f, 1f), .4f * fade), 8);                                         // neck
+            Box(new Rect(hx - 13, hy - bh / 2 - 48, 26, 18), A(Painter.Hex("#c8a070"), fade), 4);                                                  // cork pulled out
+            Border(new Rect(hx - bw / 2 - 3, hy - bh / 2, bw + 6, bh), A(Color.white, .6f * fade), 2, 22);
+            GUI.matrix = m0;
+            if (gulp > 0 && gulp < 1)
             {
-                float gp = Mathf.Repeat((u - .5f) / .28f * 3, 1);                                                                                                                                   // three gulps
+                float gp = Mathf.Repeat(gulp * 3, 1);                                                                                              // three gulps
                 float r = 16 + gp * 44; Border(new Rect(cx - r, H - 46 - r * .4f, r * 2, r * .8f), A(Color.Lerp(c, Color.white, .4f), (1 - gp) * .7f), 3, r * .4f);
             }
-            float glow = Mathf.Sin(Mathf.Clamp01((u - .45f) / .55f) * Mathf.PI) * .22f;
+            float glow = Mathf.Sin(Mathf.Clamp01((u - .5f) / .5f) * Mathf.PI) * .22f;
             if (glow > 0) { var gc = A(c, glow); Box(new Rect(0, 0, W, 22), gc, 0); Box(new Rect(0, H - 22, W, 22), gc, 0); Box(new Rect(0, 0, 22, H), gc, 0); Box(new Rect(W - 22, 0, 22, H), gc, 0); }
+            if (u > .8f) { float iu = (u - .8f) / .2f; Icon(new Rect(cx - 36, H * .45f - iu * 50 - 36, 72, 72), potKey, (1 - iu) * .9f + .1f * fade); }   // the buff icon floats up
             for (int i = 0; i < 8; i++)
             {
-                float t = Mathf.Clamp01((u - .55f) / .45f); if (t <= 0) break; float ang = i * 0.78f + 1.1f, r = 20 + t * 50 + i % 3 * 8, sz = 5 - t * 3;
-                Box(new Rect(cx + Mathf.Cos(ang) * r - sz / 2, H - 70 - t * 60 + Mathf.Sin(ang) * r * .4f - sz / 2, sz, sz), A(Color.Lerp(c, Color.white, .5f), (1 - t) * .8f), 2);
+                float t = Mathf.Clamp01((u - .6f) / .4f); if (t <= 0) break; float an = i * 0.78f + 1.1f, r = 20 + t * 50 + i % 3 * 8, sz = 5 - t * 3;
+                Box(new Rect(cx + Mathf.Cos(an) * r - sz / 2, H - 70 - t * 60 + Mathf.Sin(an) * r * .4f - sz / 2, sz, sz), A(Color.Lerp(c, Color.white, .5f), (1 - t) * .8f), 2);
             }
         }
         else
