@@ -143,7 +143,7 @@ public static partial class Data
         ("When to fish","Catch the whale",S=>State.Get(S.dx,"whale")>0,5000),
         ("W ad xdd","Give a CowRed to the lost rat",S=>State.Get(S.dx,"ratone")>0,3000),
         ("one pieceᵒᶠ ᵍᵘᵐ","Eat the Gomu Gomu",S=>State.Get(S.dx,"gomu")>0,3000),
-        ("almost... but different","Help Gold find his master",S=>State.Get(S.dx,"goldGone")>0,3000)};
+        ("almost... but different","Help Gold find his master",S=>State.Get(S.dx,"gold")>0,3000)};
 }
 
 // The bonus and cost formulas, word for word from index.html.

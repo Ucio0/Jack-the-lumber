@@ -309,7 +309,7 @@ public partial class Game
                 if (u > 3.4f)
                 {
                     foreach (var b in goPoint) Del(b); goPoint.Clear(); goBody.Vis(true); goLabel.anchor.Vis(true);
-                    ez = null; ezSub = null; ezHint = null; S.dx["goldGone"] = 1; HUD.Toast("Gold found his master. He is very grateful", 4); S.Save();
+                    ez = null; ezSub = null; ezHint = null; S.dx["gold"] = 1; S.dx["goldGone"] = 1; HUD.Toast("Gold found his master. He is very grateful", 4); S.Save();
                 }
             }
         }
