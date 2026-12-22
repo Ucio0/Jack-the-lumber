@@ -77,7 +77,8 @@ public static partial class Data
         new Carving{k="salamander",n="Salamander carving",pl=15,g=900,d="+5% lucky hits",bk="luck",bv=.05f},
         new Carving{k="eagle",n="Eagle carving",pl=18,g=1200,d="+5% coins from sales",bk="sell",bv=.05f},
         new Carving{k="stag",n="Stag carving",pl=22,g=1600,d="+8% max health",bk="hp",bv=.08f},
-        new Carving{k="turtle",n="Turtle carving",pl=26,g=2200,d="+10% backpack space",bk="bag",bv=.10f}};
+        new Carving{k="turtle",n="Turtle carving",pl=26,g=2200,d="+10% backpack space",bk="bag",bv=.10f},
+        new Carving{k="bingbong",n="Bing Bong carving",pl=30,g=3000,d="+5% damage",bk="dmg",bv=.05f}};
     public static readonly int[] PSEQ = { 1, 3, 8, 15, 28, 40 };
     public static readonly Dictionary<string, Pet> PETS = new Dictionary<string, Pet> {
         {"dog",new Pet{n="Dog",i="dog",c=800,d="Thumps trees down with its tail in the Forest and carries the logs to the depot."}},
