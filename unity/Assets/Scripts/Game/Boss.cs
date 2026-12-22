@@ -160,7 +160,7 @@ public partial class Game
     {
         if (me.inv > 0 || bs == null || bs.dead) return;
         if (hookBoss > 0) { me.stun = 2; hookBoss = 0; HUD.Toast("Knocked down! Stunned for 2 seconds", 2.5f); }
-        d = Mathf.Round(d * bs.rm * (1 - Rules.Pot("p_ward", .5f))); me.hp -= d; me.hurtT = 0; me.inv = .5f; me.shake = Mathf.Max(me.shake, .5f); HUD.Hurt(); Sfx("deny");
+        d = Mathf.Round(d * bs.rm * (1 - Rules.Pot("p_ward", .5f))); me.hp -= d; me.hurtT = 0; me.inv = .5f; me.shake = Mathf.Max(me.shake, .5f); HUD.Hurt(); Sfx("deny"); Clips.One("punch", .8f); Clips.Voice(1, .9f);
         float dx = me.x - fx_, dz = me.z - fz, l = hypot(dx, dz); if (l == 0) l = 1; me.vx += dx / l * kb; me.vz += dz / l * kb;
         HUD.Floater("-" + d, Painter.Hex("#ff5a4a"), HUD.vw / 2, HUD.vh * .55f, 34, -60, 800);
         if (me.hp <= 0) me.ko = true;
