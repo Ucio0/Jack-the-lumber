@@ -9,8 +9,47 @@ public static class Snd
     static void H(float f, float dur, float vol, string type = "lowpass", float delay = 0, float q = 1) { if (Synth.I != null) Synth.I.Hiss(f, dur, vol, type, delay, q, bus); }
     static void P(float f, float dur, float vol, float delay = 0) { if (Synth.I != null) Synth.I.Pad(f, dur, vol, delay); }
 
+    // the recorded version of a sound; true means it replaces the synthesized one
+    static bool Rec(string n, float v)
+    {
+        float k = rnd(.92f, 1.08f), n1 = Mathf.Clamp01(v);
+        switch (n)
+        {
+            case "chop": Clips.Var("chop", .9f, k); Clips.One("chopleaf", .22f, k); return true;
+            case "pick": Clips.Var("pick", .9f, k); Clips.One("clang", .18f, rnd(1.2f, 1.5f)); return true;
+            case "snip": return Clips.Var("snip", .8f, k);
+            case "creak": return Clips.Var("creak", .7f * n1, rnd(.9f, 1.1f));
+            case "crash": Clips.Var("crash", n1, rnd(.85f, 1.05f)); Clips.One("rumble", .45f * n1, rnd(.9f, 1.1f)); return true;
+            case "shatter": Clips.Var("shatter", n1, k); Clips.Var("crash", .6f * n1, rnd(1f, 1.2f)); return true;
+            case "hookThrow": return Clips.Var("whoosh", .7f, rnd(1f, 1.25f));
+            case "hookHit": return Clips.One("clang", .7f, rnd(.9f, 1.1f));
+            case "reel": return Clips.One("reel", .3f, rnd(.9f, 1.3f));
+            case "collect": return Clips.One("coin", .55f, .95f + Mathf.Min(v, 14) * .03f, "ui");
+            case "sell": Clips.One("coins_1", .9f, 1, "ui"); return false;
+            case "buy": Clips.One("coins_2", .9f, 1, "ui"); return false;
+            case "power": return Clips.One("upgrade", .8f, 1, "ui");
+            case "bonus": return Clips.Var("pop", .8f, .9f + Mathf.Min(v, 8) * .06f, "ui");
+            case "achieve": Clips.One("done", .7f, 1, "ui"); return false;
+            case "deny": return Clips.One("deny", .7f, 1, "ui");
+            case "jackpot": Clips.One("cheer", .8f, 1, "ui"); return false;
+            case "splash": return Clips.Var("splash", .8f, k);
+            case "chisel": Clips.One("chisel", .8f, k); return false;
+            case "carve": return Clips.Var("carve", .7f, k);
+            case "crack": return Clips.One("crack", .9f, k);
+            case "anvil": Clips.One("clang", .8f, rnd(.75f, .9f)); return false;
+            case "bird": return Clips.Var("bird", .5f, rnd(.9f, 1.25f), "amb");
+            case "step":
+            {
+                string sfx = Game.realm == "mine" ? "stepm" : Game.realm == "base" ? "stepw" : (World.I != null && World.I.seaIdx == 3) ? "steps" : "stepg";
+                return Clips.Var(sfx, .5f, rnd(.92f, 1.1f), "amb");
+            }
+        }
+        return false;
+    }
+
     public static void Play(string name, float v = 1)
     {
+        if (Rec(name, v)) return;
         switch (name)
         {
             case "chop": { bus = Synth.FX; float k = rnd(.9f, 1.12f); H(1100 * k, .11f, .8f); T(170 * k, .14f, .6f, "triangle", 70); H(3200, .04f, .25f, "highpass"); break; }

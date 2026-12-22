@@ -158,7 +158,7 @@ public partial class Game : MonoBehaviour
         {
             int cn = Data.Count(realmNow);
             HUD.Toast(lvNow > cn - 1 ? "Every district here is cleared!" : D.n + " guardian defeated! +" + Rules.N(rw) + " coins. " + DIST[Data.First(realmNow) + Mathf.Min(lvNow, cn - 1)].n + " is now open", 6);
-            HUD.Coins(rw); HUD.Flash(.9f); Sfx("buy"); Sfx("power"); HUD.Floater("LEVEL " + Mathf.Min(cn, lvNow + 1), Painter.Hex("#ffd23f"), HUD.vw / 2, HUD.vh * .42f, 46, -60, 2200);
+            HUD.Coins(rw); HUD.Flash(.9f); Sfx("buy"); Sfx("power"); Clips.Voice(1, .9f); HUD.Floater("LEVEL " + Mathf.Min(cn, lvNow + 1), Painter.Hex("#ffd23f"), HUD.vw / 2, HUD.vh * .42f, 46, -60, 2200);
         }));
         if (S.level < Cnt()) { var p = World.Polar(World.GateAngle(S.level), 27); fx.Dust(p.x, .5f, p.y, 18, 0xd8c090, 1.6f, 2); fx.Wave(p.x, p.y, 0xffd060, 6); fx.Burst(p.x, 2, p.y, fx.sparkMat, 40, 6); }
         S.Save(); wld.PaintGates();
@@ -329,7 +329,7 @@ public partial class Game : MonoBehaviour
         if (Input.mouseScrollDelta.y != 0 && Cursor.lockState == CursorLockMode.Locked) { tool = tool == 0 ? 1 : tool == 1 && S.herbOpen != 0 ? SICKLE : 0; me.equip = 0; }
         if (Settings.Down("inspect") && cine == null && (tool < 2 || tool == SICKLE) && me.insp <= 0) { me.insp = 2.4f; Sfx("power"); }
         if (Input.GetKeyDown(KeyCode.Space) && hook != null) HookCancel();
-        else if (Input.GetKeyDown(KeyCode.Space) && cine == null && hook == null && me.y <= .02f && me.stun <= 0) { me.vy = 8.2f; me.y = .02f; Sfx("step"); }
+        else if (Input.GetKeyDown(KeyCode.Space) && cine == null && hook == null && me.y <= .02f && me.stun <= 0) { me.vy = 8.2f; me.y = .02f; Sfx("step"); Clips.Voice(.45f, .7f); }
         if (Settings.Down("throw")) ThrowTool();
         if (Settings.Down("hook")) Grapple();
         if (Input.GetKeyDown(KeyCode.T)) { if (BossReady) SpawnBoss(); else if (realm == "hunt") HuntCallBoss(); }
@@ -505,7 +505,7 @@ public partial class Game : MonoBehaviour
         if (drop) { if (me.y > 0) me.vx = me.vz = 0; else drop = false; }
         if (hook != null) HookStep(dt);
         float ox = me.x, oz = me.z; me.x += me.vx * dt; me.z += me.vz * dt;
-        if ((hook == null || hook.fly < hook.flyT) && (me.y > 0 || me.vy > 0)) { me.vy -= 24 * dt; me.y = Mathf.Max(0, me.y + me.vy * dt); if (me.y == 0) { me.vy = 0; fling = false; } }
+        if ((hook == null || hook.fly < hook.flyT) && (me.y > 0 || me.vy > 0)) { me.vy -= 24 * dt; me.y = Mathf.Max(0, me.y + me.vy * dt); if (me.y == 0) { if (me.vy < -4) { Clips.Var("land", Mathf.Clamp01(-me.vy / 12f) * .8f, rnd(.9f, 1.1f)); me.shake = Mathf.Max(me.shake, .06f); } me.vy = 0; fling = false; } }
         System.Action<float, float, float> push = (cx, cz, r) => { float dx = me.x - cx, dz = me.z - cz, d = hypot(dx, dz); if (d < r && d > 0) { me.x = cx + dx / d * r; me.z = cz + dz / d * r; } };
         if (realm == "wood") foreach (var t in wld.trees) if (t.state == "up") push(t.x, t.z, .85f * t.s);
         if (realm == "mine") foreach (var t in wld.rocks) if (t.state == "up") push(t.x, t.z, 1.35f);
@@ -583,11 +583,12 @@ public partial class Game : MonoBehaviour
         else if (right && !menu)
         {
             if (me.stop > 0) me.stop -= dt; else me.swing += dt * (Rules.Buff("coffee") ? 2.1f : 1.4f) * (1 + S.up["swing"] * .1f) * (1 + Rules.ToolB(1)) * (1 + Rules.GloveB(0)) * (1 + Rules.Ab("swing")) * (1 + Rules.Pot("p_swift", .25f));
+            if (Mathf.Floor(me.swing - .42f) > Mathf.Floor(was - .42f)) Clips.One("swipe", .35f, rnd(.9f, 1.15f));
             if (Mathf.Floor(me.swing - .68f) > Mathf.Floor(was - .68f))
             {
                 var t = aimT; bool lucky = Random.value < Rules.Lk(t.rl) + Rules.BonusLuck() + S.up["luck"] * .08f + S.pk[Data.Pre(t.rl) + "crit"] * .03f;
                 float dmg = Damage(t, lucky); t.hp -= dmg; me.shake = lucky ? .24f : .13f;
-                Sfx(t.rock ? "pick" : t.herb ? "snip" : "chop");
+                Sfx(t.rock ? "pick" : t.herb ? "snip" : "chop"); Clips.Voice(lucky ? .6f : .14f);
                 HUD.Floater((lucky ? "LUCKY! " : "") + "-" + (Mathf.Round(dmg * 10) / 10).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture), lucky ? Painter.Hex("#ffd23f") : Color.white, HUD.vw / 2 + rnd(-50, 50), HUD.vh * .47f, lucky ? 28 : 19, -70, 700, rnd(-40, 40));
                 if (t.boss) { BossHit(bs, lucky, dmg); if (t.hp <= 0) BossDie(); }
                 else if (t.minion) MinionDie((Minion)t);

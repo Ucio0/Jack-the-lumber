@@ -293,7 +293,7 @@ public partial class Game
     {
         if (me.inv > 0 || me.ko) return;
         d = Mathf.Max(1, Mathf.Round(d * (1 - Hunt.Reduction()) * (1 - Rules.Pot("p_ward", .5f))));
-        me.hp -= d; me.hurtT = 0; me.inv = .45f; me.shake = Mathf.Max(me.shake, .4f); HUD.Hurt(); Sfx("deny");
+        me.hp -= d; me.hurtT = 0; me.inv = .45f; me.shake = Mathf.Max(me.shake, .4f); HUD.Hurt(); Sfx("deny"); Clips.One("punch", .8f); Clips.Voice(1, .9f);
         float dx = me.x - fx_, dz = me.z - fz, l = hypot(dx, dz); if (l == 0) l = 1; me.vx += dx / l * kb; me.vz += dz / l * kb;
         HUD.Floater("-" + d, Painter.Hex("#ff5a4a"), HUD.vw / 2, HUD.vh * .55f, 30, -60, 800);
         if (me.hp <= 0) me.ko = true;
