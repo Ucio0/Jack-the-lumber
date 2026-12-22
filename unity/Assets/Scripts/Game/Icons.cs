@@ -14,6 +14,11 @@ public static class Icons
     {
         if (key == null) return null;
         if (cache.TryGetValue(key, out var t)) return t;
+        if (key == "coffee")
+        {
+            var can = Resources.Load<Texture2D>("Menu/cowred");
+            if (can != null) { cache[key] = can; return can; }
+        }
         g = new Painter(64, 64);
         try { Paint(key); } catch (Exception e) { Debug.LogWarning("icon " + key + ": " + e.Message); }
         t = g.ToTexture(true, false, true); t.wrapMode = TextureWrapMode.Clamp; t.filterMode = FilterMode.Trilinear; t.anisoLevel = 1;

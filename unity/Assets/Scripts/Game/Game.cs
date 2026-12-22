@@ -409,11 +409,9 @@ public partial class Game : MonoBehaviour
         switch (type)
         {
             case "coffee":
-                var enamel = Kit.Flat(0xe8563a, .3f);
-                Sc.Cyl(.23f, .19f, .42f, enamel, 0, .21f, 0, p, 20); Sc.Cyl(.2f, .2f, .02f, Kit.Flat(0x3a2012, .2f), 0, .425f, 0, p, 20);
-                Sc.Mesh(Geo.Torus(.235f, .022f, 8, 24).RotateX(Mathf.PI / 2), Kit.Flat(0xf4efe2, .3f), p).At(0, .43f, 0);
-                Sc.Mesh(Geo.Torus(.13f, .035f, 8, 20), enamel, p).At(.26f, .22f, 0);
-                foreach (var (x, y, r) in new[] { (-.05f, .53f, .05f), (.04f, .64f, .042f), (-.02f, .74f, .03f) }) Sc.Ball(r, M.Basic(new Color(1, 1, 1, .55f), transparent: true, depthWrite: false), x, y, 0, p);
+                var canRed = Kit.Flat(0xd81818, .25f, .5f); var canSilver = Kit.Flat(0xd8dde2, .25f, .85f);
+                Sc.Cyl(.15f, .15f, .5f, canRed, 0, .27f, 0, p, 20); Sc.Cyl(.152f, .152f, .16f, canSilver, 0, .27f, 0, p, 20);
+                Sc.Cyl(.12f, .15f, .04f, canSilver, 0, .54f, 0, p, 20); Sc.Cyl(.15f, .12f, .04f, canSilver, 0, .01f, 0, p, 20);
                 break;
             case "axe":
                 Sc.Mesh(Geo.Cylinder(.24f, .3f, .24f, 14), new[] { World.I.barkMats[0], World.I.stumpTop, World.I.stumpTop }, p).At(0, .12f, 0);
