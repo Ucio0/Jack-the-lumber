@@ -393,10 +393,11 @@ public static partial class Menu
     static void BookTab()
     {
         Book.Check(); var secs = Book.All();
-        Note("Everything you find is logged here. Finish a section for +3% damage, for good. Now +" + Mathf.RoundToInt(Book.Bonus() * 100) + "% from " + Book.DoneCount() + " of " + secs.Count + " sections. Golden finds: " + State.Get(S.dx, "g"));
+        int allGot = 0, allN = 0; foreach (var q in secs) { allN += q.items.Count; allGot += q.items.FindAll(e => e.ok).Count; }
+        Note("Everything you find is logged here. Finish a section for +3% damage, for good. Now +" + Mathf.RoundToInt(Book.Bonus() * 100) + "% from " + Book.DoneCount() + " of " + secs.Count + " sections. Found " + allGot + " of " + allN + " things, " + (allN - allGot) + " left to find. Golden finds: " + State.Get(S.dx, "g"));
         foreach (var s in secs)
         {
-            int got = s.items.FindAll(e => e.ok).Count; Sec(s.title, got + "/" + s.items.Count + (s.Done ? " · done, +3% damage" : ""));
+            int got = s.items.FindAll(e => e.ok).Count; Sec(s.title, got + "/" + s.items.Count + (s.Done ? " · done, +3% damage" : " · " + (s.items.Count - got) + " left"));
             Card Mk(int i) { var e = s.items[i]; return new Card { icon = e.ok ? e.icon : "lock", nm = e.ok ? e.n : "???", ds = e.ok ? (e.c > 0 ? "Found " + N(e.c) : "Found") : "Not found yet", grey = !e.ok, lockDim = !e.ok }; }
             Grid(s.items.Count, 200, (i, w) => CardH(Mk(i), w), (i, r) => DrawCard(Mk(i), r));
         }
