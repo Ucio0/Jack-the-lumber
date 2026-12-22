@@ -462,6 +462,7 @@ public partial class Game : MonoBehaviour
     }
 
     // ---------- update (game time)
+    float stepD;
     void Tick(float dt)
     {
         if (me.ko) { me.ko = false; DoKO(); }
@@ -485,7 +486,8 @@ public partial class Game : MonoBehaviour
         if (drop) { if (me.y > 0) me.vx = me.vz = 0; else drop = false; }
         if (hook != null) HookStep(dt);
         float ox = me.x, oz = me.z; me.x += me.vx * dt; me.z += me.vz * dt;
-        if ((hook == null || hook.fly < hook.flyT) && (me.y > 0 || me.vy > 0)) { me.vy -= 24 * dt; me.y = Mathf.Max(0, me.y + me.vy * dt); if (me.y == 0) { me.vy = 0; fling = false; } }
+        if ((hook == null || hook.fly < hook.flyT) && (me.y > 0 || me.vy > 0)) { me.vy -= 24 * dt; me.y = Mathf.Max(0, me.y + me.vy * dt); if (me.y == 0) { if (me.vy < -4 && realm != "mine") { fx.Dust(me.x, .1f, me.z, 5, realm == "base" ? 0xb09a7a : 0x8a7a5a, .7f, .5f); Sfx("step"); me.shake = Mathf.Max(me.shake, Mathf.Min(.2f, -me.vy * .01f)); } me.vy = 0; fling = false; } }
+        stepD += me.y <= .02f ? hypot(me.x - ox, me.z - oz) : 0; if (stepD > 2.2f) { stepD = 0; if (hypot(me.vx, me.vz) > 3.5f && me.y <= .02f && hook == null) fx.Dust(me.x - me.vx * .08f, .08f, me.z - me.vz * .08f, 1, realm == "base" ? 0xb09a7a : 0x7a6a4a, .45f, .15f); }
         System.Action<float, float, float> push = (cx, cz, r) => { float dx = me.x - cx, dz = me.z - cz, d = hypot(dx, dz); if (d < r && d > 0) { me.x = cx + dx / d * r; me.z = cz + dz / d * r; } };
         if (realm == "wood") foreach (var t in wld.trees) if (t.state == "up") push(t.x, t.z, .85f * t.s);
         if (realm == "mine") foreach (var t in wld.rocks) if (t.state == "up") push(t.x, t.z, 1.35f);

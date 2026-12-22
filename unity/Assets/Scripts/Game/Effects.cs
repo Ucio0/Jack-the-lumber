@@ -87,8 +87,22 @@ public class Weather
 {
     const int PN = 220; readonly Points pts, motes; readonly float[] ph = new float[PN];
     Data.Season s; const int MN = 110;
+    // butterflies flutter around the hero in spring and summer
+    const int BN = 9; readonly Spr[] fly = new Spr[BN]; readonly float[] fph = new float[BN]; readonly Vector3[] fpos = new Vector3[BN];
     public Weather()
     {
+        var bp = new Painter(64, 64); var wing = Painter.Hex("#ffffff");
+        bp.Fill(new List<Vector2> { V2(32, 30), V2(6, 6), V2(2, 28), V2(14, 40), V2(32, 36) }, wing);
+        bp.Fill(new List<Vector2> { V2(32, 30), V2(58, 6), V2(62, 28), V2(50, 40), V2(32, 36) }, wing);
+        bp.Fill(new List<Vector2> { V2(32, 36), V2(12, 58), V2(22, 60), V2(32, 44) }, Painter.Hex("#e8e8e8"));
+        bp.Fill(new List<Vector2> { V2(32, 36), V2(52, 58), V2(42, 60), V2(32, 44) }, Painter.Hex("#e8e8e8"));
+        bp.Line(32, 22, 32, 52, 3, Painter.Hex("#2a1a10"));
+        var bt = Tex.Make(bp); var bcol = new[] { 0xffa0c8, 0xffd23f, 0xa8d8ff, 0xffffff, 0xff9a4a };
+        for (int i = 0; i < BN; i++)
+        {
+            fly[i] = Spr.Make(bt, false, true); fly[i].color = Painter.Hex(bcol[i % bcol.Length]); fly[i].size = .3f; fph[i] = rnd(0, TAU);
+            fpos[i] = V(rnd(-9, 9), rnd(.8f, 2.6f), rnd(-9, 9)); fly[i].t.gameObject.SetActive(false);
+        }
         pts = new Points(PN, Tex.dot, false);
         for (int i = 0; i < PN; i++) { pts.pos[i] = V(rnd(-20, 20), rnd(0, 14), rnd(-20, 20)); ph[i] = rnd(0, TAU); }
         pts.mat.SetFloat("_Opacity", .9f); pts.mat.SetFloat("_Size", .2f);
@@ -130,8 +144,21 @@ public class Weather
             motes.pos[i] = p;
         }
         motes.Upload();
+        bool bf = on && s != null && (s.n == "Spring" || s.n == "Summer") && Game.realm != "mine";
+        for (int i = 0; i < BN; i++)
+        {
+            var o = fly[i]; o.t.gameObject.SetActive(bf); if (!bf) continue;
+            float ph0 = fph[i], sp = .55f + (i % 3) * .2f; var p = fpos[i];
+            p.x += (Mathf.Cos(clock * .35f * sp + ph0) * 1.4f + Mathf.Sin(clock * 1.7f + ph0)) * dt * sp;
+            p.z += (Mathf.Sin(clock * .3f * sp + ph0 * 1.7f) * 1.4f + Mathf.Cos(clock * 1.3f + ph0)) * dt * sp;
+            p.y = Mathf.Clamp(p.y + Mathf.Sin(clock * 2.3f + ph0) * dt * .8f, .6f, 3f);
+            p.x = me.x + Mod(p.x - me.x + 40, 20) - 10; p.z = me.z + Mod(p.z - me.z + 40, 20) - 10;
+            fpos[i] = p; o.t.localPosition = p;
+            o.size = .3f * (.45f + .55f * Mathf.Abs(Mathf.Sin(clock * 11 + ph0 * 3)));
+        }
     }
     static float Mod(float a, float b) { return a - b * Mathf.Floor(a / b); }
+    static Vector2 V2(float a, float b) { return new Vector2(a, b); }
 }
 
 // Bloom, filmic tone curve, grade and vignette, as in the web game's render().
