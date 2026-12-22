@@ -99,7 +99,7 @@ public static partial class Data
         {"dwarf",("Dwarf","+6% damage, +4% extra drops",new Dictionary<string,float>{{"dmg",.06f},{"drop",.04f}})},
         {"elf",("Elf","+7% walk speed, +5% swing speed",new Dictionary<string,float>{{"walk",.07f},{"swing",.05f}})}};
     public static readonly Dictionary<string, string> UIC = new Dictionary<string, string> { { "rod", "rod" },
-        {"axe","axe"},{"pick","pick"},{"swing","bolt"},{"luck","target"},{"bonus","gem"},{"bag","bag"},{"boots","boots"},{"reach","magnet"},{"luckorb","clover"},{"grapcd","hook"},{"grapr","chain"},
+        {"axe","axe"},{"pick","pick"},{"swing","bolt"},{"luck","target"},{"bonus","gem"},{"bag","bag"},{"boots","boots"},{"hp","heart"},{"reach","magnet"},{"luckorb","clover"},{"grapcd","hook"},{"grapr","chain"},
         {"long","hourglass"},{"sickle","sickle"},{"press","herb"},{"compost","seeds"},{"satchel","bag"},{"saw","saw"},{"cart","cart"},{"smelt","flame"},{"seeds","seeds"},{"geo","compass"},{"beaver","beard"},{"mole","worker"},{"train","scroll"},{"thrdmg","sword"},{"thrcd","hourglass"},{"boom","burst"},{"crewpay","coin"},{"crewstr","worker"},{"carry","crate"}};
     public const int HOUSEMAX = 8, HCMAX = 6, WMAX = 16, SMAX = 12;
     public static readonly int[] FIB = { 0, 1, 1, 2, 3, 5, 8, 13, 21, 34, 55, 89, 144, 233, 377, 610, 987, 1597, 2584, 4181, 6765 };
@@ -172,7 +172,8 @@ public static partial class Rules
     public static float FgX(string rl) { return F(rl).x; }
     static bool Any(string sl) { return GOn("lj", sl) || GOn("mn", sl) || GOn("bt", sl); }
     public static float Lk(string rl) { return F(rl).luck + (Any("hat") ? .03f : 0) + Pot("p_luck", .2f); }
-    public static int GearHp() { return (Any("shirt") ? 12 : 0) + (Sea() == 3 ? 10 : 0) + Mathf.RoundToInt(ArtB("hp") * 100); }
+    public static int HideHp() { int best = Mathf.Clamp(Mathf.Max(S.lv["wood"], S.lv["mine"]) - 1, 0, 14); return S.up["hp"] * Mathf.RoundToInt(6 * (1 + .1f * best)); }
+    public static int GearHp() { return HideHp() + (Any("shirt") ? 12 : 0) + (Sea() == 3 ? 10 : 0) + Mathf.RoundToInt(ArtB("hp") * 100); }
     public static float GearWalk() { return (Any("shoes") ? .05f : 0) + (Sea() == 0 ? .05f : 0) + Pot("p_swift", .3f); }
     public static bool CanCorrupt(string rl) { return Fg(rl) >= 6; }
     public static float Hs() { return 1 + .35f * S.rebirths; }

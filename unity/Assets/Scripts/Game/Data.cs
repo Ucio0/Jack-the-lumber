@@ -76,7 +76,7 @@ public static partial class Data
             foreach (var r in RAW)
             {
                 bool rock = (int)r[1] == 1; if (rock != (rl == "mine")) continue;
-                float H = 4f * Mathf.Pow(1.4f, ri) * (rock ? 1.15f : 1f);
+                float H = 8f * Mathf.Pow(1.19f, ri) * (rock ? 1.15f : 1f);
                 int k = (int)r[2];
                 var d = new District { n = (string)r[0], rock = rock, k = k, ri = ri, rl = rl, goal = 14 + ri * 4, hp = H / (rock ? ROCKS : KINDS)[k].hp, val = 2 + 3 * ri, reward = 50 * (2 + 3 * ri) };
                 for (int i = 3; i + 1 < r.Length; i += 2)
@@ -113,6 +113,7 @@ public static partial class Data
         new ShopItem{g="Character",k="bag",n="Bigger backpack",d="Carry 6 more items",c=20,m=1.6f},
         new ShopItem{g="Character",k="boots",n="Trail boots",d="Walk faster",c=40,m=1.8f,max=10},
         new ShopItem{g="Character",k="reach",n="Long arms",d="Gather items from farther away",c=45,m=1.8f,max=8},
+        new ShopItem{g="Character",k="hp",n="Tough hide",d="More health. Each level adds a slice of a boss hit from your furthest district, so it never makes you invincible",c=150,m=1.9f,max=10},
         new ShopItem{g="Character",k="grapcd",n="Quick winch",d="Grapple cooldown 0.35s shorter",c=300,m=2.2f,max=5},
         new ShopItem{g="Character",k="grapr",n="Long cable",d="Grapple range +5",c=250,m=2,max=6},
         new ShopItem{g="Character",k="luckorb",n="Four-leaf clover",d="Power-ups appear more often",c=150,m=2,max=6},
