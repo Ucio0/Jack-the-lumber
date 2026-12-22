@@ -42,7 +42,7 @@ public partial class Game
         Material wood = HM(0x6b4a2c), wood2 = HM(0x8a6238), dkwood = HM(0x4a3320), stone = HM(0x8a8f7a), moss = HM(0x5f7a48), mud = HM(0x6a5a3c);
         Material[] leaf = { HM(0x2f7a34), HM(0x3d9440), HM(0x25632c), HM(0x4fa84a) };
         // the square moat and the four diagonal rivers that wall the compass districts off from each other
-        var water = M.Std(0x2f86b0, rough: .2f, emissive: 0x0c3a52);
+        var water = new Material(M.Sh("TT/Water")); water.SetVector("_Flow", new Vector4(.5f, .5f, 0, 0)); // flowing river water
         void Strip(float cx, float cz, float w, float len, float ang)
         {
             Sc.Box(w + 3f, .05f, len + .4f, mud, cx, .015f, cz, root).RotY(ang); Sc.Box(w, .06f, len, water, cx, .04f, cz, root).RotY(ang);
