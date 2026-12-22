@@ -119,12 +119,14 @@ public partial class Game
         brewSpoon = Sc.Group(); brewSpoonIn = Sc.Group(0, 0, 0, brewSpoon); Sc.Cyl(.03f, .03f, 1.6f, wood, 0, 0, .8f, brewSpoonIn, 8).Rot(Mathf.PI / 2, 0, 0); Sc.Ball(.09f, wood, 0, 0, 1.6f, brewSpoonIn, 1, .5f, 1);
         var bm = M.Std(Rgb(col), emissive: Rgb(col), emissiveIntensity: .8f, rough: .15f); var cork = M.Std(0xc8a070, rough: .8f);
         brewBottle = Sc.Group(); Sc.Ball(.2f, bm, 0, .2f, 0, brewBottle); Sc.Cyl(.07f, .09f, .3f, bm, 0, .5f, 0, brewBottle, 8); Sc.Cyl(.08f, .08f, .08f, cork, 0, .7f, 0, brewBottle, 8); brewBottle.Vis(false);
-        ez = new Ez { kind = 5, dur = 6f, key = key }; ezSub = ""; brewTick = 0; Sfx("creak");
+        ez = new Ez { kind = 5, dur = 4.2f, key = key }; ezSub = ""; brewTick = 0; Sfx("creak");
     }
 
     void BrewTick(Ez z, float dt)
     {
-        float t = z.t; var B = BUFFS[z.key]; var col = Painter.Hex(B.c); var pot = Village.POT;
+        // the scene was written for 6 seconds; it plays about a third faster now and Space, E or a click skips it
+        if (Input.GetKeyDown(KeyCode.Space) || Input.GetKeyDown(KeyCode.E) || Input.GetMouseButtonDown(0)) z.t = z.dur;
+        float t = Mathf.Min(6f, z.t * (6f / 4.2f)); var B = BUFFS[z.key]; var col = Painter.Hex(B.c); var pot = Village.POT;
         float sx = pot.x - 1.35f, sz = pot.z, walk = Smooth(Mathf.Clamp01(t / 1.1f)), hh = HeroH();
         var r = brewHero.root; float px = Mathf.Lerp(brewFrom.x, sx, walk), pz = Mathf.Lerp(brewFrom.y, sz, walk);
         float yawWalk = Mathf.Atan2(sx - brewFrom.x, sz - brewFrom.y), yaw = t < 1.1f ? Mathf.LerpAngle(yawWalk * Mathf.Rad2Deg, 90, Mathf.Clamp01((t - .7f) / .4f)) * Mathf.Deg2Rad : Mathf.PI / 2;
@@ -155,7 +157,7 @@ public partial class Game
         // the camera: from your eyes to a three-quarter view of you and the pot
         var end = V(pot.x - 3.4f, 2.4f, pot.z + 3.6f); EzLook(Vector3.Lerp(Eye(), end, Smooth(Mathf.Clamp01(t / 1.2f))), V(pot.x - .6f, 1.4f, pot.z));
         ezSub = t < 1.3f ? "" : t < 4.4f ? "Stirring the " + B.n.ToLower() + "..." : B.n + " is ready!";
-        if (t >= z.dur)
+        if (z.t >= z.dur)
         {
             ez = null; ezSub = null; Destroy(brewHero.root.gameObject); Destroy(brewSpoon.gameObject); Destroy(brewBottle.gameObject); brewHero = null;
             Bubbles.rate = 1; var gc = new Color(.29f, 1f, .54f); Village.potLiquid.SetColor("_Color", gc); Village.potLiquid.SetColor("_EmissionColor", gc * 1.2f);
