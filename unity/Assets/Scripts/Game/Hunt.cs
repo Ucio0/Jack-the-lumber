@@ -28,9 +28,9 @@ public static class Hunt
     public static readonly Kind[] K = {
         new Kind{n="Deer",pl="deer",boss="The Stag King",pelt="Deer pelt",bone="Antler",meat="Venison",col=0xa87848,col2=0xe3cfa8,mode=0,bw=.26f,bh=.28f,bl=.58f,leg=.72f,hits=4,dmg=14,speed=3.9f,range=1.6f,wind=.45f,cd=1.4f,sight=15,coin=12},
         new Kind{n="Wolf",pl="wolves",boss="The Pack Alpha",pelt="Wolf pelt",bone="Wolf fang",meat="Wolf meat",col=0x6e5549,col2=0x9a8272,mode=1,bw=.24f,bh=.27f,bl=.55f,leg=.46f,hits=8,dmg=9,speed=6.6f,range=1.5f,wind=.35f,cd=1.1f,sight=18,coin=40},
-        new Kind{n="Tiger",pl="tigers",boss="The Great Tiger",pelt="Tiger pelt",bone="Tiger bone",meat="Tiger meat",col=0xd9822b,col2=0xf2e2c0,mode=2,bw=.36f,bh=.4f,bl=.85f,leg=.55f,hits=12,dmg=13,speed=6.2f,range=1.9f,wind=.45f,cd=1.6f,sight=24,coin=140},
-        new Kind{n="Bear",pl="bears",boss="The Elder Bear",pelt="Bear pelt",bone="Bear claw",meat="Bear meat",col=0x4a4442,col2=0x6a625c,mode=2,bw=.6f,bh=.65f,bl=.92f,leg=.5f,hits=20,dmg=24,speed=4.8f,range=2.4f,wind=.7f,cd=2.0f,sight=22,coin=420},
-        new Kind{n="Mutant",pl="mutant beasts",boss="The Abomination",pelt="Mutant hide",bone="Mutant spike",meat="Mutant flesh",col=0x6e2420,col2=0x9c6b58,mode=2,bw=.62f,bh=.68f,bl=1.05f,leg=.65f,hits=32,dmg=30,speed=6.8f,range=2.5f,wind=.5f,cd=1.3f,sight=30,coin=1400}};
+        new Kind{n="Tiger",pl="tigers",boss="The Great Tiger",pelt="Tiger pelt",bone="Tiger bone",meat="Tiger meat",col=0xd9822b,col2=0xf2e2c0,mode=2,bw=.36f,bh=.4f,bl=.85f,leg=.55f,hits=12,dmg=13,speed=6.2f,range=1.9f,wind=.45f,cd=1.6f,sight=8,coin=140},
+        new Kind{n="Bear",pl="bears",boss="The Elder Bear",pelt="Bear pelt",bone="Bear claw",meat="Bear meat",col=0x4a4442,col2=0x6a625c,mode=2,bw=.6f,bh=.65f,bl=.92f,leg=.5f,hits=20,dmg=24,speed=4.8f,range=2.4f,wind=.7f,cd=2.0f,sight=8,coin=420},
+        new Kind{n="Mutant",pl="mutant beasts",boss="The Abomination",pelt="Mutant hide",bone="Mutant spike",meat="Mutant flesh",col=0x6e2420,col2=0x9c6b58,mode=2,bw=.62f,bh=.68f,bl=1.05f,leg=.65f,hits=32,dmg=30,speed=6.8f,range=2.5f,wind=.5f,cd=1.3f,sight=9,coin=1400}};
 
     // ---- saved counters live in S.hunt: k# kills, boss# beaten, h#/b#/m# pelts, bones, meat, a<slot>_<tier> armor owned
     public static int Get(string k) { return State.Get(Game.S.hunt, k); }
@@ -261,7 +261,6 @@ public partial class Game
         fx.Dust(b.x, b.eye, b.z, 5, 0xa03030, .45f, .5f);
         float dx = b.x - me.x, dz = b.z - me.z, l = hypot(dx, dz); if (l == 0) l = 1; if (!b.boss) { b.x += dx / l * .35f; b.z += dz / l * .35f; }
         b.aggro = true; b.panic = 7;
-        foreach (var o in beasts) if (o != b && !o.dead && o.tier == b.tier && hypot(o.x - b.x, o.z - b.z) < 16) { o.aggro = true; o.panic = 5; }
         if (b.hp <= 0) BeastDie(b);
     }
     void BeastDie(Beast b)
