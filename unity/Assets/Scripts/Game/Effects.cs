@@ -89,8 +89,16 @@ public class Weather
     Data.Season s; const int MN = 110;
     // butterflies flutter around the hero in spring and summer
     const int BN = 9; readonly Spr[] fly = new Spr[BN]; readonly float[] fph = new float[BN]; readonly Vector3[] fpos = new Vector3[BN];
+    // fireflies (summer and autumn) and a bird crossing the sky now and then
+    const int FN = 36; readonly Points flies; readonly float[] fl = new float[FN];
+    readonly Spr bird; readonly Texture2D bUp, bDn; float birdT = 12, birdU = -1; Vector3 birdA, birdB;
     public Weather()
     {
+        var fp = new Painter(64, 64); fp.RadialRect(32, 32, 0, 32, 0, 0, 64, 64, new[] { 0f, .3f, 1f }, new[] { Painter.Hex("#fff"), Painter.Hex("#fff6"), Painter.Hex("#fff0") });
+        flies = new Points(FN, Tex.Make(fp), true); flies.mat.SetColor("_Color", new Color(2.4f, 2.6f, .6f).gamma); flies.mat.SetFloat("_Size", .22f); flies.mat.SetFloat("_Fog", 1);
+        for (int i = 0; i < FN; i++) { flies.pos[i] = V(rnd(-14, 14), rnd(.5f, 3.2f), rnd(-14, 14)); fl[i] = rnd(0, TAU); }
+        bUp = BirdTex(true); bDn = BirdTex(false);
+        bird = Spr.Make(bUp, false, true); bird.color = Painter.Hex("#2a2a30"); bird.size = 1.4f; bird.t.gameObject.SetActive(false);
         var bp = new Painter(64, 64); var wing = Painter.Hex("#ffffff");
         bp.Fill(new List<Vector2> { V2(32, 30), V2(6, 6), V2(2, 28), V2(14, 40), V2(32, 36) }, wing);
         bp.Fill(new List<Vector2> { V2(32, 30), V2(58, 6), V2(62, 28), V2(50, 40), V2(32, 36) }, wing);
@@ -143,7 +151,7 @@ public class Weather
             p.y += Mathf.Sin(clock + i) * dt * .08f;
             motes.pos[i] = p;
         }
-        motes.Upload();
+        motes.Upload(); SkyLife(dt, on, me);
         bool bf = on && s != null && (s.n == "Spring" || s.n == "Summer") && Game.realm != "mine";
         for (int i = 0; i < BN; i++)
         {
@@ -159,6 +167,33 @@ public class Weather
     }
     static float Mod(float a, float b) { return a - b * Mathf.Floor(a / b); }
     static Vector2 V2(float a, float b) { return new Vector2(a, b); }
+    static Texture2D BirdTex(bool up)
+    {
+        var p = new Painter(64, 64); var c = Painter.Hex("#ffffff"); float y = up ? 14 : 46;
+        p.Line(32, 32, 6, y, 5, c); p.Line(32, 32, 58, y, 5, c); p.Line(32, 32, 32, 38, 7, c);
+        return Tex.Make(p);
+    }
+    void SkyLife(float dt, bool on, Vector3 me)
+    {
+        float clock = Game.clock; bool ff = on && s != null && (s.n == "Summer" || s.n == "Autumn") && Game.realm != "mine";
+        flies.t.Vis(ff);
+        if (ff)
+        {
+            flies.mat.SetFloat("_Opacity", .55f + .45f * Mathf.Sin(clock * 1.6f));
+            for (int i = 0; i < FN; i++)
+            {
+                var p = flies.pos[i];
+                p.x += Mathf.Sin(clock * .5f + fl[i]) * dt * .8f; p.z += Mathf.Cos(clock * .4f + fl[i] * 1.7f) * dt * .8f; p.y = Mathf.Clamp(p.y + Mathf.Sin(clock * .9f + fl[i]) * dt * .3f, .4f, 3.4f);
+                p.x = me.x + Mod(p.x - me.x + 44, 28) - 14; p.z = me.z + Mod(p.z - me.z + 44, 28) - 14; flies.pos[i] = p;
+            }
+            flies.Upload();
+        }
+        bool bo = on && Game.realm != "mine";
+        if (birdU < 0) { if (bo && (birdT -= dt) <= 0) { birdT = rnd(25, 50); birdU = 0; float a = rnd(0, TAU); birdA = V(me.x + Mathf.Cos(a) * 60, rnd(22, 34), me.z + Mathf.Sin(a) * 60); birdB = V(me.x - Mathf.Cos(a) * 60 + rnd(-20, 20), birdA.y + rnd(-4, 4), me.z - Mathf.Sin(a) * 60); Snd.Play("bird"); } else { bird.t.gameObject.SetActive(false); return; } }
+        birdU += dt / 14; bird.t.gameObject.SetActive(true); bird.t.localPosition = Vector3.Lerp(birdA, birdB, birdU) + V(0, Mathf.Sin(birdU * 40) * .4f, 0);
+        bird.SetMap(Mathf.Sin(clock * 9) > 0 ? bUp : bDn); if (birdU > .5f && birdU - dt / 14 <= .5f) Snd.Play("bird");
+        if (birdU >= 1) birdU = -1;
+    }
 }
 
 // Bloom, filmic tone curve, grade and vignette, as in the web game's render().

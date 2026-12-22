@@ -161,6 +161,7 @@ public partial class Game : MonoBehaviour
             int cn = Data.Count(realmNow);
             HUD.Toast(lvNow > cn - 1 ? "Every district here is cleared!" : D.n + " guardian defeated! +" + Rules.N(rw) + " coins. " + DIST[Data.First(realmNow) + Mathf.Min(lvNow, cn - 1)].n + " is now open", 6);
             HUD.Coins(rw); HUD.Flash(.9f); Sfx("buy"); Sfx("power"); HUD.Floater("LEVEL " + Mathf.Min(cn, lvNow + 1), Painter.Hex("#ffd23f"), HUD.vw / 2, HUD.vh * .42f, 46, -60, 2200);
+            fx.Wave(me.x, me.z, 0xffd060, 9); fx.Burst(me.x, 1.6f, me.z, fx.sparkMat, 60, 6); fx.Flare(me.x, 1.6f, me.z, 0xffd060, 3, .5f); slowT = Mathf.Max(slowT, .35f); me.fovK = Mathf.Max(me.fovK, 3);
         }));
         if (S.level < Cnt()) { var p = World.Polar(World.GateAngle(S.level), 27); fx.Dust(p.x, .5f, p.y, 18, 0xd8c090, 1.6f, 2); fx.Wave(p.x, p.y, 0xffd060, 6); fx.Burst(p.x, 2, p.y, fx.sparkMat, 40, 6); }
         S.Save(); wld.PaintGates();
@@ -466,7 +467,7 @@ public partial class Game : MonoBehaviour
     void Tick(float dt)
     {
         if (me.ko) { me.ko = false; DoKO(); }
-        clock += dt; Shader.SetGlobalFloat("_TTWind", clock); me.shake = Mathf.Max(0, me.shake - dt); denyT -= dt;
+        clock += dt; Shader.SetGlobalFloat("_TTWind", clock); Shader.SetGlobalVector("_TTHero", new Vector4(me.x, 0, -me.z, 0)); me.shake = Mathf.Max(0, me.shake - dt); denyT -= dt;
         if ((streakT -= dt) <= 0) streak = 0; if ((comboT -= dt) <= 0) combo = 0;
         foreach (var bk in new List<string>(Rules.buffs.Keys)) { Rules.buffs[bk] -= dt; if (Rules.buffs[bk] <= 0) Rules.buffs.Remove(bk); }
         if ((saveT += dt) > 5) { saveT = 0; S.Save(); }
@@ -591,11 +592,11 @@ public partial class Game : MonoBehaviour
             float d = hypot(p.x - me.x, p.z - me.z);
             if (S.Bag() < S.Cap() && d < reach)
             {
-                float m = Mathf.Min(1, dt * (5 + 9 / (d + .3f))); p.x += (me.x - p.x) * m; p.z += (me.z - p.z) * m; p.y += (.8f - p.y) * m;
+                float m = Mathf.Min(1, dt * (5 + 9 / (d + .3f))); p.x += (me.x - p.x) * m; p.z += (me.z - p.z) * m; p.y += (.8f - p.y) * m; if (Random.value < dt * 24) fx.Burst(p.x, p.y, p.z, fx.sparkMat, 1, .4f);
                 if (hypot(p.x - me.x, p.z - me.z) < .5f)
                 {
                     S.inv[g.item]++; S.extra += ITEMS[g.item].v * ((g.mult == 0 ? 1 : g.mult) - 1);
-                    Destroy(g.m.gameObject); logs.RemoveAt(i); combo++; comboT = 1.5f; Sfx("collect", combo);
+                    Destroy(g.m.gameObject); logs.RemoveAt(i); combo++; comboT = 1.5f; Sfx("collect", combo); fx.Flare(p.x, p.y, p.z, g.item == "gem" ? 0x7fe8ff : 0xffd060, .6f, .18f);
                     HUD.Floater("+1 " + ITEMS[g.item].n, g.item == "gem" ? Painter.Hex("#7fe8ff") : Color.white, HUD.vw / 2 + rnd(-70, 70), HUD.vh * .66f, 17, -60, 800);
                     continue;
                 }

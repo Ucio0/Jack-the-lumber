@@ -247,7 +247,7 @@ public partial class Game
     void BossDie()
     {
         if (bs == null || bs.dead) return; if (bs.sh > 0) { bs.hp = bs.hpL > 0 ? bs.hpL : bs.max * .1f; return; }
-        bs.dead = true; bs.dt = 0; slowT = .6f; me.fovK = 4; HUD.Flash(.9f); Sfx("shatter"); Sfx("crash"); Victory();
+        bs.dead = true; bs.dt = 0; slowT = .6f; me.fovK = 4; HUD.Flash(.9f); Sfx("shatter"); Sfx("crash"); fx.Burst(bs.x, bs.hy * .5f, bs.z, fx.sparkMat, 80, 8); fx.Wave(bs.x, bs.z, 0xffd060, bs.r + 10); fx.Flare(bs.x, bs.hy * .5f, bs.z, 0xffe090, bs.r * 2 + 4, .6f); Victory();
         fx.Flare(bs.x, bs.hy * .7f, bs.z, bs.rock ? 0xfff0c8 : 0xffe0a0, 10, .6f); fx.Wave(bs.x, bs.z, 0xffd060, 10); fx.Burst(bs.x, bs.hy * .6f, bs.z, bs.rock ? fx.sparkMat : fx.chipMat, 60, 8);
         string item = bs.Kd.item; for (int i = 0; i < 18; i++) Spill(item, bs.x + rnd(-4, 4), rnd(1, 3), bs.z + rnd(-4, 4), DIST[bs.di].val * 2);
         if (Random.value < .5f) Gem(bs.x, bs.z);
