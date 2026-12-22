@@ -220,7 +220,7 @@ const RAW=[
  ["Cherry Grove",0,2,{tint:0xff9ac8}],["Ancient Oaks",0,1,{tint:0xff8a58,size:1.25}],["Obsidian Fields",1,1,{col:0x2c2236}],["Golden Birches",0,2,{tint:0xffd23f,size:1.2}],["Dragon's Vein",1,2,{vein:0xff3a28,col:0x4a2c28}],
  ["Redwood Ridge",0,0,{tint:0xd8785a,size:1.3}],["Slate Falls",1,0,{col:0x59657a}],["Moonlit Birches",0,2,{tint:0xbcd0ff,size:1.1}],["Sulfur Springs",1,1,{col:0x9a8a2a}],["Emerald Vale",0,1,{tint:0x40e08a,size:1.2}],
  ["Mithril Deep",1,2,{col:0x8fb8d8}],["Spirit Willows",0,2,{tint:0xc8a0ff,size:1.3}],["Ruby Hollow",1,3,{col:0x8a3048}],["World Tree Grove",0,1,{tint:0xfff0a0,size:1.5}],["Heart of the Mountain",1,2,{vein:0xffe040,col:0x2a2a3a}]];
-const NR=15,mkD=(raw,rl)=>raw.map(([n,rock,k,x],ri)=>{const H=4*Math.pow(1.4,ri)*(rock?1.15:1);return Object.assign({n,rock,k,ri,rl,goal:14+ri*4,hp:H/(rock?ROCKS:KINDS)[k].hp,val:2+3*ri,reward:50*(2+3*ri)},x)});
+const NR=15,mkD=(raw,rl)=>raw.map(([n,rock,k,x],ri)=>{const H=8*Math.pow(1.19,ri)*(rock?1.15:1);return Object.assign({n,rock,k,ri,rl,goal:14+ri*4,hp:H/(rock?ROCKS:KINDS)[k].hp,val:2+3*ri,reward:50*(2+3*ri)},x)});
 const DW=mkD(RAW.filter(r=>!r[1]),"wood"),DM=mkD(RAW.filter(r=>r[1]),"mine"),DIST=[...DW,...DM];
 const ND=NR,SEC=360/NR,HALF=SEC/2,ROUT=65,GWD=5.4;
 const ITEMS={pine:{n:"Pine",v:1},oak:{n:"Oak",v:1},birch:{n:"Birch",v:1},stone:{n:"Stone",v:1,ore:1},coal:{n:"Coal",v:1,ore:1},iron:{n:"Iron",v:1,ore:1},gem:{n:"Gem",v:1,ore:1}};
@@ -1456,7 +1456,7 @@ function spawnBoss(){if(bs||realm==="base"||S.level>NR-1)return;const di=off()+S
   for(const[x,y,z,q]of[[-2.6,3.2,-.9,1.7],[2.5,3.5,-1,1.6],[0,1.3,-2.5,1.8]]){const m=mesh(boulder,mat,g);m.scale.setScalar(q*sz);m.position.set(x*sz,y*sz,z*sz)}
   for(const x of[-1,1]){eyes.push(ball(.16*sz,eyeMat,x*.5*sz,5.3*sz,1.5*sz,g));const pv=group(x*3.3*sz,4*sz,.2*sz,g);pv.scale.setScalar(sz);const a=mesh(boulder,mat,pv);a.scale.set(1,1.7,1);a.position.set(0,-1.5,.2);const fist=mesh(boulder,mat,pv);fist.scale.setScalar(1.3);fist.position.set(0,-3.2,.5);arms.push(pv)}
   r=3.4*sz;hy=4.6*sz}
- const max=Math.round(70*(1+.8*Math.min(D.ri+1,12))*hs());
+ const max=Math.round((30+1.2*D.ri)*(D.rock?ROCKS:KINDS)[D.k].hp*D.hp*hs());
  g.position.set(c.x,0,c.z);bs={g,D,di,k,rock,boss:true,mat,d:di,x:c.x,z:c.z,sx:c.x,sz:c.z,r,hy,max,hp:max,state:"up",age:0,att:null,cd:3,arms,eyes,face:0,sq:0,sqV:0,enraged:false,minionCd:5,jumpCd:7,dead:false,name:BNAME[rock?1:0][k],walk:0,s:sz,rm:1+D.ri*.1};{const A=ABIL[rock?"mine":"wood"][D.ri];bs.ab={n:A[0],fx:A[2]};setTimeout(()=>toast("Guardian ability: "+A[0]+" - "+A[1],5),600)}
  me.hpMax=100+8*cl()+gearHp();me.hp=me.hpMax;bs.cine=true;g.scale.setScalar(.02);startCine();paintGates()}
 function startCine(){const D=bs.D;cine={t:0,dur:3.4,a0:Math.atan2(me.x-bs.x,me.z-bs.z)+.55,acc:0};view.classList.add("cin");$("cine").hidden=false;$("cine").querySelector(".ttl").classList.remove("on");$("cine").querySelector("small").textContent="District "+(D.ri+1)+" guardian · "+D.n;$("cine").querySelector("b").textContent=bs.name;hands.visible=false;sfx.creak(1);for(const k in keys)keys[k]=false}
@@ -1489,7 +1489,7 @@ const ABIL={wood:[
  ["Gravity well","Pulls you in and shoves you out",{pull:3.5,knock:8,col:0x6a70ff}],["Mithril armor","Invulnerable phases and thorns",{shield:12,thorns:10,col:0xaad0f0}],["Heart's fury","Poison, strikes, healing and shockwaves",{dust:3,strikes:3.5,regen:.008,knock:9,col:0xffe040}]]};
 function knockedOut(){me.ko=true}
 function doKO(){S.prog=Math.floor(S.prog*.5);hook=null;me.insp=0;me.stun=0;me.vx=me.vz=0;me.y=me.vy=0;me.rootT=0;me.hurtT=9;travel("base",true);me.hp=me.hpMax;toast("You were knocked out! You wake up in the village. Half of this district's progress is lost.",6);save()}
-function abilityTick(dt){const a=bs.ab;if(!a||bs.dead)return;const f=a.fx,dd=Math.hypot(me.x-bs.x,me.z-bs.z),dps=(f.dust||f.scorch||0)*(1+bs.D.ri*.25)*bs.rm;
+function abilityTick(dt){const a=bs.ab;if(!a||bs.dead)return;const f=a.fx,dd=Math.hypot(me.x-bs.x,me.z-bs.z),dps=(f.dust||f.scorch||0)*(1+bs.D.ri*.06)*bs.rm;
  if(f.dust&&dd<bs.r+14){if((bs.dp=(bs.dp||0)-dt)<=0){bs.dp=.1;dust(me.x+rnd(-3,3),rnd(.3,2.6),me.z+rnd(-3,3),2,f.col,1.4,1.2)}me.hp-=dps*dt;me.hurtT=0;if(f.slow)me.rootT=Math.max(me.rootT,.25)}
  else if(f.slow&&dd<bs.r+16){me.rootT=Math.max(me.rootT,.25);if((bs.dp=(bs.dp||0)-dt)<=0){bs.dp=.12;dust(me.x+rnd(-3,3),rnd(.3,2.4),me.z+rnd(-3,3),1,f.col,1.4,1.2)}}
  if(f.scorch&&dd<bs.r+6){if((bs.dp=(bs.dp||0)-dt)<=0){bs.dp=.1;dust(me.x+rnd(-2,2),rnd(.3,2),me.z+rnd(-2,2),2,f.col,1,1)}me.hp-=dps*dt;me.hurtT=0}
