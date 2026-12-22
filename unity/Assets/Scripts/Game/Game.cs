@@ -107,7 +107,7 @@ public partial class Game : MonoBehaviour
     // the inner fence can only be crossed at its gate
     bool Allowed(float x, float z)
     {
-        float r = hypot(x, z); if (realm == "base") return r < World.BASE_R; if (realm == "hunt") return r < 58; if (r <= 26.6f) return true;
+        float r = hypot(x, z); if (realm == "base") return r < World.BASE_R; if (realm == "hunt") return r < 58 && !HuntWater(x, z); if (r <= 26.6f) return true;
         int i = World.SectorOf(x, z); if (r > ROUT || !Open(i + Off())) return false; float SEC = Data.Sec(realm);
         // keep a body-width away from a locked district so the fog wall can never be touched
         float da = .7f / r, a0 = Mathf.Atan2(x, z); foreach (var sg in new[] { -da, da }) { if (!Open(World.SectorOf(r * Mathf.Sin(a0 + sg), r * Mathf.Cos(a0 + sg)) + Off())) return false; }
@@ -341,6 +341,7 @@ public partial class Game : MonoBehaviour
     public bool BenchPrompt { get { return nearSt != null && (nearSt.id == "gear" || nearSt.id == "forge"); } }
     public void Interact()
     {
+        if (HuntSellValue(true) > 0) return;
         if (SellAll()) return;
         if (nearSt != null && !menu) { if (nearSt.id == "fish") StartFishing(); else Menu.OpenStation(nearSt.id); return; }
         PetIt();
@@ -510,7 +511,8 @@ public partial class Game : MonoBehaviour
         if (realm == "herb") foreach (var t in wld.herbs) if (t.state == "up") push(t.x, t.z, .6f * t.s);
         if (realm == "mine") { foreach (var x in new[] { -2.4f, 0, 2.4f }) push(x, -6.2f, 1.8f); }
         if (realm != "base" && realm != "hunt") { foreach (var x in new[] { -1.8f, 0, 1.8f }) push(x, -3.8f, 1.3f); push(-1.6f, 10, .55f); push(1.6f, 10, .55f); }
-        else vil.Collide(push);
+        else if (realm == "base") vil.Collide(push);
+        if (realm == "hunt") foreach (var sd in huntSolid) push(sd.x, sd.z, sd.y);
         if (!Allowed(me.x, me.z))
         {
             float nx = me.x, nz = me.z; if (Allowed(nx, oz)) me.z = oz; else if (Allowed(ox, nz)) me.x = ox; else { me.x = ox; me.z = oz; }
@@ -620,6 +622,7 @@ public partial class Game : MonoBehaviour
         sellReady = realm != "base" && S.Bag() > 0 && hypot(me.x, me.z) < 6 && !menu;
         nearSt = null; if (realm == "base" && !menu) foreach (var q in vil.STATIONS) if (hypot(me.x - q.x, me.z - q.z) < q.r) { nearSt = q; break; }
         HUD.prompt = sellReady ? "Sell all your resources for " + Pay() + " gold, press E" : nearSt != null ? "Press E: " + nearSt.n : null;
+        if (realm == "hunt" && !menu && hypot(me.x, me.z - MARKET_Z) < 5.8f) { long hv = HuntSellValue(false); HUD.prompt = hv > 0 ? "Sell your spare loot for " + Rules.N(hv) + " gold, press E" : "Hunter's market: keeps what armor and food still need"; }
         cartT -= dt;
         if (S.up["cart"] > 0 && S.Bag() >= S.Cap() && cartT <= 0 && hypot(me.x, me.z) >= 6)
         {
