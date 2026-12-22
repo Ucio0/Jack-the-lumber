@@ -567,6 +567,12 @@ public partial class Game : MonoBehaviour
                 var t = aimT; bool lucky = Random.value < Rules.Lk(t.rl) + Rules.BonusLuck() + S.up["luck"] * .08f + S.pk[Data.Pre(t.rl) + "crit"] * .03f;
                 float dmg = Damage(t, lucky); t.hp -= dmg; me.shake = lucky ? .24f : .13f;
                 Sfx(t.rock ? "pick" : t.herb ? "snip" : "chop");
+                if (t.rock && !t.minion)
+                {
+                    // on the face of the rock, a touch toward you so the stone doesn't hide it
+                    float rx = t.x - me.x, rz = t.z - me.z, rd = Mathf.Max(.01f, hypot(rx, rz)), at = Mathf.Max(.7f, rd - (t.boss ? bs.r : .8f) - .3f);
+                    fx.RockSmoke(me.x + rx / rd * at, .95f, me.z + rz / rd * at, lucky ? 2.3f : 1.7f);
+                }
                 HUD.Floater((lucky ? "LUCKY! " : "") + "-" + (Mathf.Round(dmg * 10) / 10).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture), lucky ? Painter.Hex("#ffd23f") : Color.white, HUD.vw / 2 + rnd(-50, 50), HUD.vh * .47f, lucky ? 28 : 19, -70, 700, rnd(-40, 40));
                 if (t.boss) { BossHit(bs, lucky, dmg); if (t.hp <= 0) BossDie(); }
                 else if (t.minion) MinionDie((Minion)t);
