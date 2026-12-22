@@ -37,6 +37,6 @@ public partial class Game
         else if (calmK > 0 && calmPaused) { calm.UnPause(); calmPaused = false; }
         if (fightK <= 0 && fight.isPlaying) fight.Stop();
         float v = Synth.muted || !Application.isFocused ? 0 : Mathf.Clamp01(Settings.music * Settings.master * 5);
-        calm.volume = v * calmK * .7f; fight.volume = v * fightK * .9f;
+        calm.volume = v * calmK * .35f; fight.volume = v * fightK * .9f;
     }
 }
