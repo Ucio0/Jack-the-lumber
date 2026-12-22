@@ -39,11 +39,18 @@ public partial class Game
         balStr = Kit.Box(rail, 3.0f, .04f, .04f, rope, 0, .02f, -.75f);
         // ---- Daniel, lying along the rail with his hard hat first
         danG = Sc.Group(0, .3f, -.3f, rail); danG.Rot(1.5708f, 0, 0); danG.Sc1(.9f);
-        Kit.Box(danG, .2f, .55f, .22f, Kit.Flat(0x5a4a3a), -.12f, .28f, 0); Kit.Box(danG, .2f, .55f, .22f, Kit.Flat(0x5a4a3a), .12f, .28f, 0);
-        Kit.Box(danG, .5f, .62f, .3f, Kit.Flat(0x3a6ab8), 0, .88f, 0); Sc.Ball(.2f, skin, 0, 1.38f, 0, danG);
-        Sc.Cyl(.22f, .24f, .16f, Kit.Flat(0xffc928), 0, 1.55f, 0, danG, 10); Sc.Ball(.22f, Kit.Flat(0xffc928), 0, 1.55f, 0, danG, 1, .6f, 1);
-        Sc.Ball(.03f, black, -.08f, 1.4f, .18f, danG); Sc.Ball(.03f, black, .08f, 1.4f, .18f, danG);
-        foreach (int sd in new[] { -1, 1 }) Kit.Box(danG, .14f, .5f, .14f, skin, sd * .36f, 1.1f, 0).Rot(0, 0, sd * .35f);
+        var gr = Kit.Flat(0x7fc83a); var grd = Kit.Flat(0x5fa82a); var wh = Kit.Flat(0xf4f4ee); var hel = Kit.Flat(0x4aa8e8);
+        foreach (int sd in new[] { -1, 1 }) {
+            Kit.Box(danG, .09f, .6f, .09f, gr, sd * .18f, .3f, 0); Kit.Box(danG, .22f, .06f, .3f, grd, sd * .18f, .03f, .06f);   // thin legs, big flat feet
+            Kit.Box(danG, .08f, .5f, .08f, gr, sd * .5f, 1.0f, 0).Rot(0, 0, sd * .25f); Sc.Ball(.07f, grd, sd * .56f, .74f, 0, danG);  // long thin arms, little hands
+            Sc.Cyl(.01f, .05f, .16f, wh, sd * .22f, 1.62f, 0, danG, 6).Rot(0, 0, sd * -.3f);  // tiny horns
+        }
+        Sc.Ball(.46f, gr, 0, 1.0f, 0, danG, 1, 1.05f, 1);                        // round body that is all head
+        Sc.Ball(.2f, wh, 0, 1.08f, .36f, danG, 1, 1, .7f); Sc.Ball(.1f, Kit.Flat(0x4a8a6a), 0, 1.08f, .46f, danG); Sc.Ball(.05f, black, 0, 1.08f, .52f, danG); // one big eye
+        Kit.Box(danG, .3f, .03f, .06f, black, 0, .76f, .42f);                      // smile
+        Kit.Box(danG, .05f, .04f, .04f, wh, -.05f, .74f, .43f); Kit.Box(danG, .05f, .04f, .04f, wh, .05f, .74f, .43f);
+        Sc.Ball(.37f, hel, 0, 1.4f, 0, danG, 1, .62f, 1); Kit.Box(danG, .76f, .05f, .76f, Kit.Flat(0x2f78b8), 0, 1.3f, 0); // cute little helmet with rim
+        Sc.Ball(.06f, Kit.Flat(0xffc928), 0, 1.68f, 0, danG); Kit.Box(danG, .08f, .25f, .02f, Kit.Flat(0xffffff), 0, 1.5f, .36f); // top stud and shine stripe
         danTag = Sc.Group(BAL.x, 3.1f, BAL.z, eRoot); danLabel = Label.Make("Daniel", danTag, Vector3.zero, .7f);
         // ---- the streamer at his desk, in the far corner
         xqG = Sc.Group(XQ.x, 0, XQ.z, eRoot); xqG.RotY(Mathf.Atan2(-XQ.x * -1, -XQ.z * -1)); // faces the wall behind his screen
