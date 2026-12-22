@@ -105,6 +105,7 @@ public partial class Game
     void EasterTick(float dt)
     {
         if (!easterBuilt && wld != null) BuildEaster(); if (!easterBuilt) return;
+        eRoot.Vis(realm == "base");   // built lazily, so it may be made while you stand in another realm: the NPCs belong to the base only
         if (ratG == null) BuildRat();
         RatTick(dt);
         if (goG == null) BuildRoach(); RoachTick(dt);
