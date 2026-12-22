@@ -59,10 +59,14 @@ public partial class Game
         Kit.Box(xqChair, .8f, .1f, .8f, black, 0, .55f, 0); Kit.Box(xqChair, .8f, .95f, .12f, Kit.Flat(0x8a1a1a), 0, 1.05f, -.4f); Kit.Cyl(xqChair, .06f, .06f, .5f, iron, 0, .3f, 0, 8);
         for (int i = 0; i < 5; i++) { var a = i * 1.2566f; Kit.Box(xqChair, .5f, .05f, .08f, iron, Mathf.Sin(a) * .25f, .08f, Mathf.Cos(a) * .25f).RotY(a); }
         Kit.Box(xqChair, .64f, .8f, .4f, Kit.Flat(0x2a2f3a), 0, 1.0f, -.05f); Kit.Box(xqChair, .6f, .2f, .5f, Kit.Flat(0x2a3a5a), 0, .66f, .15f);
-        Kit.Box(xqChair, .22f, .22f, .6f, Kit.Flat(0x2a3a5a), -.18f, .68f, .45f); Kit.Box(xqChair, .22f, .22f, .6f, Kit.Flat(0x2a3a5a), .18f, .68f, .45f);
-        Kit.Box(xqChair, .2f, .6f, .2f, Kit.Flat(0x2a3a5a), -.18f, .3f, .72f); Kit.Box(xqChair, .2f, .6f, .2f, Kit.Flat(0x2a3a5a), .18f, .3f, .72f);
+        // sitting wrong: knees pulled up to the chest, feet on the seat
+        foreach (int sd in new[] { -1, 1 })
+        {
+            Kit.Box(xqChair, .22f, .55f, .22f, Kit.Flat(0x2a3a5a), sd * .2f, .93f, .3f).Rot(.38f, 0, 0); Kit.Box(xqChair, .2f, .62f, .2f, Kit.Flat(0x2a3a5a), sd * .2f, .88f, .27f).Rot(.51f, 0, 0);
+            Kit.Box(xqChair, .22f, .1f, .32f, black, sd * .2f, .64f, .12f); Sc.Ball(.11f, Kit.Flat(0x2a3a5a), sd * .2f, 1.17f, .42f, xqChair);
+        }
         xqHead = Sc.Group(0, 1.65f, -.05f, xqChair); Sc.Ball(.26f, skin, 0, 0, 0, xqHead, 1, 1.1f, 1);
-        Sc.Ball(.27f, Kit.Flat(0x3a2410), 0, .09f, -.04f, xqHead, 1, .7f, 1.05f); Sc.Ball(.2f, Kit.Flat(0x4a3a2c), 0, -.12f, .08f, xqHead, 1, .55f, .8f);
+        Sc.Ball(.27f, Kit.Flat(0xe8c860), 0, .09f, -.04f, xqHead, 1, .7f, 1.05f); Sc.Ball(.2f, Kit.Flat(0xc8a850), 0, -.12f, .08f, xqHead, 1, .55f, .8f);
         foreach (int sd in new[] { -1, 1 }) { Sc.Ball(.04f, Kit.Flat(0xffffff), sd * .09f, .04f, .23f, xqHead); Sc.Ball(.02f, black, sd * .09f, .04f, .26f, xqHead); Kit.Cyl(xqHead, .09f, .09f, .06f, black, sd * .27f, 0, 0, 10).Rot(0, 0, 1.5708f); }
         Kit.Box(xqHead, .56f, .05f, .05f, black, 0, .26f, 0); xqMouth = Kit.Box(xqHead, .1f, .03f, .03f, Kit.Flat(0x5a1818), 0, -.1f, .25f);
         xqShL = Sc.Group(-.4f, 1.3f, -.05f, xqChair); xqShR = Sc.Group(.4f, 1.3f, -.05f, xqChair);

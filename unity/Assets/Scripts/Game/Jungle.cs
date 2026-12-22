@@ -6,7 +6,7 @@ using static R;
 public partial class Game
 {
     public static readonly List<Vector3> huntSolid = new List<Vector3>(); // x = x, y = radius, z = z
-    const float MARKET_Z = -9;
+    const float MARKET_Z = -9; static Transform huntSellerHead;
     // five districts: the deer meadow in the middle (inside a square moat) and one wedge per compass side, each reached by a single bridge
     const float MOAT = 22, MOAT_W = 2.8f, OUTER = 25;
     public static readonly string[] HDIR = { "centre", "north", "east", "south", "west" };
@@ -152,8 +152,15 @@ public partial class Game
             Kit.Box(g, .08f, .08f, 1.6f, bm, -3.0f, 1.6f, 0f); foreach (var zz in new[] { -.8f, .8f }) Kit.Box(g, .1f, 1.7f, .1f, bm, -3.0f, .85f, zz);
             for (int k = 0; k < 4; k++) { Sc.Ball(1, Kit.Flat(0xb83a3a), -3.0f, 1.3f, -.6f + k * .4f, g, .09f, .2f, .09f); Kit.Box(g, .02f, .25f, .02f, bm, -3.0f, 1.5f, -.6f + k * .4f); }
             for (int k = 0; k < 6; k++) Kit.Cyl(g, .035f, .035f, .42f, Kit.Flat(0xe8dcc0), 3.0f + rnd(-.25f, .25f), .06f + (k / 3) * .08f, -.4f + (k % 3) * .3f, 6).Rot(0, rnd(0, 3), 1.5708f);
-            Models.Place("barrel", 2.9f, 0, 1.2f, 1.15f, rnd(0, 6.28f)); Models.Place("barrel", 3.5f, 0, .5f, 1.15f, rnd(0, 6.28f)); Models.Place("lantern", 1.45f, .99f, .55f, 1, rnd(-.5f, .5f));
-            var s = Kit.Board(g, "HUNTER'S MARKET", 0, 2.3f, 1.65f); s.text = "Sell your spare loot here";
+            Models.Place("barrel", 2.9f, 0, 1.2f, 1.15f, rnd(0, 6.28f), g); Models.Place("barrel", 3.5f, 0, .5f, 1.15f, rnd(0, 6.28f), g); Models.Place("lantern", 1.45f, .99f, .55f, 1, rnd(-.5f, .5f), g);
+            // the hunter who buys your loot, standing behind the counter
+            var sl = Sc.Group(0, 0, -.35f, g); Material lea = Kit.Flat(0x6b4a2c), skn = Kit.Flat(0xe0a37a), hat = Kit.Flat(0x4a5a2a);
+            Kit.Box(sl, .2f, .8f, .22f, Kit.Flat(0x3a3a2a), -.14f, .4f, 0); Kit.Box(sl, .2f, .8f, .22f, Kit.Flat(0x3a3a2a), .14f, .4f, 0); Kit.Box(sl, .55f, .7f, .3f, Kit.Flat(0x8a8a6a), 0, 1.15f, 0); Kit.Box(sl, .58f, .5f, .32f, lea, 0, 1.1f, .01f);
+            Kit.Box(sl, .16f, .6f, .16f, skn, -.38f, 1.1f, .1f).Rot(-.5f, 0, 0); Kit.Box(sl, .16f, .6f, .16f, skn, .38f, 1.1f, .1f).Rot(-.5f, 0, 0);
+            huntSellerHead = Sc.Group(0, 1.62f, 0, sl); Sc.Ball(.2f, skn, 0, 0, 0, huntSellerHead); Sc.Ball(.2f, Kit.Flat(0x5a3a1a), 0, -.12f, .06f, huntSellerHead, 1, .6f, .8f);
+            Sc.Cyl(.3f, .3f, .04f, hat, 0, .16f, 0, huntSellerHead, 12); Sc.Cyl(.17f, .2f, .18f, hat, 0, .26f, 0, huntSellerHead, 12); Kit.Box(huntSellerHead, .05f, .1f, .02f, Kit.Flat(0xe8dcc0), .13f, .3f, .13f).Rot(0, 0, -.3f);
+            Sc.Ball(.03f, Kit.Flat(0x111111), -.07f, .03f, .18f, huntSellerHead); Sc.Ball(.03f, Kit.Flat(0x111111), .07f, .03f, .18f, huntSellerHead);
+            Label.Make("Hunter", huntSellerHead, new Vector3(0, .65f, 0), .6f); var s = Kit.Board(g, "HUNTER'S MARKET", 0, 2.3f, 1.65f); s.text = "Sell your spare loot here";
             Kit.Emblem(g, "gear", 0, 3.45f, 1.55f);
             foreach (float px in new[] { -1.4f, 0, 1.4f }) huntSolid.Add(new Vector3(px, .9f, MARKET_Z + .5f));
             foreach (int sx in new[] { -1, 1 }) { huntSolid.Add(new Vector3(sx * 2.2f, .4f, MARKET_Z - 1.4f)); huntSolid.Add(new Vector3(sx * 2.2f, .4f, MARKET_Z + .9f)); }
@@ -162,6 +169,11 @@ public partial class Game
     }
 
     // ---------- the market: sells loot you do not need for the armor you can still craft or for a few meals
+    void HuntSellerTick()
+    {
+        if (huntSellerHead == null || realm != "hunt") return;
+        float ty = Mathf.Atan2(me.x, me.z - MARKET_Z); huntSellerHead.localRotation = Quaternion.AngleAxis(Mathf.Clamp(Mathf.DeltaAngle(0, ty * Mathf.Rad2Deg), -50, 50), Vector3.up);
+    }
     long HuntSellValue(bool apply)
     {
         if (realm != "hunt" || hypot(me.x, me.z - MARKET_Z) > 5.8f) return 0;
