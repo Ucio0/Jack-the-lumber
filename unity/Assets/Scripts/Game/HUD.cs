@@ -308,13 +308,14 @@ public class HUD : MonoBehaviour
     }
 
     // ---------- power-ups
+    static string b0(string k) { return BUFFS[k].d; } // what the power-up does, shown beside its timer
     static void Buffs(State S)
     {
         // compact chips stacked down the left edge, clear of the screen centre
         float x = 8, y = realmBot + 8, h = 22, maxY = H - 170;
         foreach (var kv in Rules.buffs)
         {
-            var b = BUFFS[kv.Key]; string t1 = Mathf.CeilToInt(kv.Value) + "s";
+            var b = BUFFS[kv.Key]; string t1 = Mathf.CeilToInt(kv.Value) + "s" + (string.IsNullOrEmpty(b0(kv.Key)) ? "" : " · " + b0(kv.Key));
             float w = 6 + 16 + 4 + TextW(t1, 11, true) + 8;
             if (y + h > maxY && y > realmBot + 8) { y = realmBot + 8; x += 70; }
             var r = new Rect(x, y, w, h); var c = Painter.Hex(b.c);
