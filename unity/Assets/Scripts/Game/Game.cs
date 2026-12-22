@@ -477,7 +477,8 @@ public partial class Game : MonoBehaviour
     void CheckAch()
     {
         int n = 0; long sum = 0; string name = "";
-        for (int i = 0; i < ACH.Length; i++) if (!S.ach.ContainsKey(i.ToString()) && ACH[i].ok(S)) { S.ach[i.ToString()] = 1; n++; sum += ACH[i].c; name = ACH[i].n; Earn(ACH[i].c); if (n <= 3) HUD.AchPop(AchIcon(name), name, ACH[i].c); }
+        // the test switch gives no progress, but the hidden ones are earned by doing something, so they still count
+        for (int i = 0; i < ACH.Length; i++) if (!S.ach.ContainsKey(i.ToString()) && (!Settings.free || HiddenAch(ACH[i].n)) && ACH[i].ok(S)) { S.ach[i.ToString()] = 1; n++; sum += ACH[i].c; name = ACH[i].n; if (Settings.free) Settings.Gift(ACH[i].c); else Earn(ACH[i].c); if (n <= 3) HUD.AchPop(AchIcon(name), name, ACH[i].c); }
         if (n > 3) HUD.AchPop("trophy", n + " achievements", sum); // an old save can unlock a whole pile at once
         if (n > 0) { HUD.Flash(.5f); S.Save(); }
     }
@@ -491,7 +492,7 @@ public partial class Game : MonoBehaviour
         foreach (var bk in new List<string>(Rules.buffs.Keys)) { Rules.buffs[bk] -= dt; if (Rules.buffs[bk] <= 0) Rules.buffs.Remove(bk); }
         if ((saveT += dt) > 5) { saveT = 0; S.Save(); }
         Settings.TopUp(S);
-        if ((achT += dt) > .5f) { achT = 0; if (!Settings.free) CheckAch(); }
+        if ((achT += dt) > .5f) { achT = 0; CheckAch(); }
         HUD.BarTick(dt);
         me.yaw += ((Key(KeyCode.LeftArrow) ? 1 : 0) - (Key(KeyCode.RightArrow) ? 1 : 0)) * 2.2f * dt;
         bool free = !menu && cine == null && ez == null;
@@ -675,7 +676,7 @@ public partial class Game : MonoBehaviour
     // the visible hero while in third person: walks, swings the tool, looks where you look
     void TpTick(float dt)
     {
-        bool on = third && cine == null && fishing == null && Overlay.open != "creator" && Overlay.open != "mirror" && !me.ko;
+        bool on = third && cine == null && fishing == null && !(ez != null && (ez.kind == 5 || ez.kind == 6)) && Overlay.open != "creator" && Overlay.open != "mirror" && !me.ko;
         if (tpRig == null) return;
         tpRig.root.Vis(on); if (!on) return;
         var r = tpRig; float v = hypot(me.vx, me.vz), amt = Mathf.Min(1, v / 5), air = me.y > .05f ? 1 : 0;
@@ -702,7 +703,7 @@ public partial class Game : MonoBehaviour
         float amt = hook != null ? 0 : Mathf.Min(1, hypot(me.vx, me.vz) / 5);
         me.kick *= Mathf.Exp(-9 * dt);
         PoseCam(); var cp = camP; var cr = camQ;
-        hands.cam.enabled = cine == null && fishing == null && !third;
+        hands.cam.enabled = cine == null && fishing == null && ez == null && !third;
         cam.transform.SetPositionAndRotation(R.W(cp), R.W(cr));
         float fov = 72 - me.fovK * 2.6f; if (Mathf.Abs(cam.fieldOfView - fov) > .1f) cam.fieldOfView += (fov - cam.fieldOfView) * ease(12, dt);
         World.I.sky.localPosition = cp;

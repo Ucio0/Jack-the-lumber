@@ -42,6 +42,7 @@ public static class Settings
         foreach (var k in Data.ITEMS.Keys) S.mat[k] = 999999;
         foreach (var k in new List<string>(S.cut.Keys)) S.cut[k] = 9999;
     }
+    public static void Gift(long c) { if (real != null) real.coins += c; } // a reward earned while the switch is on goes to the real balance
     // run a save with the real balances in place
     public static void Real(State S, System.Action act)
     {
