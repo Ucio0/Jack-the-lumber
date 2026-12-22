@@ -195,6 +195,7 @@ public partial class Game
                 if (bs != null && !bs.dead && !o.got.Contains(bs) && ToolOf(bs) == o.tool && hypot(q.x - bs.x, q.z - bs.z) < bs.r + .4f && q.y < bs.hy * 1.5f && q.y > 0)
                 { hit = true; o.got.Add(bs); bs.hp -= dmg; BossHit(bs, false, dmg); HUD.Floater(Mathf.Round(dmg).ToString(), Painter.Hex("#ffe08a"), HUD.vw / 2, HUD.vh * .4f, 30, -50, 700); if (bs.hp <= 0) BossDie(); break; }
                 foreach (var m in minions) if (!o.got.Contains(m) && hypot(q.x - m.x, q.z - m.z) < 1 && q.y < 1.4f) { hit = true; o.got.Add(m); MinionDie(m); break; }
+                if (realm == "hunt" && o.tool == 0 && !o.pick) foreach (var bt in beasts) if (!bt.dead && !o.got.Contains(bt) && hypot(q.x - bt.x, q.z - bt.z) < bt.radius + .4f && q.y < bt.eye * 2 + .5f && q.y > 0) { hit = true; o.got.Add(bt); HuntStrike(bt, 2f); break; }
                 if (hit) break;
                 var list = realm == "wood" ? wld.trees : realm == "mine" ? wld.rocks : realm == "herb" ? wld.herbs : null; if (list == null) continue;
                 foreach (var t in list)
