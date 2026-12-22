@@ -365,6 +365,16 @@ public partial class Village
         var id = workId; workId = null; if (!Menu.Open && Game.I.AtBench(id)) Menu.OpenStation(id); // not if the player has left
     }
 
+    // the lake is solid water except for the pier, which you can walk out on: rings of circles for the water, a gap where the pier runs in and a row of posts along its sides
+    void LakeCollide(Action<float, float, float> push)
+    {
+        float lx = Fish.LAKE.x, lz = Fish.LAKE.y, R_ = Fish.RAD;
+        push(lx, lz, 3.5f);
+        for (int i = 0; i < 24; i++) { float a = i / 24f * TAU, dz = Mathf.Sin(a) * (R_ - 1); if (Mathf.Cos(a) < 0 && Mathf.Abs(dz) < 2.4f) continue; push(lx + Mathf.Cos(a) * (R_ - 1), lz + dz, 1.5f); }
+        for (int i = 0; i < 14; i++) { float a = i / 14f * TAU, dz = Mathf.Sin(a) * 4.3f; if (Mathf.Cos(a) < 0 && Mathf.Abs(dz) < 2.5f) continue; push(lx + Mathf.Cos(a) * 4.3f, lz + dz, 1.6f); }
+        for (float x = lx - R_ + .2f; x <= lx - 3.4f; x += 1) { push(x, lz - 1.55f, .7f); push(x, lz + 1.55f, .7f); }
+    }
+
     public void Collide(Action<float, float, float> push)
     {
         var S = Game.S;
@@ -375,7 +385,7 @@ public partial class Village
         for (int i = 0; i < houses.Count; i++) if (i < S.houses) push(houses[i].x, houses[i].z, 2.9f);
         push(CARVE.x, CARVE.y - .8f, 1.9f); push(CUT.x, CUT.y - 1.2f, 1.7f); push(CUT.x + .5f, CUT.y + .9f, .9f);
         if (STATIONS.Exists(q => q.id == "alchemy")) { push(ALCHEMY.x, ALCHEMY.y - 1.6f, 2.2f); push(ALCHEMY.x, ALCHEMY.y + 1.6f, 2.2f); }
-        push(Fish.LAKE.x, Fish.LAKE.y, Fish.RAD - .2f); push(Fish.HUT.x, Fish.HUT.y, 1.8f);
+        LakeCollide(push); push(Fish.HUT.x, Fish.HUT.y, 1.8f);
         push(14, 8.8f, 2.2f); push(16.9f, 9, 1.6f); push(-14, 7.6f, 2.2f); push(12, -28.8f, 2.4f); push(12, -26, 1.1f);
     }
 }
