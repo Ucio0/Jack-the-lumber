@@ -303,7 +303,7 @@ public partial class Game
         if (aimB != null && tool != 0 && !menu && denyT <= 0) { denyT = 2.5f; Sfx("deny"); HUD.Toast("Animals can only be hurt with the axe. Switch to it", 3); }
         if (aimB != null && tool == 0 && !menu && me.stun <= 0)
         {
-            if (me.stop > 0) me.stop -= dt; else me.swing += dt * (Rules.Buff("coffee") ? 2.1f : 1.4f) * (1 + S.up["swing"] * .1f) * (1 + Rules.ToolB(1)) * (1 + Rules.GloveB(0)) * (1 + Rules.Ab("swing")) * (1 + Rules.Pot("p_swift", .25f));
+            if (me.stop > 0) me.stop -= dt; else me.swing += dt * (Rules.Buff("coffee") ? 2.1f : 1.4f) * (1 + S.up["swing"] * .1f) * (1 + Rules.ToolB(1)) * (1 + Rules.GloveB(0)) * (1 + Rules.BonusSwing()) * (1 + Rules.Ab("swing")) * (1 + Rules.Pot("p_swift", .25f));
             if (Mathf.Floor(me.swing - .68f) > Mathf.Floor(was - .68f)) { var t = aimB; if (t != null && !t.dead) HuntStrike(t); }
         }
         else me.swing = 0;

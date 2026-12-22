@@ -5,7 +5,7 @@ using System.Text;
 using UnityEngine;
 
 // An accessory made at the jeweller: worn by you ("me"), by a worker (its id) or by nobody.
-public class Acc { public double id; public string t, s, on; public int q = 50; } // q: craft quality 0-100, 50 = the old flat bonus
+public class Acc { public double id; public string t, s, on, mods = "", mt = "iron"; public int q = 50; } // q: craft quality 0-100, 50 = the old flat bonus
 
 // A hired worker (mkW in index.html): class, district, stats, proficiency per district, energy and trait.
 public class Worker
@@ -72,7 +72,7 @@ public class State
     Dictionary<string, object> ToObj()
     {
         var accL = new List<object>();
-        foreach (var a in acc) accL.Add(new Dictionary<string, object> { { "id", a.id }, { "t", a.t }, { "s", a.s }, { "on", a.on }, { "q", a.q } });
+        foreach (var a in acc) accL.Add(new Dictionary<string, object> { { "id", a.id }, { "t", a.t }, { "s", a.s }, { "on", a.on }, { "q", a.q }, { "m", a.mods }, { "mt", a.mt } });
         var fishL = new List<object>();
         foreach (var f in fish) fishL.Add(new List<object> { (double)f.x, System.Math.Round((double)f.y, 2) });
         return new Dictionary<string, object> {
@@ -134,7 +134,7 @@ public class State
             }
             if (d.TryGetValue("acc", out var ac) && ac is List<object> al)
                 foreach (var o in al) if (o is Dictionary<string, object> a)
-                        S.acc.Add(new Acc { id = a.TryGetValue("id", out var id) && id is double di ? di : 0, t = a.TryGetValue("t", out var tt) ? tt as string : "ring", s = a.TryGetValue("s", out var ss) ? ss as string : "emerald", on = a.TryGetValue("on", out var on) ? (on is double od ? od.ToString(CultureInfo.InvariantCulture) : on as string) : null, q = a.TryGetValue("q", out var qv) && qv is double qd ? Mathf.Clamp((int)qd, 0, 100) : 50 });
+                        S.acc.Add(new Acc { id = a.TryGetValue("id", out var id) && id is double di ? di : 0, t = a.TryGetValue("t", out var tt) ? tt as string : "ring", s = a.TryGetValue("s", out var ss) ? ss as string : "emerald", on = a.TryGetValue("on", out var on) ? (on is double od ? od.ToString(CultureInfo.InvariantCulture) : on as string) : null, q = a.TryGetValue("q", out var qv) && qv is double qd ? Mathf.Clamp((int)qd, 0, 100) : 50, mods = a.TryGetValue("m", out var mv) && mv is string ms ? ms : "", mt = a.TryGetValue("mt", out var mtv) && mtv is string mts ? mts : "iron" });
             if (d.TryGetValue("wk", out var wv) && wv is List<object> wl)
                 foreach (var o in wl) if (o is Dictionary<string, object> a && a.TryGetValue("c", out var cv) && cv is string cs)
                     {

@@ -127,7 +127,8 @@ public class Hands
         // a bought finish glazes the tip in its own colour and the rest stays the forged metal
         var tip = finish ?? Color.Lerp(col, Color.white, .6f); tipped = finish.HasValue || tier > 0;
         trim.SetColor("_Color", tip); trim.SetColor("_EmissionColor", tip * (finish.HasValue ? .22f : .35f)); trim.SetFloat("_Glossiness", .93f);
-        foreach (var e in edges) e.Vis(tipped && !finish.HasValue); foreach (var c in coats) c.Vis(finish.HasValue); foreach (var b in bands) b.Vis(tier > 0 && handle.gameObject.activeSelf);
+        bool corr = tier >= 6; // a corrupted head keeps glitching under a cosmetic: the finish only coats the cutting edge, so the corruption stays visible
+        foreach (var e in edges) e.Vis(tipped && (!finish.HasValue || corr)); foreach (var c in coats) c.Vis(finish.HasValue && !corr); foreach (var b in bands) b.Vis(tier > 0 && handle.gameObject.activeSelf);
         float cycle = Game.clock % 2.2f, k = tier > 0 && handle.gameObject.activeSelf && cycle < .35f ? Mathf.Sin(cycle / .35f * Mathf.PI) : 0;
         glint.Vis(k > 0); glint.Sc1(Mathf.Max(.001f, k)); glint.localPosition = axeHead.gameObject.activeSelf ? new Vector3(0, .5f, -.16f) : new Vector3(0, .42f, -.2f);
         gemM.SetColor("_Color", C(gem)); gemM.SetColor("_EmissionColor", C(gem) * 1.6f);

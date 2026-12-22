@@ -329,7 +329,7 @@ public static class Mini
                 if (step >= Steps)
                 {
                     quality = BuildQ(Steps);
-                    S.acc.Add(new Acc { id = System.DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() + Random.value, t = piece, s = gem, q = quality });
+                    S.acc.Add(new Acc { id = System.DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() + Random.value, t = piece, s = gem, q = quality, mods = Rules.RollMods(piece, quality) });
                     fin = true; t0 = Time.unscaledTime; Pay(); S.Save(); Village.I.PaintSigns(); FinishFx();
                 }
                 else NewStep();
