@@ -25,6 +25,11 @@ public static class Icons
             var rat = Resources.Load<Texture2D>("Menu/ratone");
             if (rat != null) { cache[key] = rat; return rat; }
         }
+        if (key == "strawhat")
+        {
+            var flag = Resources.Load<Texture2D>("Menu/strawhat");
+            if (flag != null) { cache[key] = flag; return flag; }
+        }
         g = new Painter(64, 64);
         try { Paint(key); } catch (Exception e) { Debug.LogWarning("icon " + key + ": " + e.Message); }
         t = g.ToTexture(true, false, true); t.wrapMode = TextureWrapMode.Clamp; t.filterMode = FilterMode.Trilinear; t.anisoLevel = 1;
