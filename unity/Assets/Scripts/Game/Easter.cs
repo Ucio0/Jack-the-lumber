@@ -174,7 +174,7 @@ public partial class Game
             EzLook(pos, head); xqScreen.GetComponent<Renderer>().sharedMaterial = t > .4f ? scrOff : scrOn;
             float sw = Smooth((t - .6f) / .9f); xqChair.RotY(sw * Mathf.PI);
             if (t > 1.8f) { xqShL.Rot(-.2f, 0, 0); xqShR.Rot(-.2f, 0, 0); xqElL.Rot(-.3f, 0, 0); xqElR.Rot(-.3f, 0, 0); xqHead.localRotation = Quaternion.Euler(0, Mathf.Sin(t * 30) * 2, 0); }
-            ezSub = t < 2.0f ? "" : t < 3.4f ? "whatdidyoudo" : t < 4.8f ? "whatdidyoudo??" : t < 6.5f ? "iwasmakingamasterpiece!" : t < 8.3f ? "mods, behade this guy" : "";
+            ezSub = t < 2.0f ? "" : t < 3.4f ? "whatdidyoudo" : t < 4.8f ? "whatdidyoudo??" : t < 6.5f ? "iwasmakingamasterpiece!" : t < 8.3f ? "mods, behead this guy" : "";
             if (t > 2.0f && Mathf.Repeat(t, 1.4f) < .05f) Sfx("babble", .8f);
             if (!z.f1 && t > 8.1f) { z.f1 = true; Sfx("crash"); HUD.Flash(1f); HUD.Hurt(); }
             if (t >= z.dur)
