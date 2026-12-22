@@ -41,13 +41,16 @@ public static class Fish
         Sp("Armoured Sturgeon",3,20,45,1.35f,.2f,"#56667a","#dcd8c8","#8a96a4","scales","#00000033",null,"spike,snout,whisk"),
         Sp("Dragon Koi",4,30,70,1.5f,.3f,"#d8221a","#ffcf70","#ff8a3a","patches","#ffb02a","#fff3c8","whisk,horn,crown,glow"),
         Sp("Abyss Angler",4,40,100,1.3f,.5f,"#10183a","#3a2a6a","#6a3ad8","spots","#6ae8ff",null,"lure,spike,glow"),
-        Sp("Aurora Leviathan",4,60,120,1.7f,.28f,"#27c8d8","#d8a0ff","#8af0ff","glowlines","#ffffffaa",null,"crown,whisk,glow") };
+        Sp("Aurora Leviathan",4,60,120,1.7f,.28f,"#27c8d8","#d8a0ff","#8af0ff","glowlines","#ffffffaa",null,"crown,whisk,glow"),
+        Sp("Golden Marlin",4,25,60,1.6f,.3f,"#ffc928","#fff4c0","#ffe070","scales","#b8861e66",null,"crown,glow") }; // the rare golden catch (appended last so old saves keep their fish)
+    const int GOLDEN_FISH = 15;
 
     public static string Kg(float w) { return (w < 10 ? w.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) : w.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)) + " kg"; }
     public static long Price(int i, float w) { return (long)Mathf.Max(1, Mathf.Round(w * RAR[ALL[i].r].rate * Rules.Boost())); }
     public static (int i, float w) Roll()
     {
         // every rod level makes each step up in rarity more likely
+        if (Random.value < .015f) { var gf = ALL[GOLDEN_FISH]; return (GOLDEN_FISH, Mathf.Round((gf.lo + (gf.hi - gf.lo) * Mathf.Pow(Random.value, 1.6f)) * 10) / 10); } // 1 in about 65 bites is golden
         int lv = Game.S.up["rod"]; var odds = new float[RAR.Length]; float sum = 0; for (int k = 0; k < odds.Length; k++) sum += odds[k] = RAR[k].p * (1 + .15f * lv * k);
         float x = Random.value * sum; int r = 0; for (; r < 4; r++) { x -= odds[r]; if (x < 0) break; }
         var l = new List<int>(); for (int k = 0; k < ALL.Length; k++) if (ALL[k].r == r) l.Add(k);

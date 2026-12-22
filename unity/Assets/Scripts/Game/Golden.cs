@@ -9,37 +9,39 @@ public partial class Game
 {
     float goldT = 50; readonly List<Node> goldList = new List<Node>(); static Material beamMat; static Geo beamGeo;
 
-    // every 70 to 130 seconds one tree or vein nearby turns gold with a light beam for 18 seconds: hit it for a big payout
+    // every 200 to 350 seconds one tree, vein or herb nearby turns gold with a light beam for 18 seconds and has triple health: hit it for a big payout
     void GoldTick(float dt)
     {
         for (int i = goldList.Count - 1; i >= 0; i--)
         {
             var t = goldList[i];
-            if (t.state != "up" || realm != (t.rock ? "mine" : "wood")) { GoldEnd(t, false); continue; }
+            if (t.state != "up" || realm != GoldRealm(t)) { GoldEnd(t, false); continue; }
             t.gold -= dt; if (t.beam != null && beamMat != null) beamMat.SetColor("_Color", new Color(1, .82f, .25f, .22f + Mathf.Sin(clock * 6) * .1f));
             if (t.gold <= 0) GoldEnd(t, false);
         }
-        if (menu || bs != null || cine != null || (realm != "wood" && realm != "mine")) return;
-        goldT -= dt; if (goldT > 0) return; goldT = rnd(70, 130);
+        if (menu || bs != null || cine != null || (realm != "wood" && realm != "mine" && realm != "herb")) return;
+        goldT -= dt; if (goldT > 0) return; goldT = rnd(200, 350);
         var pool = new List<Node>();
-        foreach (var t in realm == "mine" ? wld.rocks : wld.trees) if (t.state == "up" && !t.lucky && !t.boss && t.g.gameObject.activeSelf && Open(t.d) && !Blocked(t) && Dist(t) > 6 && Dist(t) < 38) pool.Add(t);
+        foreach (var t in realm == "mine" ? wld.rocks : realm == "herb" ? wld.herbs : wld.trees) if (t.state == "up" && !t.lucky && !t.boss && t.g.gameObject.activeSelf && Open(t.d) && !Blocked(t) && Dist(t) > 6 && Dist(t) < 38) pool.Add(t);
         if (pool.Count > 0) GoldStart(pool[Random.Range(0, pool.Count)]);
     }
+    static string GoldRealm(Node t) { return t.herb ? "herb" : t.rock ? "mine" : "wood"; }
     void GoldStart(Node t)
     {
-        t.lucky = true; t.gold = 18;
-        if (t.rock) SetLuckyRock(t); else t.leavesR.sharedMaterial = GoldLeaf();
+        t.lucky = true; t.gold = 18; t.max *= 3; t.hp *= 3; // golden ones are three times as tough
+        if (t.herb) { } else if (t.rock) SetLuckyRock(t); else t.leavesR.sharedMaterial = GoldLeaf();
         if (beamMat == null) { beamMat = M.Basic(new Color(1, .82f, .25f, .3f), true, true, true, null, false, false); beamGeo = Geo.Cylinder(.55f, .55f, 46, 14); }
         t.beam = Sc.Mesh(beamGeo, beamMat, null, false); t.beam.At(t.x, 23, t.z);
-        goldList.Add(t); HUD.Toast("A golden " + (t.rock ? "vein" : "tree") + " appeared nearby! Hit it fast (18s)", 5); Sfx("power");
+        goldList.Add(t); HUD.Toast("A golden " + (t.rock ? "vein" : t.herb ? "herb" : "tree") + " appeared nearby! Hit it fast (18s)", 5); Sfx("power");
     }
     void GoldEnd(Node t, bool hit)
     {
+        if (t.gold > 0) { t.max = Mathf.Round(t.max / 3); t.hp = t.hp / 3; }
         t.gold = 0; if (t.beam != null) { Del(t.beam); t.beam = null; } goldList.Remove(t);
         if (hit) return;
         t.lucky = false;
-        if (t.rock) SetLuckyRock(t); else if (t.state == "up") t.leavesR.sharedMaterial = wld.LeafFor(DIST[t.d]);
-        HUD.Toast("The golden " + (t.rock ? "vein" : "tree") + " faded away.", 3);
+        if (t.herb) { } else if (t.rock) SetLuckyRock(t); else if (t.state == "up") t.leavesR.sharedMaterial = wld.LeafFor(DIST[t.d]);
+        HUD.Toast("The golden " + (t.rock ? "vein" : t.herb ? "herb" : "tree") + " faded away.", 3);
     }
 
     // the coins a felled tree or broken rock is worth, popping up where you look

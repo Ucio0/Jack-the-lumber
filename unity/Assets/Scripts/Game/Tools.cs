@@ -9,7 +9,7 @@ public partial class Game
     // x, y, z: where the hook is; fly/flyT: the throw out; taut: rope sag (0 slack, 1 tight); hb/pb: the worker or pet it is stuck to
     public class Hook { public float x, y, z, stand, t, fly, flyT, taut, rs, d0, size; public bool boss; public Helper hb; public PetBody pb; }
     class Thrown { public Transform g, inner; public Vector3 v; public float life, spin; public bool pick, back; public int tool; public int phase; public float pt; public HashSet<object> got = new HashSet<object>(); }
-    public static Hook hook; public static float hookCD, hookMax = 3, throwCD, throwMax = 1.1f; float hookBoss;
+    public static Hook hook; public static float hookCD, hookMax = 3, throwCD, throwMax = 1.65f; float hookBoss;
     readonly List<Thrown> thrown = new List<Thrown>();
     public static bool fling; // after a hook release you keep your momentum until you land
     Transform hookHead; LineRenderer hookRope; Material metalMat; const int ROPE = 14;
@@ -172,7 +172,7 @@ public partial class Game
         }
         PoseCam(); var d = CamDir(); var p = eyeP + d * .9f; p.y -= .22f; g.localPosition = p;
         thrown.Add(new Thrown { g = g, inner = inner, v = d * 30, life = 2, pick = pick, tool = tool == SICKLE ? SICKLE : pick ? 1 : 0 });
-        throwCD = 1.1f / (1 + S.up["swing"] * .1f) / (1 + S.up["thrcd"] * .08f) / (Rules.Buff("coffee") ? 1.6f : 1); throwMax = throwCD; me.equip = -.35f; me.kick = 1; Sfx("chop");
+        throwCD = 1.65f / (1 + S.up["swing"] * .1f) / (1 + S.up["thrcd"] * .08f) / (Rules.Buff("coffee") ? 1.6f : 1); throwMax = throwCD; me.equip = -.35f; me.kick = 1; Sfx("chop");
     }
 
     void ThrowTick(float dt)
