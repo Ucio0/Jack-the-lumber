@@ -44,9 +44,9 @@ public static partial class Data
         {"wood",("Lumberjack","axe","Forest realm")},{"mine",("Miner","pick","Mine realm")},{"herb",("Botanist","sickle","Herb realm")},{"village",("Base","home","Village and wealth")},{"time",("Time","hourglass","Growth, travel and rest")}};
     public static readonly Dictionary<string, Buff> BUFFS = new Dictionary<string, Buff> {
         {"coffee",new Buff{n="CowRed",c=0xe01818,t=15,i="coffee",d="Swing twice as fast"}},
-        {"axe",new Buff{n="Golden tools",c=0xffd23f,t=12,i="tools",d="Damage x2"}},
-        {"magnet",new Buff{n="Loot magnet",c=0x4aa8ff,t=20,i="magnet",d="Loot flies to you"}},
-        {"double",new Buff{n="Double pay",c=0x66e055,t=25,i="moneybag",d="Sales pay x2"}},
+        {"axe",new Buff{n="Golden tools",c=0xffd23f,t=12,i="pw_tools",d="Damage x2"}},
+        {"magnet",new Buff{n="Loot magnet",c=0x4aa8ff,t=20,i="pw_magnet",d="Loot flies to you"}},
+        {"double",new Buff{n="Double pay",c=0x66e055,t=25,i="pw_double",d="Sales pay x2"}},
         // brewed at the alchemy bench, never dropped as power-ups (their keys start with p_)
         {"p_might",new Buff{n="Thyme draught",c=0xff6a4a,t=180,i="p_might",d="+50% tool damage"}},
         {"p_swift",new Buff{n="Chicory tonic",c=0x4aa8ff,t=180,i="p_swift",d="+30% walk and +25% swing speed"}},

@@ -30,6 +30,11 @@ public static class Icons
             var flag = Resources.Load<Texture2D>("Menu/strawhat");
             if (flag != null) { cache[key] = flag; return flag; }
         }
+        if (key.StartsWith("pw_"))
+        {
+            var art = Resources.Load<Texture2D>("Menu/" + key); // the power-up pictures
+            if (art != null) { cache[key] = art; return art; }
+        }
         g = new Painter(64, 64);
         try { Paint(key); } catch (Exception e) { Debug.LogWarning("icon " + key + ": " + e.Message); }
         t = g.ToTexture(true, false, true); t.wrapMode = TextureWrapMode.Clamp; t.filterMode = FilterMode.Trilinear; t.anisoLevel = 1;
@@ -97,7 +102,7 @@ public static class Icons
                 else { F("M3 20 Q5 12 11 12 Q15 16 20 15 Q28 16 30 22 L30 25 L3 25 Z", "#3a8ae0"); Rr(2, 23, 29, 4, 1.5f, "#f2f2f2"); S("M12 14 L14 18 M15 14 L17 17", 1.2f, "#ffffff"); }
                 break;
             case "heart": F("M16 29 Q2 19 3 10 Q4 3 10.5 3 Q14.5 3 16 8 Q17.5 3 21.5 3 Q28 3 29 10 Q30 19 16 29 Z", "#d8323a"); F("M9 6 Q6 7 6 11 Q8 8 11 8 Z", "#ff9a9a"); break;
-            case "magnet": S("M8 5 L8 16 Q8 25 16 25 Q24 25 24 16 L24 5", 7, "#e0443a"); S("M4 6.5 L12 6.5 M20 6.5 L28 6.5", 5, "#e8edf0"); break;
+            case "magnet": case "pw_magnet": S("M8 5 L8 16 Q8 25 16 25 Q24 25 24 16 L24 5", 7, "#e0443a"); S("M4 6.5 L12 6.5 M20 6.5 L28 6.5", 5, "#e8edf0"); break;
             case "clover": foreach (var (x, y) in new[] { (11f, 11f), (21f, 11f), (11f, 21f), (21f, 21f) }) E(x, y, 6.2f, 6.2f, "#3fae4a"); E(16, 16, 3, 3, "#2a8a36"); S("M18 20 Q22 26 27 30", 2.2f, "#2a8a36"); break;
             case "hook": S("M16 3 L16 18 Q16 27 9 27 Q4 27 4 21", 3.2f, "#b8c2ca"); F("M1 22 L4 16 L7 22 Z", "#b8c2ca"); E(16, 4, 3, 3, "#8a6a42"); S("M16 1 Q20 -2 24 2", 1.6f, "#b08a52"); break;
             case "chain": O(11, 16, 6.5f, 3, "#a8b2ba"); O(21, 16, 6.5f, 3, "#d0d8de"); break;
@@ -158,8 +163,8 @@ public static class Icons
             case "home": F("M3 15 L16 4 L29 15 Z", "#c8442a"); Rr(6, 14, 20, 15, 1, "#f0dcc0"); Rr(13, 19, 6, 10, 1, "#8a5a32"); Rr(20, 17, 4, 4, .5f, "#7ac8f0"); break;
             case "tree": Rr(14, 22, 4, 8, 1, "#7a5232"); F("M16 2 L26 14 L6 14 Z", "#2e7a3a"); F("M16 8 L28 22 L4 22 Z", "#3f9a4a"); break;
             case "coffee": Rr(6, 12, 16, 15, 3, "#ffffff"); O(24, 18, 3.5f, 2, "#ffffff"); E(14, 13, 7, 2, "#6a3a1a"); S("M10 9 Q8 6 10 3 M15 9 Q13 6 15 2 M20 9 Q18 6 20 3", 1.4f, "#e8e0d8"); E(14, 28, 11, 2, "#d8d0c8"); break;
-            case "tools": S("M6 26 L24 8", 3, "#c99255"); S("M26 26 L8 8", 3, "#c99255"); F("M2 9 Q8 1 16 4 Q9 6 7 12 Z", "#ffd23f"); Rr(20, 3, 10, 8, 1.5f, "#ffd23f"); break;
-            case "moneybag": F("M10 6 L22 6 L19 11 Q29 16 28 24 Q27 30 16 30 Q5 30 4 24 Q3 16 13 11 Z", "#c8a050"); S("M11 9 L21 9", 2, "#8a6a2a"); E(16, 21, 5, 5, "#66e055"); S("M16 17 L16 25", 1.4f, "#2a6a1a"); break;
+            case "tools": case "pw_tools": S("M6 26 L24 8", 3, "#c99255"); S("M26 26 L8 8", 3, "#c99255"); F("M2 9 Q8 1 16 4 Q9 6 7 12 Z", "#ffd23f"); Rr(20, 3, 10, 8, 1.5f, "#ffd23f"); break;
+            case "moneybag": case "pw_double": F("M10 6 L22 6 L19 11 Q29 16 28 24 Q27 30 16 30 Q5 30 4 24 Q3 16 13 11 Z", "#c8a050"); S("M11 9 L21 9", 2, "#8a6a2a"); E(16, 21, 5, 5, "#66e055"); S("M16 17 L16 25", 1.4f, "#2a6a1a"); break;
             case "food_jerky": S("M5 8 Q16 3 27 8", 5.5f, "#7a2e22"); S("M5 16 Q16 11 27 16", 5.5f, "#8f3a2a"); S("M5 24 Q16 19 27 24", 5.5f, "#7a2e22"); S("M7 7 Q16 3 25 7", 1.2f, "#c47a58"); S("M7 15 Q16 11 25 15", 1.2f, "#d08a64"); S("M7 23 Q16 19 25 23", 1.2f, "#c47a58"); E(12, 9, 1.2f, .8f, "#f0d8c0"); E(20, 17, 1.2f, .8f, "#f0d8c0"); break;
             case "food_stew": F("M3 15 L29 15 Q28 29 16 29 Q4 29 3 15 Z", "#8a6a4a"); S("M4 17 Q16 21 28 17", 1.4f, "#6a4e34"); E(16, 15, 13, 4.2f, "#b06a2c"); E(10, 15, 3, 2, "#d49060"); E(20, 14.5f, 3.4f, 2.2f, "#d49060"); E(15, 16, 1.4f, 1, "#6aa04a"); F("M22 5 L26 5 L24 11 Z", "#f4f0e4"); S("M10 11 Q8 8 10 5 M15 10 Q13 7 15 4", 1.4f, "#e8eef2"); break;
             case "food_steak": F("M4 15 Q5 5 17 6 Q29 7 28 17 Q26 27 14 27 Q3 25 4 15 Z", "#c8553a"); S("M4 15 Q5 5 17 6 Q29 7 28 17 Q26 27 14 27 Q3 25 4 15", 2.2f, "#f0c8a0"); S("M9 10 L19 22 M14 8 L24 19 M7 17 L13 25", 1.6f, "#7a2a1a"); E(21, 13, 3.4f, 3.4f, "#f4ead8"); E(21, 13, 1.4f, 1.4f, "#d8c8a8"); break;

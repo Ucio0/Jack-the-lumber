@@ -403,35 +403,10 @@ public partial class Game : MonoBehaviour
     }
 
     // ---------- power-ups
-    // power-ups are solid little pickups that stand on the ground: a stone base, a ring of its colour and the thing itself
+    // a power-up is its picture floating over a stone base with a ring of its colour
     static void OrbModel(string type, Transform p)
     {
-        var wood = Kit.Flat(0x7a4a24); var steel = Kit.Flat(0xd4dae0, .3f, .8f); var gold = Kit.Flat(0xffc83a, .25f, .85f, 0x4a3000);
-        switch (type)
-        {
-            case "coffee":
-                var canRed = Kit.Flat(0xd81818, .25f, .5f); var canSilver = Kit.Flat(0xd8dde2, .25f, .85f);
-                Sc.Cyl(.15f, .15f, .5f, canRed, 0, .27f, 0, p, 20); Sc.Cyl(.152f, .152f, .16f, canSilver, 0, .27f, 0, p, 20);
-                Sc.Cyl(.12f, .15f, .04f, canSilver, 0, .54f, 0, p, 20); Sc.Cyl(.15f, .12f, .04f, canSilver, 0, .01f, 0, p, 20);
-                Sc.Mesh(Geo.Plane(.62f, .62f), M.Basic(Color.white, transparent: true, doubleSide: true, map: Icons.Get("coffee"), fog: false), p).At(0, .98f, 0);   // the CowRed icon floats above the can
-                break;
-            case "axe":
-                Sc.Mesh(Geo.Cylinder(.24f, .3f, .24f, 14), new[] { World.I.barkMats[0], World.I.stumpTop, World.I.stumpTop }, p).At(0, .12f, 0);
-                var a = Sc.Group(.02f, .24f, 0, p); a.Rot(0, 0, -.55f);
-                Sc.Cyl(.035f, .042f, .66f, wood, 0, .36f, 0, a, 10); Sc.Box(.3f, .2f, .07f, gold, .11f, .06f, 0, a); Sc.Box(.07f, .27f, .05f, gold, .28f, .06f, 0, a); Sc.Box(.1f, .09f, .09f, gold, -.08f, .06f, 0, a);
-                break;
-            case "magnet":
-                var red = Kit.Flat(0xd8342c, .3f, .2f);
-                Sc.Mesh(Geo.Torus(.22f, .085f, 10, 28, Mathf.PI), red, p).At(0, .36f, 0);
-                foreach (var s in new[] { -1, 1 }) { Sc.Cyl(.085f, .085f, .2f, red, s * .22f, .26f, 0, p, 14); Sc.Cyl(.087f, .087f, .15f, steel, s * .22f, .085f, 0, p, 14); }
-                foreach (var (x, z) in new[] { (0f, .2f), (-.06f, -.15f), (.1f, .02f) }) Sc.Cyl(.045f, .045f, .02f, gold, x, .01f, z, p, 12);
-                break;
-            default:
-                foreach (var (x, z, n) in new[] { (-.16f, .02f, 7), (.1f, -.08f, 10), (.14f, .2f, 4) })
-                    for (int i = 0; i < n; i++) Sc.Cyl(.11f, .11f, .032f, gold, x + rnd(-.008f, .008f), .02f + i * .036f, z + rnd(-.008f, .008f), p, 20);
-                Sc.Cyl(.11f, .11f, .032f, gold, -.2f, .11f, .24f, p, 20).Rot(1.2f, .3f, 0);
-                break;
-        }
+        Sc.Mesh(Geo.Plane(.7f, .7f), M.Basic(Color.white, transparent: true, doubleSide: true, map: Icons.Get(BUFFS[type].i), fog: false), p, false).At(0, .5f, 0);
     }
     // each type is built once and copied, so new pickups make no new meshes or materials
     readonly Dictionary<string, Transform> orbModels = new Dictionary<string, Transform>();
@@ -468,7 +443,8 @@ public partial class Game : MonoBehaviour
         }
         for (int i = orbs.Count - 1; i >= 0; i--)
         {
-            var o = orbs[i]; o.life -= dt; o.item.RotY(clock * .9f + i); o.ring.Sc1(1 + Mathf.Sin(clock * 3 + i) * .08f);
+            var o = orbs[i]; o.life -= dt; o.item.RotY(Mathf.Atan2(camP.x - o.x, camP.z - o.z) + Mathf.Sin(clock * 1.3f + i) * .35f); o.item.At(0, .21f + Mathf.Sin(clock * 2 + i) * .04f, 0); // faces you with a small sway, so it is never seen edge on
+            o.ring.Sc1(1 + Mathf.Sin(clock * 3 + i) * .08f);
             if (Random.value < dt * 3) fx.Burst(o.x + rnd(-.4f, .4f), rnd(.3f, .9f), o.z + rnd(-.4f, .4f), fx.sparkMat, 1, .5f);
             bool got = hypot(me.x - o.x, me.z - o.z) < 1.3f;
             if (got || o.life < 0) { if (got) Power(o.type); KillOrb(o); orbs.RemoveAt(i); }
