@@ -78,22 +78,23 @@ public static class Hunt
     }
 
     // ---- HUD
-    public static void GoalCard(float x, float y, float w)
+    public static float GoalCard(float x, float y, float w)
     {
         int c = Cur(); var k = K[c]; bool all = All(); int kills = Get("k" + c); var boss = Game.huntBoss;
-        string b = "The Great Hunt", sm; float prog = -1;
-        if (all) sm = "Every beast conquered. Hunt for loot";
+        string b = "Great Hunt", sm; float prog = -1;
+        if (all) sm = "All beasts conquered";
         else if (boss != null && !boss.dead) sm = "Defeat " + k.boss;
-        else if (kills >= 20) sm = "Press T in the " + Game.HDIR[c] + " district to call " + k.boss;
-        else { sm = "Hunt " + k.pl + (c > 0 ? " in the " + Game.HDIR[c] + " district " : " ") + kills + " / 20 for the boss call"; prog = kills / 20f; }
-        string loot = "Pelts " + Get("h" + c) + " · bones " + Get("b" + c) + " · meat " + Get("m" + c) + " · armor -" + Mathf.RoundToInt(Reduction() * 100) + "%";
-        float hb = TextH(b, 14, w - 20, true), hs = TextH(sm, 11, w - 20, true), hl = TextH(loot, 10, w - 20, false), h = 6 + hb + hs + hl + (prog >= 0 ? 12 : 0) + 8;
+        else if (kills >= 20) sm = "Press T to call " + k.boss;
+        else { sm = "Hunt " + k.pl + " " + kills + " / 20"; prog = kills / 20f; }
+        string loot = "Pelts " + Get("h" + c) + "  Bones " + Get("b" + c) + "  Meat " + Get("m" + c);
+        float hb = TextH(b, 14, w - 20, true), hs = TextH(sm, 11, w - 20, true), hl = TextH(loot, 10, w - 20, false), h = 6 + hb + hs + hl + (prog >= 0 ? 12 : 0) + 12;
         var r = new Rect(x, y, w, h); Panel(r, Hex("#15100bd9"), Hex("#ffe2a855"), 8);
         Text(new Rect(x + 10, y + 5, w - 20, hb), b, 14, Color.white, true, TextAnchor.UpperLeft, true, false, true);
         Text(new Rect(x + 10, y + 5 + hb, w - 20, hs), sm, 11, Hex("#d8c9a8"), true, TextAnchor.UpperLeft, true);
-        float yy = y + 5 + hb + hs;
+        float yy = y + 5 + hb + hs + 2;
         if (prog >= 0) { var br = new Rect(x + 10, yy + 4, w - 20, 8); Box(br, Hex("#000000bb"), 4); if (prog > 0) Grad(new Rect(br.x, br.y, br.width * Mathf.Clamp01(prog), 8), Hex("#ffe070"), Hex("#d99112"), 4); yy += 12; }
         Text(new Rect(x + 10, yy + 2, w - 20, hl), loot, 10, Hex("#a8c8a0"), false, TextAnchor.UpperLeft, true);
+        return h + 4;
     }
     // the boss bar at the top and a small health bar on the beast under your crosshair
     public static void Overlay()

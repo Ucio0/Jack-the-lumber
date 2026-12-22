@@ -250,10 +250,11 @@ public class HUD : MonoBehaviour
     }
 
     // ---------- goal card
+    static float goalBot = 110, realmBot = 156;   // the cards below start under the ones above, so nothing overlaps
     static void Goal(State S)
     {
         float w = Mathf.Min(230, W * .55f), x = 8, y = 50; string b, sm; float prog = -1; string ic = null;
-        if (Game.realm == "hunt") { Hunt.GoalCard(x, y, w); return; }
+        if (Game.realm == "hunt") { goalBot = y + Hunt.GoalCard(x, y, w); return; }
         string nm = Game.realm == "mine" ? "Mine" : Game.realm == "herb" ? "Herb Wilds" : "Forest"; int NR = Game.Cnt();
         if (Game.realm == "base") { ic = "home"; b = "Your base"; sm = "Portals lead to the Forest and the Mine"; }
         else
@@ -264,7 +265,7 @@ public class HUD : MonoBehaviour
             else { b = nm + " " + (S.level + 1) + "/" + NR + " · " + D.n; sm = (D.rock ? "Break rocks " : D.herb ? "Cut herbs " : "Fell trees ") + S.prog + " / " + D.goal + " · reward " + D.reward; prog = S.prog / (float)D.goal; }
         }
         float iw = ic != null ? 20 : 0, hb = TextH(b, 14, w - 20 - iw, true), hs = TextH(sm, 11, w - 20, true), h = 6 + hb + hs + (prog >= 0 ? 12 : 0) + 6;
-        var r = new Rect(x, y, w, h); Panel(r, Hex("#15100bd9"), Hex("#ffe2a855"), 8);
+        var r = new Rect(x, y, w, h); goalBot = r.yMax; Panel(r, Hex("#15100bd9"), Hex("#ffe2a855"), 8);
         if (ic != null) Icon(new Rect(x + 10, y + 6, 16, 16), ic);
         Text(new Rect(x + 10 + iw, y + 5, w - 20 - iw, hb), b, 14, Color.white, true, TextAnchor.UpperLeft, true, false, true);
         Text(new Rect(x + 10, y + 5 + hb, w - 20, hs), sm, 11, mute, true, TextAnchor.UpperLeft, true);
@@ -274,7 +275,7 @@ public class HUD : MonoBehaviour
     // ---------- realm bar
     static void Realms(State S)
     {
-        float x = 8, y = 116;
+        float x = 8, y = goalBot + 6; realmBot = y + 36;
         foreach (var (r, ic, nm) in new[] { ("base", "home", "Base"), ("wood", "tree", "Forest"), ("mine", "pick", "Mine"), ("herb", "herb", "Herbs"), ("hunt", "deer", "Hunt") })
         {
             if (r == "herb" && S.herbOpen == 0) continue;
@@ -295,12 +296,12 @@ public class HUD : MonoBehaviour
     static void Buffs(State S)
     {
         // compact chips stacked down the left edge, clear of the screen centre
-        float x = 8, y = 170, h = 22, maxY = H - 170;
+        float x = 8, y = realmBot + 8, h = 22, maxY = H - 170;
         foreach (var kv in Rules.buffs)
         {
             var b = BUFFS[kv.Key]; string t1 = Mathf.CeilToInt(kv.Value) + "s";
             float w = 6 + 16 + 4 + TextW(t1, 11, true) + 8;
-            if (y + h > maxY && y > 170) { y = 170; x += 70; }
+            if (y + h > maxY && y > realmBot + 8) { y = realmBot + 8; x += 70; }
             var r = new Rect(x, y, w, h); var c = Painter.Hex(b.c);
             Box(r, Hex("#1a140de6"), 8); Border(r, c, 1, 8);
             Icon(new Rect(x + 6, y + 3, 16, 16), b.i);
