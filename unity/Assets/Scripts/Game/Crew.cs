@@ -144,7 +144,7 @@ public partial class Game
 
     public void Hire(string c)
     {
-        long k = Rules.HireCost(); if (S.wk.Count >= WMAX || S.coins < k) { Sfx("deny"); return; }
+        long k = Rules.HireCost(); if (S.wk.Count >= Rules.Beds()) { HUD.Toast(S.houses > 0 ? "No free bed. Build another house first." : "Build a house first: every worker needs a bed.", 3); Sfx("deny"); return; } if (S.wk.Count >= WMAX || S.coins < k) { Sfx("deny"); return; }
         S.coins -= k; var w = Rules.MkW(c, Mathf.Min(S.lv[c == "miner" ? "mine" : c == "botanist" ? "herb" : "wood"], (c == "botanist" ? NH : NR) - 1)); S.wk.Add(w); HUD.Toast(w.n + " joined as a " + c + "!", 3); Sfx("buy"); S.Save();
     }
 

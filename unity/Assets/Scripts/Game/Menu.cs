@@ -249,12 +249,12 @@ public static partial class Menu
     // ---------- crew (hiring arrives with the crew batch)
     static void Crew()
     {
-        int n = S.wk.Count, beds = Rules.Beds(); long k = Rules.HireCost(); bool full = n >= WMAX;
+        int n = S.wk.Count, beds = Rules.Beds(); long k = Rules.HireCost(); bool full = n >= WMAX, nob = !full && n >= beds;
         Note((Base ? "" : "Visit your Base to train. ") + "Beds " + Mathf.Min(n, beds) + "/" + beds + (n > beds ? " · build more houses so everyone can sleep" : "") + " · Crew " + n + "/" + WMAX, 14);
         sy += 14;
         var hire = new[] { ("lumberjack", "axe", "Hire a lumberjack", "Fells trees in the Forest"), ("miner", "pick", "Hire a miner", "Breaks rocks in the Mine") };
         if (S.herbOpen != 0) hire = hire.Append(("botanist", "sickle", "Hire a botanist", "Cuts herbs in the Herb Wilds")).ToArray();
-        Card Hc(int i) { var h = hire[i]; return new Card { icon = h.Item2, nm = h.Item3, ds = h.Item4 + " · next hire costs more each time", cost = full ? "Crew full" : N(k) + " coins", maxed = full, disabled = full || S.coins < k }; }
+        Card Hc(int i) { var h = hire[i]; return new Card { icon = h.Item2, nm = h.Item3, ds = h.Item4 + " · next hire costs more each time", cost = full ? "Crew full" : nob ? "No free bed" : N(k) + " coins", maxed = full, disabled = full || nob || S.coins < k }; }
         Grid(hire.Length, 270, (i, w) => CardH(Hc(i), w), (i, r) => { if (DrawCard(Hc(i), r)) Game.I.Hire(hire[i].Item1); });
         // send a whole class to one district
         sy += 8; float bx = x0;
