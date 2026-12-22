@@ -481,11 +481,11 @@ public static partial class Menu
         Card Ac(int i)
         {
             int t = i / 3, s = i % 3; bool own = Hunt.Get("a" + s + "_" + t) > 0, worn = Hunt.Best(s) == t;
-            return new Card { icon = Hunt.SLOTI[s], nm = Hunt.ArmorName(s, t), ds = "-" + Mathf.Round(Hunt.ArmorPct(s, t) * 1000) / 10f + "% damage taken · +" + Hunt.ArmorHpOf(s, t) + " health", cost = own ? (worn ? "Worn" : "Owned") : Hunt.CostText(s, t), maxed = own, disabled = !own && !Hunt.CanCraft(s, t), lockDim = !own && Hunt.Get("h" + t) + Hunt.Get("k" + t) == 0 && t > Hunt.Cur() };
+            return new Card { icon = Hunt.SLOTI[s], nm = Hunt.ArmorName(s, t), ds = "-" + Mathf.Round(Hunt.ArmorPct(s, t) * 1000) / 10f + "% damage taken · +" + Hunt.ArmorHpOf(s, t) + " health" + (own ? "" : "\nCost: " + Hunt.CostText(s, t)), cost = own ? (worn ? "Worn" : "Owned") : "Craft", maxed = own, disabled = !own && !Hunt.CanCraft(s, t), lockDim = !own && Hunt.Get("h" + t) + Hunt.Get("k" + t) == 0 && t > Hunt.Cur() };
         }
         Grid(15, 300, (i, w) => CardH(Ac(i), w), (i, r) => { if (DrawCard(Ac(i), r)) Hunt.Craft(i % 3, i / 3); });
         Sec("Kitchen", "each meal lasts 4 minutes");
-        Card Fc(int t) { return new Card { icon = Hunt.FOODI[t], nm = Hunt.FOODN[t], ds = Hunt.FOODD[t] + (Rules.Buff("p_f" + t) ? " · active " + Mathf.CeilToInt(Rules.buffs["p_f" + t]) + "s" : ""), cost = Hunt.FoodMeat(t) + " " + Hunt.K[t].meat + (t > 0 ? " · 1 " + Hunt.K[t].bone : ""), disabled = !Hunt.CanCook(t), lockDim = t > c && Hunt.Get("m" + t) == 0 }; }
+        Card Fc(int t) { return new Card { icon = Hunt.FOODI[t], nm = Hunt.FOODN[t], ds = Hunt.FOODD[t] + (Rules.Buff("p_f" + t) ? " · active " + Mathf.CeilToInt(Rules.buffs["p_f" + t]) + "s" : "") + "\nCost: " + Hunt.FoodMeat(t) + " " + Hunt.K[t].meat + (t > 0 ? " · 1 " + Hunt.K[t].bone : ""), cost = "Cook", disabled = !Hunt.CanCook(t), lockDim = t > c && Hunt.Get("m" + t) == 0 }; }
         Grid(5, 300, (i, w) => CardH(Fc(i), w), (i, r) => { if (DrawCard(Fc(i), r)) Hunt.Cook(i); });
     }
 }
