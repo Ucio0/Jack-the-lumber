@@ -108,7 +108,7 @@ public class Hands
         SetLayer(root);
     }
     // forge tier look: head colour, emissive and the gem set into tiers 3 and up
-    Material gemM; Transform[] gems, edges, bands, coats; Transform glint;
+    Shader origHeadShader; Material gemM; Transform[] gems, edges, bands, coats; Transform glint;
     public Material trim; public bool tipped; // the glazed tip
     public void Look(int tier, Color col, int em, int gem, bool showGem, Color? finish)
     {
@@ -118,6 +118,10 @@ public class Hands
             foreach (var (h, y) in new[] { (axeHead, .52f), (pickHead, .53f), (sickleHead, .51f) }) { var o = Sc.Mesh(Geo.Octahedron(.03f), gemM, h, false); o.localPosition = new Vector3(0, y, h == sickleHead ? .04f : 0); o.gameObject.layer = LAYER; gems[i++] = o; }
         }
         // higher levels are smoother and glow a little in their own colour
+        // the last forge tier (Corrupted) glitches like the corrupted districts, only calmer and in fine cells
+        if (origHeadShader == null) origHeadShader = head.shader;
+        Shader want = tier >= 6 ? M.Sh("TT/Glitch") : origHeadShader; if (want != null && head.shader != want) head.shader = want;
+        if (tier >= 6) { head.SetFloat("_Cell", 9); head.SetFloat("_Jit", 0); }
         head.SetColor("_Color", col); head.SetColor("_EmissionColor", C(em) + col * (tier > 0 ? .06f + .025f * tier : 0));
         head.SetFloat("_Glossiness", Mathf.Min(.95f, .7f + .05f * tier));
         // a bought finish glazes the tip in its own colour and the rest stays the forged metal
