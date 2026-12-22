@@ -367,7 +367,7 @@ public partial class Game
             if (a < .03f && off < best) { aimB = b; best = off; }
         }
         if (menu || cine != null || ez != null) return;
-        HuntDropTick(dt);
+        HuntDropTick(dt); HuntSellerTick();
         // regeneration over time from a hearty meal
         if (Rules.Pot("p_f3", 1) > 0 && me.hp < me.hpMax) me.hp = Mathf.Min(me.hpMax, me.hp + me.hpMax * .015f * dt);
         // keep every open district populated: deer in the middle, one kind of beast in each compass district
