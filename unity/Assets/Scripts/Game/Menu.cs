@@ -37,6 +37,7 @@ public static partial class Menu
     static float hdrH = 58, x0, cw, sy;
     static void Workshop(Event e)
     {
+        if (Mini.On) { Mini.Draw(e); return; } // the accessory crafting mini game plays over the workshop
         Grad(new Rect(0, 0, W, H), Hex("#2b2114f2"), Hex("#0f0b07f5"));
         cw = Mathf.Min(980, W) - 32; x0 = (W - cw) / 2;
         if (e.type == EventType.ScrollWheel) { scroll = Mathf.Clamp(scroll + e.delta.y * 22, 0, Mathf.Max(0, contentH - (H - hdrH))); e.Use(); }
@@ -273,14 +274,12 @@ public static partial class Menu
         return c.ToArray();
     }
     static int StoneQ() { int n = S.cut[accStone], tot = State.Get(S.cq, accStone); return tot <= 0 ? 50 : Mathf.Clamp(tot / Mathf.Max(1, n), 0, 100); }
+    static float MetalMul() { return accMetal == "gold" ? 1f : accMetal == "steel" ? .9f : .8f; }
     static void CraftAcc()
     {
         var cost = AccCost(); if (!Base || !Rules.Can(cost)) { Game.I.Sfx("deny"); return; }
-        int sq = StoneQ(), tot = State.Get(S.cq, accStone); Rules.Pays(cost); S.cq[accStone] = Mathf.Max(0, tot - sq);
-        int q = Mathf.Clamp(Mathf.RoundToInt(sq * .55f + Metal().bonus + UnityEngine.Random.Range(0, 16)), 5, 100);
-        var p = new Acc { id = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() + UnityEngine.Random.value, t = accType, s = accStone, q = q, mt = accMetal, mods = Rules.RollMods(accType, q) };
-        S.acc.Add(p); Game.I.Sfx(q >= 70 ? "power" : "buy"); S.Save(); Village.I.PaintSigns();
-        HUD.Toast("Crafted a " + Mini.QName(q) + " " + accStone + " " + accType + ": " + Rules.AccText(p), 6);
+        int tot = State.Get(S.cq, accStone), sq = StoneQ(); Rules.Pays(cost); S.cq[accStone] = Mathf.Max(0, tot - sq); S.Save();
+        Mini.Build(accType, accStone, MetalMul(), accMetal); // the stone and band are paid: now the build mini game decides the quality
     }
     static void Accessories()
     {
@@ -295,15 +294,19 @@ public static partial class Menu
         var mi = new List<string>(); var mn = new List<string>(); foreach (var m in METALS) { mi.Add(m.k); mn.Add(m.n + " band"); }
         Chips("Band", mi.ToArray(), mn.ToArray(), accMetal, v => accMetal = v);
         Chips("Stone", new[] { "emerald", "diamond" }, new[] { "Emerald (" + S.cut["emerald"] + ")", "Diamond (" + S.cut["diamond"] + ")" }, accStone, v => accStone = v);
-        var cost = AccCost(); int lo = Mathf.Clamp(Mathf.RoundToInt(StoneQ() * .55f + Metal().bonus), 5, 100), hi = Mathf.Min(100, lo + 15); bool can = Base && Rules.Can(cost);
-        var cd = new Card { icon = accStone, nm = "Craft " + (accType == "ring" ? "a ring" : "a necklace") + " with " + accStone + " and a " + Metal().n.ToLower() + " band", ds = "Costs " + Rules.Cs(cost) + ". Quality about " + lo + "-" + hi + "% (the stone you set and the band). It gains random modifiers when it is made.", cost = "Craft", disabled = !can, lockDim = !can };
+        var cost = AccCost(); int hi = Mathf.Min(100, Mathf.RoundToInt((StoneQ() * .2f + 80) * MetalMul()) + 5); bool can = Base && Rules.Can(cost);
+        var cd = new Card { icon = accType + "_" + accStone, nm = "Craft " + (accType == "ring" ? "a ring" : "a necklace") + " with " + accStone + " and a " + Metal().n.ToLower() + " band", ds = "Costs " + Rules.Cs(cost) + ". Play the build mini game: this band and stone reach up to " + hi + "% quality. It gains random modifiers when it is made.", cost = "Craft", disabled = !can, lockDim = !can };
         Grid(1, 270, (i, w) => CardH(cd, w), (i, r) => { if (DrawCard(cd, r)) CraftAcc(); });
         var list = new List<Acc>(S.acc); list.Sort((a, b) => b.q.CompareTo(a.q));
         Sec("Your accessories", list.Count + " owned");
         if (list.Count == 0) Note("Nothing crafted yet. Cut a stone at the Gem cutter, then craft a ring or a necklace above.", 0);
         string Who(Acc p) { if (p.on == null) return "not worn"; if (p.on == "me") return "worn by you"; var w = S.wk.Find(x => x.Id == p.on); return "worn by " + (w != null ? w.n : "a helper"); }
-        Card Ac(Acc p) { return new Card { icon = p.s, nm = Mini.QName(p.q) + " " + p.s + " " + p.t + " · " + p.q + "%", ds = Rules.AccText(p) + " · " + Who(p), cost = p.on == accWho ? "Take off" : "Equip" }; }
-        Grid(list.Count, 330, (i, w) => CardH(Ac(list[i]), w), (i, r) => { if (DrawCard(Ac(list[i]), r)) { Rules.AccEquip(list[i], accWho); Game.I.Sfx("buy"); S.Save(); } });
+        Card Ac(Acc p)
+        {   // a piece somebody else wears is greyed out and cannot be pressed, so it is never taken off by accident
+            bool other = p.on != null && p.on != accWho; string wn = p.on == "me" ? "you" : other ? (S.wk.Find(x => x.Id == p.on) is Worker ww ? ww.n : "a helper") : "";
+            return new Card { icon = p.t + "_" + p.s, nm = Mini.QName(p.q) + " " + p.s + " " + p.t + " · " + p.q + "%", ds = Rules.AccText(p) + " · " + Who(p), cost = other ? "Worn by - " + wn : p.on == accWho ? "Take off" : "Equip", no = other, disabled = other, lockDim = other, grey = other };
+        }
+        Grid(list.Count, 330, (i, w) => CardH(Ac(list[i]), w), (i, r) => { if (DrawCard(Ac(list[i]), r) && !(list[i].on != null && list[i].on != accWho)) { Rules.AccEquip(list[i], accWho); Game.I.Sfx("buy"); S.Save(); } });
     }
 
     // ---------- crew (hiring arrives with the crew batch)

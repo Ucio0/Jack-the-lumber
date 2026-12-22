@@ -207,7 +207,10 @@ public static class Icons
             case "bricks": for (int r = 0; r < 3; r++) for (int c = 0; c < 2; c++) Rr(3 + c * 13 + (r % 2) * 6.5f - (r % 2) * 0, 6 + r * 7.5f, 12, 6, 1, r == 1 ? "#a8452a" : "#c0532f"); break;
             case "chisel": S("M7 27 L19 15", 4, "#b8783a"); F("M17 17 L27 4 L29 6 L21 21 Z", "#cfd8de"); F("M4 28 L10 28 L10 30 L4 30 Z", "#8a8a8a"); break;
             case "ring": O(16, 20, 8, 3, "#f2c230"); F("M11 10 L21 10 L24 5 L16 1 L8 5 Z", "#5fd8ff"); F("M8 5 L24 5 L21 10 L11 10 Z", "#b8f0ff"); break;
-            case "necklace": S("M4 4 Q16 30 28 4", 2, "#f2c230"); F("M16 20 L21 25 L16 31 L11 25 Z", "#46d27a"); break;
+            case "necklace": case "necklace_emerald": S("M4 4 Q16 30 28 4", 2, "#f2c230"); F("M16 20 L21 25 L16 31 L11 25 Z", "#46d27a"); break;
+            case "necklace_diamond": S("M4 4 Q16 30 28 4", 2, "#f2c230"); F("M16 20 L21 25 L16 31 L11 25 Z", "#8fe8ff"); F("M16 20 L18.5 22.5 L16 25 L13.5 22.5 Z", "#ffffff"); break;
+            case "ring_diamond": O(16, 20, 8, 3, "#f2c230"); F("M11 10 L21 10 L24 5 L16 1 L8 5 Z", "#5fd8ff"); F("M8 5 L24 5 L21 10 L11 10 Z", "#b8f0ff"); break;
+            case "ring_emerald": O(16, 20, 8, 3, "#f2c230"); F("M10 3 L22 3 L24 8 L22 12 L10 12 L8 8 Z", "#3fc46a"); F("M12 5 L20 5 L21 8 L20 10 L12 10 L11 8 Z", "#8ff0b0"); break;
             case "cutter": F("M8 6 L24 6 L30 13 L16 29 L2 13 Z", "#5fd8ff"); S("M2 13 L30 13 M8 6 L12 13 L16 29 M24 6 L20 13 L16 29", 1, "#ffffff"); S("M22 28 L30 20", 3, "#c99255"); break;
             default: E(16, 16, 11, 11, "#ffffff40"); break;
         }
