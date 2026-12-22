@@ -13,7 +13,7 @@ public partial class Game
         public District D; public int di; public string name;
         public float sx, sz, r, hy, cd = 3, face, minionCd = 5, jumpCd = 7, walk, rm, dt, dp, shT = float.NaN, sh, hpL, stT = float.NaN, kT = float.NaN;
         public bool enraged, dead, cine; public List<Transform> arms = new List<Transform>(), eyes = new List<Transform>(); public float[] armX = new float[2];
-        public Att att; public Abil ab; public List<Vector3> stk = new List<Vector3>();
+        public List<Transform> gl = new List<Transform>(); public Att att; public Abil ab; public List<Vector3> stk = new List<Vector3>();
     }
     public class Minion : Node { public float t, cd; }
     public class Att { public string type, phase = "wind"; public float t; public int n; public bool done; public Tele tele; public List<Tele> teles; public List<Vector2> pts; public Vector2 target, from; }
@@ -75,6 +75,8 @@ public partial class Game
         var c = World.Polar(World.GateAngle(D), 46); var g = Sc.Group(); int k = D.k; float sz = D.size; bool rock = D.rock;
         var mat = D.herb ? wld.HerbMat(k, 1) : rock ? wld.distRock[di] : wld.barkMats[k]; var B = new Boss { D = D, di = di, k = k, herb = D.herb, rock = rock, mat = mat, g = g, boss = true, d = di, x = c.x, z = c.y, sx = c.x, sz = c.y, s = sz, rm = 1 + D.ri * .1f, state = "up", name = BNAME[D.herb ? 2 : rock ? 1 : 0][k] };
         if (D.herb) BuildHerbBoss(B, D, g); else if (!rock) BuildTreeBoss(B, D, g); else BuildRockBoss(B, D, g, mat);
+        if (di == 14 || di == 29 || di == DIST.Length - 1) // corrupted guardians: a few glitching patches that drift over the body
+            for (int i = 0; i < 6; i++) { float w = rnd(.35f, .7f) * Mathf.Max(1, B.r * .5f); B.gl.Add(Sc.Box(w, w * rnd(.6f, 1.4f), w, glitchMat, 0, 0, 0, g)); }
         B.max = B.hp = Mathf.Round(D.herb ? 70 * (1 + .8f * Mathf.Min(D.ri + 1, 12)) * Rules.Hs() * (2.5f + D.ri * .2f) : (30 + 1.2f * D.ri) * (D.rock ? Data.ROCKS : Data.KINDS)[D.k].hp * D.hp * Rules.Hs()); // herb guardians are a late-game fight
         if (D.herb) B.rm = 1.5f + D.ri * .14f;
         g.At(c.x, 0, c.y); bs = B;
@@ -280,12 +282,18 @@ public partial class Game
     {
         Shader.SetGlobalFloat("_TTGlitch", clock); hintT -= dt; cfT -= dt;
         if (cfT <= 0) { cfT = .5f; ApplyLocks(); }
+        if (bs != null && bs.gl.Count > 0)
+            for (int i = 0; i < bs.gl.Count; i++)
+            {
+                float a = clock * (.5f + i * .13f) + i * 1.9f, hh = bs.hy * (.2f + .13f * i);
+                bs.gl[i].At(Mathf.Cos(a) * bs.r * .75f, hh + Mathf.Sin(clock * 1.3f + i) * bs.hy * .08f, Mathf.Sin(a) * bs.r * .75f).Rot(clock * .8f + i, clock * .6f, 0);
+            }
         cjT -= dt;
         if (cjT <= 0)
         {
-            cjT = .08f;
+            cjT = .6f;
             foreach (var l in new[] { wld.trees, wld.rocks, wld.herbs }) foreach (var t in l) if (t.corrupt && t.state == "up" && t.g.gameObject.activeSelf && Open(t.d))
-                    { t.g.At(t.x + rnd(-.3f, .3f), Random.value < .12f ? rnd(0, .5f) : 0, t.z + rnd(-.3f, .3f)); if (Random.value < .3f) t.g.RotY(rnd(0, TAU)); }
+                    { t.g.At(t.x + rnd(-.06f, .06f), 0, t.z + rnd(-.06f, .06f)); if (t.rl == "wood") t.g.Sc1(.65f); }
         }
     }
 
