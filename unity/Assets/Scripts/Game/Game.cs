@@ -385,7 +385,7 @@ public partial class Game : MonoBehaviour
         Settings.SetFree(false); var o = S; var n = new State();
         n.cls = o.cls; n.clsT = o.clsT; n.chT = o.chT; n.acorns = o.acorns + g; n.ach = o.ach; n.rebirths = o.rebirths + 1; n.ch = o.ch;
         n.life = o.life; n.total = o.total; n.mined = o.mined; n.picked = o.picked;
-        o.dx.Remove("ratGone"); n.dx = o.dx; n.hunt = o.hunt; n.fish = o.fish; n.fishDex = o.fishDex; n.fishBest = o.fishBest; n.fishN = o.fishN;
+        o.dx.Remove("ratGone"); o.dx.Remove("gomu"); n.dx = o.dx; n.hunt = o.hunt; n.fish = o.fish; n.fishDex = o.fishDex; n.fishBest = o.fishBest; n.fishN = o.fishN;
         n.pts = o.pts + g; n.bestW = Mathf.Max(o.bestW, o.lv["wood"]); n.bestM = Mathf.Max(o.bestM, o.lv["mine"]); n.herbOpen = o.herbOpen; n.herbSeen = o.herbSeen;
         n.coins = 150 * n.pk["head"]; // gold resets to 0; only the Head start perk grants coins
         S = n;

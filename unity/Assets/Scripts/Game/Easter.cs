@@ -88,11 +88,12 @@ public partial class Game
         foreach (var sh in new[] { xqShL, xqShR }) { Kit.Box(sh, .22f, .42f, .22f, Kit.Flat(0x2a4fc8), 0, -.2f, 0); var el = Sc.Group(0, -.4f, 0, sh); Kit.Box(el, .16f, .42f, .16f, Kit.Flat(0xf2dccf), 0, -.2f, 0); Sc.Ball(.09f, Kit.Flat(0xf2dccf), 0, -.44f, 0, el); if (sh == xqShL) xqElL = el; else xqElR = el; }
         xqBubble = Label.Make(" ", xqHead, new Vector3(0, .75f, 0), .6f); xqBubble.Set("", Color.white);
         Label.Make("Streamer", xqHead, new Vector3(0, 1.15f, 0), .45f);
+        BuildGomu();
     }
 
     public static void EasterCollide(System.Action<float, float, float> push)
     {
-        push(BAL.x, BAL.z, 1.7f);
+        push(BAL.x, BAL.z, 1.7f); push(TBL.x - .4f, TBL.z, .65f); push(TBL.x + .4f, TBL.z, .65f);
         push(XQ.x, XQ.z, .8f); var d = new Vector2(-XQ.x, -XQ.z); // the desk sits on the wall side of him
         float a = Mathf.Atan2(XQ.x, XQ.z); push(XQ.x + Mathf.Sin(a) * 1.15f, XQ.z + Mathf.Cos(a) * 1.15f, 1.0f); push(XQ.x + Mathf.Sin(a) * 1.15f + Mathf.Cos(a) * 1.0f, XQ.z + Mathf.Cos(a) * 1.15f - Mathf.Sin(a) * 1.0f, .9f); push(XQ.x + Mathf.Sin(a) * 1.15f - Mathf.Cos(a) * 1.0f, XQ.z + Mathf.Cos(a) * 1.15f + Mathf.Sin(a) * 1.0f, .9f);
     }
@@ -180,6 +181,7 @@ public partial class Game
         if (realm != "base" || menu || ez != null || !easterBuilt) return;
         if (hypot(me.x - BAL.x, me.z - BAL.z) < 3.4f) HUD.prompt = S.daniel == 0 ? "Press E: shoot Daniel from the ballista" : "Press E: fire the ballista";
         else if (State.Get(S.dx, "ratGone") == 0 && ratBoom < 0 && hypot(me.x - RAT.x, me.z - RAT.z) < 2.6f) HUD.prompt = Rules.Buff("coffee") ? "Press E: give Lost Ratone a CowRed" : "Press E: pet Lost Ratone";
+        else if (GomuReady && hypot(me.x - TBL.x, me.z - TBL.z) < 2.7f) HUD.prompt = "Press E: eat the Gomu Gomu";
         else if (State.Get(S.dx, "mods") == 0 && hypot(me.x - XQ.x, me.z - XQ.z) < 3.4f) HUD.prompt = "Press E: turn off his computer";
     }
     bool EasterInteract()
@@ -199,6 +201,7 @@ public partial class Game
             else HUD.Toast(State.Get(S.dx, "ratone") > 0 ? "Lost Ratone is vibrating happily" : "Lost Ratone eyes your drink... he wants a CowRed", 3);
             return true;
         }
+        if (GomuReady && hypot(me.x - TBL.x, me.z - TBL.z) < 2.7f && !(ratHere && hypot(me.x - RAT.x, me.z - RAT.z) < hypot(me.x - TBL.x, me.z - TBL.z))) { StartGomu(); return true; }
         if (State.Get(S.dx, "mods") == 0 && hypot(me.x - XQ.x, me.z - XQ.z) < 3.4f) { ez = new Ez { kind = 2, dur = 9.4f }; ezSub = ""; babbleT = 99; xqBubble.Set("", Color.white); return true; }
         return false;
     }
@@ -246,6 +249,7 @@ public partial class Game
             }
         }
         else if (z.kind == 5) BrewTick(z, dt);
+        else if (z.kind == 6) GomuTick(z, dt);
         else if (z.kind == 4)
         {   // the whale is landed: close up on the fisherman's face
             Vector3 head = V(Fish.HUT.x + .2f, 1.95f, Fish.HUT.y - .08f), end = head + V(0, -.02f, 1.05f - Mathf.Max(0, t - 1.2f) * .03f);
