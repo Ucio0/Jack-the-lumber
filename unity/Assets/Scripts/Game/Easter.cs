@@ -14,7 +14,7 @@ public partial class Game
     float babbleT = 2, balAnim = -1, xqPh, xqTalk, rageT, danPh; bool easterBuilt;
     Transform ratG, ratBody, ratFlash; Label ratLabel; float ratHop, ratBoom = -1; List<(Transform m, Vector3 v)> ratBits = new List<(Transform, Vector3)>(); static readonly Vector3 RAT = new Vector3(-31, 0, -28);
     // Gold, the half gold half cockroach who lost his master
-    Transform goG, goBody, goPoster, goAntL, goAntR; Label goLabel; float goPh; List<Transform> goPoint = new List<Transform>(); public static string ezHint;
+    Transform goG, goBody, goPoster; Label goLabel; float goPh; public static string ezHint;
     static readonly Vector3 GOLD = new Vector3(-27, 0, -25);
     Vector3 danPos, danVel; float danSpin; bool danFly;
     static readonly Vector3 BAL = new Vector3(-20, 0, 20), XQ = new Vector3(-30, 0, 29);
@@ -178,28 +178,43 @@ public partial class Game
         ratFlash = Sc.Ball(1, M.Basic(new Color(1, .75f, .3f, .7f), true, true), RAT.x, .5f, RAT.z, eRoot); ratFlash.Vis(false);
         ratLabel = Label.Make("Lost Ratone", Sc.Group(0, .95f, 0, ratG), Vector3.zero, .6f);
     }
-    // Gold: left half shiny gold, right half dark cockroach. Stands on two legs and holds a poster of his master
+    // a thin limb from point a to point b (local to par)
+    static Transform Limb(Transform par, Vector3 a, Vector3 b, float r, Material m)
+    {
+        var mid = (a + b) / 2; var t = Sc.Cyl(r, r, (b - a).magnitude, m, mid.x, mid.y, mid.z, par, 6);
+        t.localRotation = Quaternion.FromToRotation(Vector3.up, (b - a).normalized); return t;
+    }
+    // Gold: a real cockroach, flat oval body with a head, six jointed legs and long feelers. The left half is shiny gold, the right half is plain cockroach brown.
+    // The front legs are raised and hold a poster of his master.
     void BuildRoach()
     {
-        goG = Sc.Group(GOLD.x, 0, GOLD.z, eRoot); goBody = Sc.Group(0, 0, 0, goG);
-        var gold = Kit.Flat(0xffc928, .25f, 1f, 0x4a3200); var roach = Kit.Flat(0x4a2812, .5f); var dark = Kit.Flat(0x15151a); var paper = Kit.Flat(0xf4eedc);
+        goG = Sc.Group(GOLD.x, 0, GOLD.z, eRoot); goBody = Sc.Group(0, 0, 0, goG); goBody.Sc1(1.7f);
+        var gold = Kit.Flat(0xffc928, .25f, 1f, 0x4a3200); var roach = Kit.Flat(0x5a2e12, .45f); var dark = Kit.Flat(0x15151a); var paper = Kit.Flat(0xf4eedc);
         foreach (int sd in new[] { -1, 1 })
         {
-            var m = sd < 0 ? gold : roach;
-            Sc.Ball(.2f, m, sd * .09f, .36f, 0, goBody, .5f, 1.3f, .9f);   // body half
-            Sc.Ball(.12f, m, sd * .055f, .7f, .02f, goBody, .5f, 1, 1);    // head half
-            Sc.Ball(.03f, dark, sd * .06f, .72f, .1f, goBody);             // eye
-            var ant = Sc.Cyl(.008f, .012f, .34f, m, sd * .06f, .88f, .02f, goBody, 5); ant.Rot(sd * .5f, 0, sd * .45f); if (sd < 0) goAntL = ant; else goAntR = ant;
-            Sc.Cyl(.02f, .025f, .2f, m, sd * .09f, .1f, .02f, goBody, 6);   // hind legs
-            Sc.Cyl(.015f, .02f, .2f, m, sd * .22f, .3f, .06f, goBody, 6).Rot(0, 0, sd * .6f); // side legs
+            var m = sd < 0 ? gold : roach; var edge = sd < 0 ? Kit.Flat(0xe0a800, .3f, 1f) : Kit.Flat(0x3a1c08, .5f);
+            Sc.Ball(.16f, m, sd * .075f, .16f, -.06f, goBody, .55f, .5f, 1.7f);      // abdomen
+            Sc.Ball(.12f, edge, sd * .06f, .2f, .17f, goBody, .6f, .5f, .95f);       // shield behind the head
+            Sc.Ball(.065f, m, sd * .035f, .15f, .35f, goBody, .6f, .8f, .9f);        // head
+            Sc.Ball(.022f, dark, sd * .06f, .19f, .38f, goBody);                     // eye
+            // feelers
+            Vector3 p0 = V(sd * .03f, .17f, .4f), p1 = V(sd * .1f, .3f, .62f), p2 = V(sd * .2f, .34f, .9f), p3 = V(sd * .3f, .3f, 1.15f);
+            Limb(goBody, p0, p1, .006f, m); Limb(goBody, p1, p2, .005f, m); Limb(goBody, p2, p3, .004f, m);
+            // four walking legs: hip, knee, foot
+            foreach (float lz in new[] { .12f, -.1f })
+            {
+                Vector3 h = V(sd * .1f, .14f, lz), k = V(sd * .24f, .26f, lz + (lz > 0 ? .06f : -.08f)), f = V(sd * .34f, 0, lz + (lz > 0 ? .12f : -.2f));
+                Limb(goBody, h, k, .014f, m); Limb(goBody, k, f, .01f, m);
+            }
+            // front leg: raised to hold the poster
+            Vector3 fh = V(sd * .08f, .18f, .26f), fk = V(sd * .2f, .3f, .36f), fhand = V(sd * .22f, .45f, .5f);
+            Limb(goBody, fh, fk, .014f, m); Limb(goBody, fk, fhand, .011f, m); Sc.Ball(.018f, m, fhand.x, fhand.y, fhand.z, goBody);
         }
-        // two little arms hold the poster out in front
-        goPoster = Sc.Group(0, .5f, .34f, goG);
-        Kit.Box(goPoster, .46f, .62f, .012f, paper, 0, 0, 0);
-        Kit.Box(goPoster, .38f, .52f, .012f, M.Std(0xffffff, Resources.Load<Texture2D>("Menu/poster"), rough: .9f), 0, 0, .008f);
-        Sc.Ball(.04f, gold, -.24f, -.1f, 0, goPoster); Sc.Ball(.04f, roach, .24f, -.1f, 0, goPoster);
+        goPoster = Sc.Group(0, .45f, .52f, goBody);
+        Kit.Box(goPoster, .46f, .6f, .012f, paper, 0, 0, 0);
+        Kit.Box(goPoster, .38f, .5f, .012f, M.Std(0xffffff, Resources.Load<Texture2D>("Menu/poster"), rough: .9f), 0, 0, .008f);
         goPoster.Vis(false);
-        goLabel = Label.Make("Gold", Sc.Group(0, 1.05f, 0, goG), Vector3.zero, .6f);
+        goLabel = Label.Make("Gold", Sc.Group(0, .95f, 0, goG), Vector3.zero, .6f);
     }
     void RoachTick(float dt)
     {
@@ -207,8 +222,7 @@ public partial class Game
         goG.Vis(here); if (!here) return;
         goPh += dt;
         if (ez == null || ez.kind != 7) goG.RotY(Mathf.Atan2(me.x - GOLD.x, me.z - GOLD.z) * (hypot(me.x - GOLD.x, me.z - GOLD.z) < 10 ? 1 : 0) + Mathf.Sin(clock * .7f) * .15f);
-        goBody.At(0, Mathf.Abs(Mathf.Sin(goPh * 3)) * .02f, 0);
-        goAntL.Rot(-.5f + Mathf.Sin(goPh * 5) * .15f, 0, -.45f); goAntR.Rot(.5f + Mathf.Sin(goPh * 4.3f) * .15f, 0, .45f);
+        goBody.At(0, Mathf.Abs(Mathf.Sin(goPh * 3)) * .01f, 0);
     }
     void BalPull(float p) { balStr.localPosition = new Vector3(0, .02f, -.75f - p * .9f); balLimbL.RotY(.35f - p * .3f); balLimbR.RotY(-.35f + p * .3f); }
 
@@ -240,7 +254,7 @@ public partial class Game
         }
         if (State.Get(S.dx, "goldGone") == 0 && hypot(me.x - GOLD.x, me.z - GOLD.z) < 2.6f)
         {
-            ez = new Ez { kind = 7, dur = 99f, a0 = Mathf.Atan2(me.x - GOLD.x, me.z - GOLD.z) }; ezSub = "Gold: Have you seen my master?"; ezHint = null; goG.RotY(ez.a0); goPoster.Vis(true); Sfx("power");
+            ez = new Ez { kind = 7, dur = 11f, a0 = Mathf.Atan2(me.x - GOLD.x, me.z - GOLD.z) }; ezSub = "Gold: Have you seen my master?"; ezHint = null; goG.RotY(ez.a0); goPoster.Vis(false); Sfx("power");
             return true;
         }
         if (GomuReady && hypot(me.x - TBL.x, me.z - TBL.z) < 2.7f && !(ratHere && hypot(me.x - RAT.x, me.z - RAT.z) < hypot(me.x - TBL.x, me.z - TBL.z))) { StartGomu(); return true; }
@@ -291,26 +305,22 @@ public partial class Game
             }
         }
         else if (z.kind == 7)
-        {   // Gold shows a poster of his master: camera glides to his hand, you press E to point at the picture
-            var fw = new Vector3(Mathf.Sin(z.a0), 0, Mathf.Cos(z.a0)); Vector3 pc = V(GOLD.x, .5f, GOLD.z) + fw * .34f, end = pc + fw * .75f;
-            var pos = Vector3.Lerp(Eye(), end, Smooth(t / 1.5f)); EzLook(pos, pc);
-            if (!z.f1)
+        {   // Gold shows a poster of his master, the camera swings across the base to the streamer, then back to Gold who thanks you and leaves
+            var fw = new Vector3(Mathf.Sin(z.a0), 0, Mathf.Cos(z.a0));
+            Vector3 pc = V(GOLD.x, .9f, GOLD.z) + fw * .88f, end = pc + fw * 1.0f, eye = Eye(), streamer = V(XQ.x, 1.7f, XQ.z), gold = V(GOLD.x, .5f, GOLD.z);
+            Vector3 pos, look;
+            if (t < 3.5f) { pos = Vector3.Lerp(eye, end, Smooth(t / 1.5f)); look = pc; }
+            else if (t < 5.0f) { float k = Smooth((t - 3.5f) / 1.5f); pos = Vector3.Lerp(end, eye, k); look = Vector3.Lerp(pc, streamer, k); }
+            else if (t < 7.4f) { pos = eye; look = streamer; }
+            else { pos = eye; look = Vector3.Lerp(streamer, gold, Smooth((t - 7.4f) / 1.3f)); }
+            EzLook(pos, look);
+            ezSub = t < 1.3f ? "Gold: Have you seen my master?" : t < 3.5f ? "Gold: Have you seen my master?" : t < 5.0f ? "" : t < 7.4f ? "He's over there." : "Gold: Thank you!";
+            if (!z.f1 && t > 1.0f) { z.f1 = true; goPoster.Vis(true); }
+            if (!z.f2 && t > 9.4f) { z.f2 = true; goBody.Vis(false); goPoster.Vis(false); goLabel.anchor.Vis(false); Sfx("shatter"); fx.Flare(GOLD.x, .5f, GOLD.z, 0xffd060, 4, .5f); fx.Dust(GOLD.x, .3f, GOLD.z, 14, 0xffd060, 1.2f, 1.5f); }
+            if (t > 10.6f)
             {
-                ezSub = "Gold: Have you seen my master?"; ezHint = t > 1.6f ? "Press E: point at him" : null;
-                if (t > 1.6f && Input.GetKeyDown(KeyCode.E)) { z.f1 = true; z.a1 = t; ezHint = null; Sfx("power"); }
-            }
-            else
-            {
-                float u = t - z.a1, k = Smooth(u / .7f); Vector3 tip = pc + fw * .06f + V(0, .06f, 0), start = pos + fw * -.1f + V(.28f, -.3f, 0), d = Vector3.Lerp(start, tip, k);
-                foreach (var b in goPoint) Del(b); goPoint.Clear();
-                for (int i = 0; i < 6; i++) { var q = Vector3.Lerp(d, d + (start - tip).normalized * .3f, i / 5f); goPoint.Add(Sc.Ball(.022f + i * .006f, Kit.Flat(0xe0a37a), q.x, q.y, q.z, eRoot)); }
-                ezSub = u < 1.1f ? "" : "Gold: Thank you!";
-                if (!z.f2 && u > 2.3f) { z.f2 = true; goBody.Vis(false); goPoster.Vis(false); goLabel.anchor.Vis(false); Sfx("shatter"); fx.Flare(GOLD.x, .5f, GOLD.z, 0xffd060, 4, .5f); fx.Dust(GOLD.x, .3f, GOLD.z, 14, 0xffd060, 1.2f, 1.5f); }
-                if (u > 3.4f)
-                {
-                    foreach (var b in goPoint) Del(b); goPoint.Clear(); goBody.Vis(true); goLabel.anchor.Vis(true);
-                    ez = null; ezSub = null; ezHint = null; S.dx["gold"] = 1; S.dx["goldGone"] = 1; HUD.Toast("Gold found his master. He is very grateful", 4); S.Save();
-                }
+                goBody.Vis(true); goLabel.anchor.Vis(true); goPoster.Vis(false);
+                ez = null; ezSub = null; S.dx["gold"] = 1; S.dx["goldGone"] = 1; HUD.Toast("Gold found his master. He is very grateful", 4); S.Save();
             }
         }
         else if (z.kind == 5) BrewTick(z, dt);
