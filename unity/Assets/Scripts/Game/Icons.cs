@@ -20,6 +20,11 @@ public static class Icons
             var can = Resources.Load<Texture2D>("Menu/cowred");
             if (can != null) { cache[key] = can; return can; }
         }
+        if (key == "ratone")
+        {
+            var rat = Resources.Load<Texture2D>("Menu/ratone");
+            if (rat != null) { cache[key] = rat; return rat; }
+        }
         g = new Painter(64, 64);
         try { Paint(key); } catch (Exception e) { Debug.LogWarning("icon " + key + ": " + e.Message); }
         t = g.ToTexture(true, false, true); t.wrapMode = TextureWrapMode.Clamp; t.filterMode = FilterMode.Trilinear; t.anisoLevel = 1;

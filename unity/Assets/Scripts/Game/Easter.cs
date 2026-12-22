@@ -12,6 +12,7 @@ public partial class Game
     Transform eRoot, eRail, balStr, balLimbL, balLimbR, danG, danTag, xqG, xqChair, xqHead, xqMouth, xqShL, xqShR, xqElL, xqElR, xqScreen;
     Label danLabel, xqBubble; Material scrOn, scrOff;
     float babbleT = 2, balAnim = -1, xqPh, xqTalk, rageT, danPh; bool easterBuilt;
+    Transform ratG, ratBody; Label ratLabel; float ratHop; static readonly Vector3 RAT = new Vector3(-31, 0, -28);
     Vector3 danPos, danVel; float danSpin; bool danFly;
     static readonly Vector3 BAL = new Vector3(-20, 0, 20), XQ = new Vector3(-30, 0, 29);
     static readonly string[] BABBLE = { "STORM IT", "MERGE!!", "git it", "MAKE IT WORK", "WHY WON'T IT WORK", "the AI is not making my vision", "one more prompt", "git push --force", "MERGE IT ALREADY", "REVERT IT", "it's ONE line", "storm it, merge, git it", "I'm making a masterpiece", "WHAT IS THIS CODE", "asdjkfhgjk!!", "make IT WORK!!", "that's not what I asked", "this is unplayable", "COMPILE", "chat is it just me" };
@@ -100,6 +101,8 @@ public partial class Game
     void EasterTick(float dt)
     {
         if (!easterBuilt && wld != null) BuildEaster(); if (!easterBuilt) return;
+        if (ratG == null) BuildRat();
+        ratHop = Mathf.Max(0, ratHop - dt); ratBody.At(0, Mathf.Abs(Mathf.Sin(ratHop * 14)) * .25f * Mathf.Min(1, ratHop), 0); ratG.RotY(Mathf.Atan2(me.x - RAT.x, me.z - RAT.z) * (hypot(me.x - RAT.x, me.z - RAT.z) < 10 ? 1 : 0) + Mathf.Sin(clock * .8f) * .2f);
         if (ez != null) EzTick(dt);
         bool daniel = S.daniel == 0; if (daniel && danFly && ez == null) { danFly = false; danG.SetParent(eRail, false); danG.localRotation = Quaternion.AngleAxis(180, new Vector3(0, 1, 1).normalized); danG.Sc1(.9f); danG.localPosition = new Vector3(0, .3f, -.3f); }
         if (ez == null || ez.kind != 1) { danG.Vis(daniel); danTag.Vis(daniel); }
@@ -123,12 +126,24 @@ public partial class Game
         if (xqTalk <= 0 && xqBubble != null && (ez == null || ez.kind != 2)) xqBubble.Set("", Color.white);
         if (xqTalk > 0 || fin) xqMouth.Sc3(1, 1 + Mathf.Abs(Mathf.Sin(clock * 14)) * 5, 1); else xqMouth.Sc3(1, 1, 1);
     }
+    // a little lost rat in the far corner of the base
+    void BuildRat()
+    {
+        ratG = Sc.Group(RAT.x, 0, RAT.z, eRoot); ratBody = Sc.Group(0, 0, 0, ratG);
+        var fur = Kit.Flat(0x8a8d94, .9f); var pink = Kit.Flat(0xf0a8b0); var dark = Kit.Flat(0x15151a);
+        Sc.Ball(.2f, fur, 0, .2f, 0, ratBody, 1, .9f, 1.5f); Sc.Ball(.13f, fur, 0, .24f, .34f, ratBody); Sc.Cyl(.0f, .06f, .14f, fur, 0, .22f, .5f, ratBody, 8).Rot(1.5708f, 0, 0);
+        Sc.Ball(.04f, pink, 0, .22f, .6f, ratBody);
+        foreach (int sx in new[] { -1, 1 }) { Sc.Ball(.06f, pink, sx * .1f, .36f, .3f, ratBody, 1, 1, .4f); Sc.Ball(.022f, dark, sx * .055f, .28f, .44f, ratBody); Sc.Cyl(.03f, .03f, .06f, pink, sx * .1f, .03f, .15f, ratBody, 6); }
+        var tail = Sc.Cyl(.012f, .03f, .5f, pink, 0, .12f, -.42f, ratBody, 6); tail.Rot(1.2f, 0, 0);
+        ratLabel = Label.Make("Lost Ratone", Sc.Group(0, .95f, 0, ratG), Vector3.zero, .6f);
+    }
     void BalPull(float p) { balStr.localPosition = new Vector3(0, .02f, -.75f - p * .9f); balLimbL.RotY(.35f - p * .3f); balLimbR.RotY(-.35f + p * .3f); }
 
     void EasterPrompt()
     {
         if (realm != "base" || menu || ez != null || !easterBuilt) return;
         if (hypot(me.x - BAL.x, me.z - BAL.z) < 3.4f) HUD.prompt = S.daniel == 0 ? "Press E: shoot Daniel from the ballista" : "Press E: fire the ballista";
+        else if (hypot(me.x - RAT.x, me.z - RAT.z) < 2.6f) HUD.prompt = Rules.Buff("coffee") ? "Press E: give Lost Ratone a CowRed" : "Press E: pet Lost Ratone";
         else if (State.Get(S.dx, "mods") == 0 && hypot(me.x - XQ.x, me.z - XQ.z) < 3.4f) HUD.prompt = "Press E: turn off his computer";
     }
     bool EasterInteract()
@@ -138,6 +153,13 @@ public partial class Game
         {
             if (S.daniel == 0) { ez = new Ez { kind = 1, dur = 8f }; danFly = false; ezSub = ""; Sfx("creak"); }
             else { balAnim = 0; Sfx("creak"); HUD.Toast("Something is missing...", 3); }
+            return true;
+        }
+        if (hypot(me.x - RAT.x, me.z - RAT.z) < 2.6f)
+        {
+            ratHop = 1.6f; Sfx("power");
+            if (Rules.Buff("coffee")) { Rules.buffs.Remove("coffee"); S.dx["ratone"] = 1; HUD.Toast("Lost Ratone: *squeak!* ...W ad xdd", 4); S.Save(); }
+            else HUD.Toast(State.Get(S.dx, "ratone") > 0 ? "Lost Ratone is vibrating happily" : "Lost Ratone eyes your drink... he wants a CowRed", 3);
             return true;
         }
         if (State.Get(S.dx, "mods") == 0 && hypot(me.x - XQ.x, me.z - XQ.z) < 3.4f) { ez = new Ez { kind = 2, dur = 9.4f }; ezSub = ""; babbleT = 99; xqBubble.Set("", Color.white); return true; }
