@@ -218,8 +218,9 @@ public partial class Game
     {
         float tx = me.x + me.vx * .3f, tz = me.z + me.vz * .3f, ty = 1.3f + me.y, dx = tx - sx, dz = tz - sz, dh = hypot(dx, dz); if (dh == 0) dh = 1;
         float T_ = Mathf.Max(.5f, dh / (rock ? 13 : 16)), gr = 14, vy = (ty - sy + .5f * gr * T_ * T_) / T_;
-        var m = Sc.Mesh(rock ? rockShot : coneGeo, rock ? bs.mat : coneMat); m.At(sx, sy, sz);
-        shots.Add(new Shot { m = m, v = V(dx / T_, vy, dz / T_), rock = rock, life = 5, dmg = rock ? 16 : 10 });
+        var m = rock ? Sc.Group(sx, sy, sz) : Sc.Mesh(coneGeo, coneMat); m.At(sx, sy, sz);
+        var spr = rock ? BoulderSprite(0, 0, 0, 1.5f, m) : null;
+        shots.Add(new Shot { m = m, spr = spr, v = V(dx / T_, vy, dz / T_), rock = rock, life = 5, dmg = rock ? 16 : 10 });
     }
     void AddMinion(float x, float z)
     {
@@ -327,11 +328,11 @@ public partial class Game
             {
                 if (hit) Hurt(o.dmg, p.x - o.v.x, p.z - o.v.z, 9);
                 if (o.poison) { if (p.y < .6f || hit) AddPool(p.x, p.z); }
-                else if (o.rock) { fx.Shards(p.x, .4f, p.z, bs != null ? bs.mat : wld.rockMats[0], 8, 3, .05f, .14f); fx.Burst(p.x, .5f, p.z, fx.sparkMat, 6, 3); } else fx.Burst(p.x, .4f, p.z, fx.chipMat, 8, 2.5f);
-                if (!o.poison) fx.Dust(p.x, .2f, p.z, 3, 0xa89068, .7f, .2f); DelShot(o); shots.Remove(o);
+                else if (o.rock) BoulderHit(p.x, p.z); else fx.Burst(p.x, .4f, p.z, fx.chipMat, 8, 2.5f);
+                if (!o.poison && !o.rock) fx.Dust(p.x, .2f, p.z, 3, 0xa89068, .7f, .2f); DelShot(o); shots.Remove(o);
             }
         }
-        PoolTick(dt);
+        PoolTick(dt); HeldRockTick();
         for (int i = spikes.Count - 1; i >= 0; i--)
         {
             var o = spikes[i]; o.t += dt; float u = o.t < .14f ? o.t / .14f : o.t < .55f ? 1 : Mathf.Max(0, 1 - (o.t - .55f) / .3f);
@@ -410,7 +411,7 @@ public partial class Game
                 else
                 {
                     ax = -.8f; int total = T0 == "throw" ? 1 : 3;
-                    if (at.n < total && at.t > w + at.n * .22f) { at.n++; int k = at.n - 1; float sy = bs.hy, sx = bs.x + fwx * bs.r * .6f, sz = bs.z + fwz * bs.r * .6f; FireShot(bs.rock, sx + (k - 1) * .8f, sy, sz); Sfx("chop"); }
+                    if (at.n < total && at.t > w + at.n * .22f) { at.n++; int k = at.n - 1; float sy = bs.rock ? HeldRockY() : bs.hy, sx = bs.x + fwx * bs.r * .6f, sz = bs.z + fwz * bs.r * .6f; FireShot(bs.rock, sx + (k - 1) * .8f, sy, sz); Sfx("chop"); }
                 }
                 if (at.t > w + .9f) { bs.att = null; bs.cd = rnd(1, 1.9f) * tune; }
             }
