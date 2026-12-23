@@ -134,6 +134,12 @@ public class Hands
         gemM.SetColor("_Color", C(gem)); gemM.SetColor("_EmissionColor", C(gem) * 1.6f);
         foreach (var g in gems) g.Vis(showGem);
     }
+    // the full chop rhythm lights the metal softly, on top of the forge look (called right after Look, which sets it back)
+    public void Glow(Color c, float k)
+    {
+        if (k <= 0) return; k *= .85f + .15f * Mathf.Sin(Game.clock * 5);
+        head.SetColor("_EmissionColor", head.GetColor("_EmissionColor") + c * (.28f * k)); trim.SetColor("_EmissionColor", trim.GetColor("_EmissionColor") + c * (.5f * k));
+    }
     static void SetLayer(Transform t) { t.gameObject.layer = LAYER; foreach (Transform c in t) SetLayer(c); }
 
     float dig;

@@ -78,7 +78,7 @@ public partial class Game : MonoBehaviour
     public void Travel(string r, bool quiet = false)
     {
         var prev = realm; if (r == prev && !quiet) return; BossClear(); if (prev == "hunt" && r != "hunt") HuntClear(); StopFishing(); hook = null;
-        realm = r; S.rl = r; wld.cullKey = null;
+        realm = r; S.rl = r; wld.cullKey = null; RhyReset();
         foreach (var t in wld.trees) t.g.Vis(r == "wood");
         foreach (var t in wld.rocks) t.g.Vis(r == "mine");
         foreach (var t in wld.herbs) t.g.Vis(r == "herb");
@@ -477,7 +477,7 @@ public partial class Game : MonoBehaviour
     {
         if (me.ko) { me.ko = false; DoKO(); }
         clock += dt; Shader.SetGlobalFloat("_TTWind", clock); Shader.SetGlobalVector("_TTHero", new Vector4(me.x, 0, -me.z, 0)); me.shake = Mathf.Max(0, me.shake - dt); denyT -= dt; Income.Tick(dt); LoopTick(dt); Rules.OrderTick(dt);
-        if ((streakT -= dt) <= 0) streak = 0; if ((comboT -= dt) <= 0) combo = 0;
+        if ((streakT -= dt) <= 0) streak = 0; if ((comboT -= dt) <= 0) combo = 0; RhyTick(dt);
         foreach (var bk in new List<string>(Rules.buffs.Keys)) { Rules.buffs[bk] -= dt; if (Rules.buffs[bk] <= 0) Rules.buffs.Remove(bk); }
         if ((saveT += dt) > 5) { saveT = 0; S.Save(); }
         Settings.TopUp(S);
@@ -574,12 +574,12 @@ public partial class Game : MonoBehaviour
         if (realm == "hunt") HuntSwing(dt, was);
         else if (right && !menu)
         {
-            if (me.stop > 0) me.stop -= dt; else me.swing += dt * (Rules.Buff("coffee") ? 2.1f : 1.4f) * (1 + S.up["swing"] * .1f) * (1 + Rules.ToolB(1)) * (1 + Rules.GloveB(0)) * (1 + Rules.BonusSwing()) * (1 + Rules.Ab("swing")) * (1 + Rules.Pot("p_swift", .25f));
+            if (me.stop > 0) me.stop -= dt; else me.swing += dt * (Rules.Buff("coffee") ? 2.1f : 1.4f) * (1 + S.up["swing"] * .1f) * (1 + Rules.ToolB(1)) * (1 + Rules.GloveB(0)) * (1 + Rules.BonusSwing()) * (1 + Rules.Ab("swing")) * (1 + Rules.Pot("p_swift", .25f)) * RhySpeed;
             if (Mathf.Floor(me.swing - .68f) > Mathf.Floor(was - .68f))
             {
-                var t = aimT; bool lucky = Random.value < Rules.Lk(t.rl) + Rules.BonusLuck() + S.up["luck"] * .08f + S.pk[Data.Pre(t.rl) + "crit"] * .03f;
+                var t = aimT; bool lucky = RhyLucky || Random.value < Rules.Lk(t.rl) + Rules.BonusLuck() + S.up["luck"] * .08f + S.pk[Data.Pre(t.rl) + "crit"] * .03f;
                 float dmg = Damage(t, lucky); t.hp -= dmg; me.shake = lucky ? .24f : .13f;
-                Sfx(t.rock ? "pick" : t.herb ? "snip" : "chop");
+                Sfx(t.rock ? "pick" : t.herb ? "snip" : "chop"); RhyHit();
                 HUD.Floater((lucky ? "LUCKY! " : "") + "-" + Rules.NF(dmg), lucky ? Painter.Hex("#ffd23f") : Color.white, HUD.vw / 2 + rnd(-50, 50), HUD.vh * .47f, lucky ? 28 : 19, -70, 700, rnd(-40, 40));
                 if (t.boss) { BossHit(bs, lucky, dmg); if (t.hp <= 0) BossDie(); }
                 else if (t.minion) MinionDie((Minion)t);
@@ -701,7 +701,7 @@ public partial class Game : MonoBehaviour
         World.I.sun.transform.rotation = Quaternion.LookRotation(R.W(target - sunPos));
         World.I.grass.Draw();
         hands.Pose(dt, tool, amt); TpTick(dt);
-        { int ti = tool == 0 ? S.fg["a"] : tool == 1 ? S.fg["p"] : tool == SICKLE ? S.fg["s"] : 0; var F = FG[Mathf.Clamp(ti, 0, FG.Length - 1)]; hands.Look(ti, Rules.Buff("axe") ? Painter.Hex(0xffc93c) : Painter.Hex(F.col), F.em, F.gem, ti >= 3, finish); }
+        { int ti = tool == 0 ? S.fg["a"] : tool == 1 ? S.fg["p"] : tool == SICKLE ? S.fg["s"] : 0; var F = FG[Mathf.Clamp(ti, 0, FG.Length - 1)]; hands.Look(ti, Rules.Buff("axe") ? Painter.Hex(0xffc93c) : Painter.Hex(F.col), F.em, F.gem, ti >= 3, finish); hands.Glow(RhyCol, RhyGlow); }
         if (rt == null || rt.width != Screen.width || rt.height != Screen.height)
         {
             if (rt != null) { cam.targetTexture = null; hands.cam.targetTexture = null; rt.Release(); }

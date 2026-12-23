@@ -50,11 +50,17 @@ public static class Snd
             case "deny": bus = Synth.UI; T(150, .12f, .2f, "square", 110); break;
             case "bird": { bus = Synth.AMB; float f = rnd(2400, 3800); for (int i = 0; i < 3; i++) T(f * rnd(.9f, 1.15f), .09f, .035f, "sine", f * rnd(.8f, 1.3f), i * .13f); break; }
             case "babble": { bus = Synth.FX; float vol = Mathf.Clamp01(v) * .22f, f = rnd(150, 260); int n = Random.Range(5, 9); for (int i = 0; i < n; i++) { float ff = f * rnd(.8f, 1.5f); T(ff, rnd(.05f, .09f), vol, i % 3 == 0 ? "sawtooth" : "square", ff * rnd(.8f, 1.3f), i * .085f); } H(1800, .08f, vol * 1.2f, "bandpass", 0, 2); break; }
+            // the chop rhythm, v = the note: a five-note scale, so any run of hits sounds like a tune
+            case "rhyWood": { bus = Synth.FX; float f = Note(196, v); T(f, .2f, .2f, "sine", f * .995f); T(f * 4, .05f, .05f, "sine"); break; }
+            case "rhyMetal": { bus = Synth.FX; float f = Note(294, v); T(f, .5f, .1f, "triangle"); T(f * 2.76f, .3f, .035f, "sine"); break; }
+            case "rhyPluck": { bus = Synth.FX; float f = Note(262, v); T(f, .28f, .15f, "triangle"); T(f * 2, .14f, .05f, "sine"); break; }
             case "step": Step(); break;
             case "splash": bus = Synth.FX; H(1500, .28f, .3f, "bandpass", 0, 1.2f); T(320, .12f, .12f, "sine", 110); break;
             case "snip": { bus = Synth.FX; float k = rnd(.92f, 1.1f); H(4200 * k, .09f, .5f, "highpass"); H(2400 * k, .07f, .35f, "bandpass", .02f, 2); T(900 * k, .08f, .1f, "triangle", 420); break; }
         }
     }
+    static readonly int[] scale = { 0, 2, 4, 7, 9 };
+    static float Note(float root, float v) { int n = Mathf.Max(0, (int)v); return root * Mathf.Pow(2, n / 5 + scale[n % 5] / 12f); }
     static void Step()
     {
         bus = Synth.AMB; int st = 1; // walking sound is always the soft thud
