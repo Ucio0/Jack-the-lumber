@@ -197,7 +197,7 @@ public partial class World
         t.max = t.hp = Mathf.Max(1, Mathf.Round(HERBS[t.k].hp * D.hp * hs() * 1.5f)); t.state = "up"; t.age = 0;
         foreach (Transform c in t.top) Object.Destroy(c.gameObject);
         var geo = herbGeo[t.k][Random.Range(0, HV)];
-        for (int i = 0; i < 3; i++) Sc.Mesh(geo[i], herbMats[t.k][i], t.top, i < 2);
+        for (int i = 0; i < 3; i++) Sc.Mesh(geo[i], HerbLoopMat(t.k, i), t.top, i < 2);
         t.stump.Vis(false); t.top.Vis(true); t.top.localRotation = Quaternion.identity; t.top.Sc1(t.s * .15f);
         t.bend = t.bendV = 0; t.barT = 0; t.ghost = 1;
     }

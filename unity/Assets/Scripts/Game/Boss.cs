@@ -21,7 +21,7 @@ public partial class Game
     class Shot { public Transform m; public Vector3 v; public bool rock, poison; public float life, dmg, rx, rz; }
     class Spike { public Transform m; public float t; }
     class Bit { public Transform m; public float sx, sz, ex, ez, ey, t, dur, arc, sc, rx, ry; }
-    public class Cine { public float t, dur = 3.4f, a0, acc, ttlT = -1; public bool w1, hit, fish; public List<Node> near; public Vector3 camPos; public Quaternion camRot; }
+    public class Cine { public float t, dur = 3.4f, a0, acc, ttlT = -1; public bool w1, hit, fish, loop; public List<Node> near; public Vector3 camPos; public Quaternion camRot; }
     public class Abil { public string n, d; public float strikes, slow, dust, thorns, regen, pull, shield, knock, scorch; public int col; }
 
     public static Boss bs; public static Cine cine;
@@ -73,17 +73,26 @@ public partial class Game
         if (bs != null || realm == "base" || realm == "hunt") return; bool test = Settings.free; int sec = test ? Mathf.Clamp(World.SectorOf(me.x, me.z), 0, Cnt() - 1) : S.level; if (sec > Cnt() - 1) return; int di = Off() + sec; var D = DIST[di]; if (!test && S.prog < D.goal) return;
         BossMats();
         var c = World.Polar(World.GateAngle(D), 46); var g = Sc.Group(); int k = D.k; float sz = D.size; bool rock = D.rock;
-        var mat = D.herb ? wld.HerbMat(k, 1) : rock ? wld.distRock[di] : wld.barkMats[k]; var B = new Boss { D = D, di = di, k = k, herb = D.herb, rock = rock, mat = mat, g = g, boss = true, d = di, x = c.x, z = c.y, sx = c.x, sz = c.y, s = sz, rm = 1 + D.ri * .1f, state = "up", name = BNAME[D.herb ? 2 : rock ? 1 : 0][k] };
+        var mat = D.herb ? wld.HerbMat(k, 1) : rock ? wld.distRock[di] : wld.barkMats[k]; var B = new Boss { D = D, di = di, k = k, herb = D.herb, rock = rock, mat = mat, g = g, boss = true, d = di, x = c.x, z = c.y, sx = c.x, sz = c.y, s = sz, rm = 1 + Mathf.Min(D.num - 1, 14) * .1f + Mathf.Max(0, D.num - 15) * .08f, state = "up", name = BNAME[D.herb ? 2 : rock ? 1 : 0][k] };
         if (D.herb) BuildHerbBoss(B, D, g); else if (!rock) BuildTreeBoss(B, D, g); else BuildRockBoss(B, D, g, mat);
         if (di == 14 || di == 29 || di == DIST.Length - 1) // corrupted guardians: a few glitching patches that drift over the body
             for (int i = 0; i < 6; i++) { float w = rnd(.35f, .7f) * Mathf.Max(1, B.r * .5f); B.gl.Add(Sc.Box(w, w * rnd(.6f, 1.4f), w, glitchMat, 0, 0, 0, g)); }
-        B.max = B.hp = Mathf.Round(D.herb ? 70 * (1 + .8f * Mathf.Min(D.ri + 1, 12)) * Rules.Hs() * (2.5f + D.ri * .2f) : (30 + 1.2f * D.ri) * (D.rock ? Data.ROCKS : Data.KINDS)[D.k].hp * D.hp * Rules.Hs()); // herb guardians are a late-game fight
-        if (D.herb) B.rm = 1.5f + D.ri * .14f;
+        B.max = B.hp = Mathf.Round((float)Rules.BossMul(D.rl) * (D.herb ? (Rules.Loop("herb") > 0 ? HerbBossHp(NH - 1) * (float)System.Math.Pow(Rules.HpGrow("herb"), D.num - NH) : HerbBossHp(D.ri)) : (30 + 1.2f * D.ri) * (D.rock ? Data.ROCKS : Data.KINDS)[D.k].hp * D.hp * Rules.Hs())); // herb guardians are a late-game fight
+        if (D.herb) B.rm = 1.5f + Mathf.Min(D.num - 1, 9) * .14f + Mathf.Max(0, D.num - 10) * .12f;
+        if (Rules.Twist(D.rl, 2)) B.rm *= 1.25f;
         g.At(c.x, 0, c.y); bs = B;
-        var A = (D.herb ? ABIL_HERB : rock ? ABIL_MINE : ABIL_WOOD)[D.ri]; B.ab = A; StartCoroutine(HUD.Later(.6f, () => HUD.Toast("Guardian ability: " + A.n + " - " + A.d, 5)));
+        var A = (D.herb ? ABIL_HERB : rock ? ABIL_MINE : ABIL_WOOD)[D.ri]; if (Rules.Twist(D.rl, 0)) A = Both(A, (D.herb ? ABIL_HERB : rock ? ABIL_MINE : ABIL_WOOD)[(D.ri + 4) % D_N(D)]); B.ab = A; StartCoroutine(HUD.Later(.6f, () => HUD.Toast("Guardian ability: " + A.n + " - " + A.d, 5)));
         me.hpMax = HpMax(); me.hp = me.hpMax; B.cine = true; g.Sc1(.02f); StartCine(); wld.PaintGates();
     }
-    float HpMax() { return (100 + 8 * Rules.Cl() + Rules.GearHp() + Hunt.ArmorHp()) * (1 + Rules.Pot("p_f2", .25f) + Rules.Pot("p_f4", .15f)); } // GearHp includes the Tough hide upgrade
+    static int D_N(District D) { return Data.Count(D.rl); }
+    static float HerbBossHp(int ri) { return 70 * (1 + .8f * Mathf.Min(ri + 1, 12)) * Rules.Hs() * (2.5f + ri * .2f); }
+    // two abilities at once: strikes and shields come as often as the quicker one, the rest adds up or takes the stronger
+    static Abil Both(Abil a, Abil b)
+    {
+        float Often(float x, float y) { return x <= 0 ? y : y <= 0 ? x : Mathf.Min(x, y); }
+        return new Abil { n = a.n + " and " + b.n, d = a.d + ". " + b.d, col = a.col, strikes = Often(a.strikes, b.strikes), shield = Often(a.shield, b.shield), slow = Mathf.Max(a.slow, b.slow), dust = Mathf.Max(a.dust, b.dust), thorns = Mathf.Max(a.thorns, b.thorns), regen = Mathf.Max(a.regen, b.regen), pull = Mathf.Max(a.pull, b.pull), knock = Mathf.Max(a.knock, b.knock), scorch = Mathf.Max(a.scorch, b.scorch) };
+    }
+    float HpMax() { return (100 + 8 * Rules.DepthAll() + Rules.GearHp() + Hunt.ArmorHp()) * (1 + Rules.Pot("p_f2", .25f) + Rules.Pot("p_f4", .15f)); } // GearHp includes the Tough hide upgrade
     void StartCine()
     {
         cine = new Cine { a0 = Mathf.Atan2(-bs.x, -bs.z) + .42f };
@@ -344,7 +353,7 @@ public partial class Game
             if (m.t > 22) MinionDie(m);
         }
         if (bs == null) return;
-        if (cine != null) { CineTick(dt); return; }
+        if (cine != null) { if (!cine.loop) CineTick(dt); return; }
         var D = bs.D;
         if (bs.dead)
         {

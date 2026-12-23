@@ -36,6 +36,7 @@ public class State
     public Dictionary<string, int> fg = new Dictionary<string, int> { { "a", 0 }, { "p", 0 }, { "s", 0 } };
     public Dictionary<string, int> bk = new Dictionary<string, int>(), pets = new Dictionary<string, int>();
     public Dictionary<string, int> lv = new Dictionary<string, int> { { "wood", 0 }, { "mine", 0 }, { "herb", 0 } }, pg = new Dictionary<string, int> { { "wood", 0 }, { "mine", 0 }, { "herb", 0 } };
+    public Dictionary<string, int> lp = new Dictionary<string, int>(), rec = new Dictionary<string, int>(); // endless loops this run, and the deepest district of past runs, per realm
     public Dictionary<string, int> cosOwn = new Dictionary<string, int>();
     public Dictionary<string, string> cosEq = new Dictionary<string, string>();
     public List<Acc> acc = new List<Acc>();
@@ -82,7 +83,7 @@ public class State
         var ordL = new List<object>();
         foreach (var o in ord) ordL.Add(new Dictionary<string, object> { { "k", o.k }, { "n", o.n }, { "w", o.who }, { "p", o.pay }, { "t", (double)o.wait } });
         return new Dictionary<string, object> {
-            {"ord",ordL},{"ordN",ordN},
+            {"lp",lp},{"rec",rec},{"ord",ordL},{"ordN",ordN},
             {"dx",dx},{"hunt",hunt},{"fish",fishL},{"fishDex",fishDex},{"fishBest",fishBest},{"fishN",fishN},
             {"coins",coins},{"run",run},{"life",life},{"t",t},{"clsT",clsT},{"chT",chT},{"acorns",acorns},{"rebirths",rebirths},{"total",total},{"mined",mined},{"picked",picked},{"houses",houses},{"hc",hc},{"pl",pl},{"br",br},{"pt",pt},
             {"extra",extra},{"cls",cls},{"rl",rl},{"pet",pet},{"pk",pk},{"ach",ach},{"up",up},{"inv",inv},{"made",made},{"cut",cut},{"cq",cq},{"art",art},{"gear",gear},{"geq",geq},{"mat",mat},{"fg",fg},
@@ -121,7 +122,7 @@ public class State
             S.pts = I("pts"); S.bestW = I("bestW"); S.bestM = I("bestM"); S.herbOpen = 1; S.herbSeen = I("herbSeen"); S.daniel = I("daniel");
             S.cls = Str("cls", ""); S.rl = Str("rl", "base"); if (S.rl != "wood" && S.rl != "mine" && !(S.rl == "herb" && S.herbOpen != 0) && S.rl != "hunt") S.rl = "base";
             S.pet = Str("pet", null); if (S.pet != null && !Data.PETS.ContainsKey(S.pet)) S.pet = null;
-            foreach (var (k, into) in new (string, Dictionary<string, int>)[] { ("pk", S.pk), ("ach", S.ach), ("up", S.up), ("inv", S.inv), ("made", S.made), ("cut", S.cut), ("cq", S.cq), ("art", S.art), ("gear", S.gear), ("geq", S.geq), ("mat", S.mat), ("fg", S.fg), ("bk", S.bk), ("pets", S.pets), ("lv", S.lv), ("pg", S.pg), ("pot", S.pot), ("fishDex", S.fishDex), ("fishBest", S.fishBest), ("dx", S.dx), ("hunt", S.hunt) }) Into(k, into);
+            foreach (var (k, into) in new (string, Dictionary<string, int>)[] { ("pk", S.pk), ("ach", S.ach), ("up", S.up), ("inv", S.inv), ("made", S.made), ("cut", S.cut), ("cq", S.cq), ("art", S.art), ("gear", S.gear), ("geq", S.geq), ("mat", S.mat), ("fg", S.fg), ("bk", S.bk), ("pets", S.pets), ("lv", S.lv), ("lp", S.lp), ("rec", S.rec), ("pg", S.pg), ("pot", S.pot), ("fishDex", S.fishDex), ("fishBest", S.fishBest), ("dx", S.dx), ("hunt", S.hunt) }) Into(k, into);
             S.fishN = I("fishN"); S.ordN = I("ordN");
             if (d.TryGetValue("ord", out var orv) && orv is List<object> orl)
                 foreach (var o in orl) if (o is Dictionary<string, object> q && q.TryGetValue("k", out var ok) && ok is string oks && Rules.NM.ContainsKey(oks) && S.ord.Count < Rules.ORDERS)
@@ -157,7 +158,7 @@ public class State
                         S.wk.Add(w);
                     }
             if (d.TryGetValue("ch", out var chv) && chv is Dictionary<string, object> chd) S.ch = chd;
-            foreach (var r in Data.REALMS) S.lv[r] = Mathf.Clamp(S.lv[r], 0, Data.Count(r));
+            foreach (var r in Data.REALMS) { S.lv[r] = Mathf.Clamp(S.lv[r], 0, Data.Count(r)); S.lp[r] = Mathf.Clamp(Get(S.lp, r), 0, 1000); }
             // older saves never counted lifetime points: take what is held plus what was spent on perks
             if (!d.ContainsKey("pts")) { int spent = 0; foreach (var q in Data.PERKS) for (int i = 0; i < Get(S.pk, q.k); i++) spent += Rules.Pseq(i) * q.c; S.pts = S.acorns + spent; }
             S.bestW = Math.Max(S.bestW, S.lv["wood"]); S.bestM = Math.Max(S.bestM, S.lv["mine"]);

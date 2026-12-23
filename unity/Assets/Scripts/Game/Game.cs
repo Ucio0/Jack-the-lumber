@@ -13,7 +13,7 @@ public partial class Game : MonoBehaviour
     public static Game I;
     public static int Off() { return Data.First(realm); }
     public static int Cnt() { return Data.Count(realm); } // districts in this realm
-    public static bool Open(int i) { return i >= Off() && i < Off() + Cnt() && (Settings.free || i - Off() <= Mathf.Min(S.level, Cnt() - 1)); } // the test switch opens every district
+    public static bool Open(int i) { if (loopShut >= 0) return i >= Off() && i < Off() + Cnt() && (Settings.free || i == Off() || i - Off() >= loopShut); return i >= Off() && i < Off() + Cnt() && (Settings.free || i - Off() <= Mathf.Min(S.level, Cnt() - 1)); } // the test switch opens every district
 
     public class Me { public float x, z = 7, y, vx, vz, vy, yaw, pitch, bob, swing, shake, kick, stop, equip = 1, fovK, pose, stun, insp, swayX, swayY, ly, lp, hp = 100, hpMax = 100, inv, hurtT = 9, rootT, poisT; public bool ko; }
     public static Me me = new Me();
@@ -117,15 +117,16 @@ public partial class Game : MonoBehaviour
 
     // ---------- economy
     // as in v0.1: the inventory always lists ore keys, so the ore bonuses apply to every sale
-    int Pay() { return Rules.Pay(S.inv, S.extra); }
-    public static void Earn(long c) { S.coins += c; S.run += c; S.life += c; }
+    long Pay() { return Rules.Pay(S.inv, S.extra); }
+    static long Add(long a, long b) { const long top = 9000000000000000000L; return a > top - b ? top : a + b; }
+    public static void Earn(long c) { S.coins = Add(S.coins, c); S.run = Add(S.run, c); S.life = Add(S.life, c); }
     bool SellAll()
     {
         if (!sellReady || S.Bag() == 0) return false;
-        int c = Pay(), n = S.Bag();
+        long c = Pay(); int n = S.Bag();
         foreach (var kv in S.inv) S.mat[kv.Key] = (S.mat.TryGetValue(kv.Key, out var had) ? had : 0) + kv.Value;
         S.extra = 0; Earn(c);
-        HUD.Toast("Sold " + n + (n == 1 ? " item" : " items")); Sfx("sell", n); HUD.Coins(c); HUD.Flash(.6f); HUD.Floater("+" + c + " coins", Painter.Hex("#ffd23f"), HUD.vw / 2, HUD.vh * .55f, 44, -90, 1600);
+        HUD.Toast("Sold " + n + (n == 1 ? " item" : " items")); Sfx("sell", n); HUD.Coins(c); HUD.Flash(.6f); HUD.Floater("+" + Rules.N(c) + " coins", Painter.Hex("#ffd23f"), HUD.vw / 2, HUD.vh * .55f, 44, -90, 1600);
         vil.Deliver(new Dictionary<string, int>(S.inv), new Vector2(me.x, me.z));
         foreach (var k in new List<string>(S.inv.Keys)) S.inv[k] = 0;
         S.Save(); return true;
@@ -152,15 +153,15 @@ public partial class Game : MonoBehaviour
             StartCoroutine(CharmPickup(dropX, dropZ, nm, relic));
         }
         S.level++; S.prog = 0;
-        if (realm == "wood") S.bestW = Mathf.Max(S.bestW, S.level); else if (realm == "mine") S.bestM = Mathf.Max(S.bestM, S.level);
+        if (realm == "wood") S.bestW = Mathf.Max(S.bestW, Rules.Depth("wood")); else if (realm == "mine") S.bestM = Mathf.Max(S.bestM, Rules.Depth("mine"));
         CheckHerb();
-        int rw = Mathf.RoundToInt(D.reward * (1 + .5f * S.rebirths) * (1 + S.pk[Data.Pre(realm) + "bounty"] * .25f)); Earn(rw);
-        int lvNow = S.level; string realmNow = realm;
+        long rw = Rules.Sat(D.reward * (double)(1 + .5f * S.rebirths) * (1 + S.pk[Data.Pre(realm) + "bounty"] * .25f)); Earn(rw);
+        int lvNow = S.level, doneNow = Rules.Depth(realm); string realmNow = realm;
         StartCoroutine(HUD.Later(.9f, () =>
         {
             int cn = Data.Count(realmNow);
-            HUD.Toast(lvNow > cn - 1 ? "Every district here is cleared!" : D.n + " guardian defeated! +" + Rules.N(rw) + " coins. " + DIST[Data.First(realmNow) + Mathf.Min(lvNow, cn - 1)].n + " is now open", 6);
-            HUD.Coins(rw); HUD.Flash(.9f); Sfx("buy"); Sfx("power"); HUD.Floater("LEVEL " + Mathf.Min(cn, lvNow + 1), Painter.Hex("#ffd23f"), HUD.vw / 2, HUD.vh * .42f, 46, -60, 2200);
+            HUD.Toast(lvNow > cn - 1 ? "Every district here is cleared! Press L to make it ENDLESS" : D.n + " guardian defeated! +" + Rules.N(rw) + " coins. " + DIST[Data.First(realmNow) + Mathf.Min(lvNow, cn - 1)].n + " is now open", 6);
+            HUD.Coins(rw); HUD.Flash(.9f); Sfx("buy"); Sfx("power"); HUD.Floater((lvNow > cn - 1 ? "ALL CLEARED" : "LEVEL " + (doneNow + 1)), Painter.Hex("#ffd23f"), HUD.vw / 2, HUD.vh * .42f, 46, -60, 2200);
             fx.Wave(me.x, me.z, 0xffd060, 9); fx.Burst(me.x, 1.6f, me.z, fx.sparkMat, 60, 6); fx.Flare(me.x, 1.6f, me.z, 0xffd060, 3, .5f); slowT = Mathf.Max(slowT, .35f); me.fovK = Mathf.Max(me.fovK, 3);
         }));
         if (S.level < Cnt()) { var p = World.Polar(World.GateAngle(S.level), 27); fx.Dust(p.x, .5f, p.y, 18, 0xd8c090, 1.6f, 2); fx.Wave(p.x, p.y, 0xffd060, 6); fx.Burst(p.x, 2, p.y, fx.sparkMat, 40, 6); }
@@ -195,9 +196,14 @@ public partial class Game : MonoBehaviour
     float Damage(Node t, bool lucky) { return Damage(t.rl, lucky) * (1 + Rules.Mast(t) * .02f); }
     float Damage(string rl, bool lucky)
     {
-        return (1 + S.up[Data.ToolUp(rl)] * .8f) * (1 + Rules.Ab("dmg")) * (1 + Rules.GearDmg(rl)) * (1 + Rules.FgDmg(rl)) * (1 + S.pk[Data.Pre(rl) + "blood"] * .08f) * (S.cls == Data.ClassOf(rl) ? 1.15f : 1) * (Rules.Buff("axe") ? 2 : 1) * (1 + Rules.Pot("p_might", .5f)) * (1 + Rules.GloveB(1)) * (1 + Rules.ToolB(0) + Rules.BonusDmg() + Book.Bonus()) * (lucky ? 2 : 1);
+        return (1 + S.up[Data.ToolUp(rl)] * .8f) * (1 + Rules.Ab("dmg")) * (1 + Rules.GearDmg(rl)) * (1 + Rules.FgDmg(rl)) * (1 + S.pk[Data.Pre(rl) + "blood"] * .08f) * (S.cls == Data.ClassOf(rl) ? 1.15f : 1) * (Rules.Buff("axe") ? 2 : 1) * (1 + Rules.Pot("p_might", .5f)) * (1 + Rules.GloveB(1)) * (1 + Rules.ToolB(0) + Rules.BonusDmg() + Book.Bonus()) * (lucky ? 2 : 1) * (float)Rules.EdgeMul();
     }
-    int DropCount(Node t) { return t.Kd.drops + (Random.value < S.up["bonus"] * .1f + Rules.Ab("drop") + Rules.FgX(t.rl) + S.pk[Data.Pre(t.rl) + "harvest"] * .04f + (t.herb ? S.up["satchel"] * .06f : 0) + Rules.Mast(t) * .01f + Rules.Pot("p_bloom", .5f) ? 1 : 0); }
+    // a chance over 100% is one sure extra drop plus the rest as a chance
+    int DropCount(Node t)
+    {
+        float c = S.up["bonus"] * .1f + Rules.Ab("drop") + Rules.FgX(t.rl) + S.pk[Data.Pre(t.rl) + "harvest"] * .04f + (t.herb ? S.up["satchel"] * .06f : 0) + Rules.Mast(t) * .01f + Rules.Pot("p_bloom", .5f);
+        return t.Kd.drops + Mathf.FloorToInt(c) + (Random.value < c - Mathf.Floor(c) ? 1 : 0);
+    }
     float Dist(Node t) { return hypot(t.x - me.x, t.z - me.z); }
 
     void Strike(Node t, bool lucky, float fromX = float.NaN, float fromZ = float.NaN)
@@ -208,7 +214,7 @@ public partial class Game : MonoBehaviour
         float ratio = Mathf.Max(0, t.hp / t.max);
         float off = t.rock ? .8f : .3f, hx = t.x - (t.x - sx) / l * off, hz = t.z - (t.z - sz) / l * off, hy = t.rock ? .9f : 1.25f;
         fx.Flare(hx, hy, hz, lucky ? 0xffd23f : t.rock ? 0xffe2b0 : 0xffe8c0, lucky ? 1.8f : t.rock ? 1.2f : .9f, .2f); fx.Wave(hx, hz, t.rock ? 0xfff0d0 : 0xe8c890, lucky ? 1.8f : 1.1f);
-        t.barT = 3; t.bump = 1; me.kick = power; me.stop = lucky ? .11f : .06f;
+        t.barT = t.healT = 3; t.bump = 1; me.kick = power; me.stop = lucky ? .11f : .06f;
         if (t.rock)
         {
             t.sqV += 2.6f * power; fx.Shards(hx, hy, hz, t.mat, lucky ? 8 : 5, 2.6f, .04f, .1f); fx.Burst(hx, hy, hz, fx.sparkMat, lucky ? 16 : 9, 4); fx.Dust(hx, hy, hz, 3, 0x9a9288, .55f, .15f);
@@ -243,7 +249,7 @@ public partial class Game : MonoBehaviour
     {
         bool gold = t.gold > 0; if (gold) { GoldEnd(t, true); S.dx["g"] = State.Get(S.dx, "g") + 1; }
         string it = t.Kd.item; long c = (long)(20 * DIST[t.d].val * 3);
-        S.coins += c; S.run += c; S.life += c;
+        Earn(c);
         for (int i = 0; i < 20; i++) Spill(it, t.x + rnd(-.5f, .5f), rnd(.3f, .6f), t.z + rnd(-.5f, .5f), DIST[t.d].val);
         for (int i = 0; i < 5; i++) Spill("gem", t.x + rnd(-.5f, .5f), rnd(.3f, .6f), t.z + rnd(-.5f, .5f), 1);
         HUD.Toast((gold ? "GOLDEN " : "Lucky ") + (t.rock ? "vein" : t.herb ? "herb" : "tree") + "! 20 more, 5 gems and " + Rules.N(c) + " coins", 6); HUD.Coins(c); Sfx("power");
@@ -336,6 +342,7 @@ public partial class Game : MonoBehaviour
         else if (Input.GetKeyDown(KeyCode.Space) && cine == null && hook == null && me.y <= .02f && me.stun <= 0) { me.vy = 8.2f; me.y = .02f; Sfx("step"); }
         if (Settings.Down("throw")) ThrowTool();
         if (Settings.Down("hook")) Grapple();
+        if (Input.GetKeyDown(KeyCode.L)) StartLoop();
         if (Input.GetKeyDown(KeyCode.T)) { if (BossReady) SpawnBoss(); else if (realm == "hunt") HuntCallBoss(); }
         if (Input.GetKeyDown(KeyCode.E)) Interact();
     }
@@ -389,7 +396,8 @@ public partial class Game : MonoBehaviour
         n.cls = o.cls; n.clsT = o.clsT; n.chT = o.chT; n.acorns = o.acorns + g; n.ach = o.ach; n.rebirths = o.rebirths + 1; n.ch = o.ch;
         n.life = o.life; n.total = o.total; n.mined = o.mined; n.picked = o.picked;
         o.dx.Remove("ratGone"); o.dx.Remove("goldGone"); o.dx.Remove("gomu"); o.dx.Remove("whaleCaught"); n.dx = o.dx; n.hunt = o.hunt; n.fish = o.fish; n.fishDex = o.fishDex; n.fishBest = o.fishBest; n.fishN = o.fishN;
-        n.pts = o.pts + g; n.bestW = Mathf.Max(o.bestW, o.lv["wood"]); n.bestM = Mathf.Max(o.bestM, o.lv["mine"]); n.herbOpen = o.herbOpen; n.herbSeen = o.herbSeen;
+        n.pts = o.pts + g; n.bestW = Mathf.Max(o.bestW, Rules.Depth("wood")); n.bestM = Mathf.Max(o.bestM, Rules.Depth("mine")); n.herbOpen = o.herbOpen; n.herbSeen = o.herbSeen;
+        foreach (var r in Data.REALMS) n.rec[r] = Rules.Best(r); // S is still the old run here
         n.coins = 150 * n.pk["head"]; // gold resets to 0; only the Head start perk grants coins
         S = n;
         CheckHerb(); ResetWorld(); Menu.Toggle(false); Travel("base", true);
@@ -402,6 +410,7 @@ public partial class Game : MonoBehaviour
         foreach (var t in wld.trees) { if (t.state != "up") wld.Grow(t); t.hp = t.max; t.barT = 0; }
         foreach (var t in wld.rocks) { if (t.state != "up") Revive(t); t.hp = t.max; t.barT = 0; }
         foreach (var t in wld.herbs) { if (t.state != "up") RegrowHerb(t); t.hp = t.max; t.barT = 0; }
+        ReLoop();
         vil.queue.Clear(); vil.Rebuild(); CosApply(); HerbGateSync();
     }
 
@@ -467,7 +476,7 @@ public partial class Game : MonoBehaviour
     void Tick(float dt)
     {
         if (me.ko) { me.ko = false; DoKO(); }
-        clock += dt; Shader.SetGlobalFloat("_TTWind", clock); Shader.SetGlobalVector("_TTHero", new Vector4(me.x, 0, -me.z, 0)); me.shake = Mathf.Max(0, me.shake - dt); denyT -= dt; Income.Tick(dt); Rules.OrderTick(dt);
+        clock += dt; Shader.SetGlobalFloat("_TTWind", clock); Shader.SetGlobalVector("_TTHero", new Vector4(me.x, 0, -me.z, 0)); me.shake = Mathf.Max(0, me.shake - dt); denyT -= dt; Income.Tick(dt); LoopTick(dt); Rules.OrderTick(dt);
         if ((streakT -= dt) <= 0) streak = 0; if ((comboT -= dt) <= 0) combo = 0;
         foreach (var bk in new List<string>(Rules.buffs.Keys)) { Rules.buffs[bk] -= dt; if (Rules.buffs[bk] <= 0) Rules.buffs.Remove(bk); }
         if ((saveT += dt) > 5) { saveT = 0; S.Save(); }
@@ -571,7 +580,7 @@ public partial class Game : MonoBehaviour
                 var t = aimT; bool lucky = Random.value < Rules.Lk(t.rl) + Rules.BonusLuck() + S.up["luck"] * .08f + S.pk[Data.Pre(t.rl) + "crit"] * .03f;
                 float dmg = Damage(t, lucky); t.hp -= dmg; me.shake = lucky ? .24f : .13f;
                 Sfx(t.rock ? "pick" : t.herb ? "snip" : "chop");
-                HUD.Floater((lucky ? "LUCKY! " : "") + "-" + (Mathf.Round(dmg * 10) / 10).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture), lucky ? Painter.Hex("#ffd23f") : Color.white, HUD.vw / 2 + rnd(-50, 50), HUD.vh * .47f, lucky ? 28 : 19, -70, 700, rnd(-40, 40));
+                HUD.Floater((lucky ? "LUCKY! " : "") + "-" + Rules.NF(dmg), lucky ? Painter.Hex("#ffd23f") : Color.white, HUD.vw / 2 + rnd(-50, 50), HUD.vh * .47f, lucky ? 28 : 19, -70, 700, rnd(-40, 40));
                 if (t.boss) { BossHit(bs, lucky, dmg); if (t.hp <= 0) BossDie(); }
                 else if (t.minion) MinionDie((Minion)t);
                 else
@@ -605,15 +614,15 @@ public partial class Game : MonoBehaviour
         }
         sellReady = realm != "base" && S.Bag() > 0 && hypot(me.x, me.z) < 6 && !menu;
         nearSt = null; if (realm == "base" && !menu) foreach (var q in vil.STATIONS) if (hypot(me.x - q.x, me.z - q.z) < q.r) { nearSt = q; break; }
-        HUD.prompt = sellReady ? "Sell all your resources for " + Pay() + " gold, press E" : nearSt != null ? "Press E: " + nearSt.n + (nearSt.id == "orders" && Rules.OrdersReady() > 0 ? " (" + Rules.OrdersReady() + " ready)" : "") : null;
+        HUD.prompt = sellReady ? "Sell all your resources for " + Rules.N(Pay()) + " gold, press E" : nearSt != null ? "Press E: " + nearSt.n + (nearSt.id == "orders" && Rules.OrdersReady() > 0 ? " (" + Rules.OrdersReady() + " ready)" : "") : null;
         if (realm == "hunt" && !menu && hypot(me.x, me.z - MARKET_Z) < 5.8f) { long hv = HuntSellValue(false); HUD.prompt = hv > 0 ? "Sell your spare loot for " + Rules.N(hv) + " gold, press E" : "Hunter's market: keeps what armor and food still need"; }
         EasterPrompt();
         cartT -= dt;
         if (S.up["cart"] > 0 && S.Bag() >= S.Cap() && cartT <= 0 && hypot(me.x, me.z) >= 6)
         {
-            float rr = .5f + .125f * S.up["cart"]; int c = Mathf.RoundToInt(Pay() * rr), n = S.Bag();
+            float rr = .5f + .125f * S.up["cart"]; long c = Rules.Sat(Pay() * (double)rr); int n = S.Bag();
             foreach (var kv in S.inv) S.mat[kv.Key] = State.Get(S.mat, kv.Key) + kv.Value; vil.Deliver(new Dictionary<string, int>(S.inv), new Vector2(me.x, me.z));
-            foreach (var key in new List<string>(S.inv.Keys)) S.inv[key] = 0; S.extra = 0; Earn(c); cartT = 4; Sfx("sell", n); HUD.Floater("Cart sold " + n + " for " + c, Painter.Hex("#9fe8ff"), HUD.vw / 2, HUD.vh * .5f, 26, -80, 1500);
+            foreach (var key in new List<string>(S.inv.Keys)) S.inv[key] = 0; S.extra = 0; Earn(c); cartT = 4; Sfx("sell", n); HUD.Floater("Cart sold " + n + " for " + Rules.N(c), Painter.Hex("#9fe8ff"), HUD.vw / 2, HUD.vh * .5f, 26, -80, 1500);
         }
         GoldTick(dt); EasterTick(dt); HerbGateTick(dt); OrbTick(dt); CrewTick(dt); PetTick(dt); BossTick(dt); ThrowTick(dt); FishTick(dt); CatchTick(dt);
         // portals

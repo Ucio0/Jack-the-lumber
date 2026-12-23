@@ -201,7 +201,7 @@ public partial class Game
                 foreach (var t in list)
                     if (!o.got.Contains(t) && ToolOf(t) == o.tool && t.state == "up" && t.g.gameObject.activeSelf && Open(t.d) && !Blocked(t) && hypot(t.x - q.x, t.z - q.z) < (t.rock ? 1.3f : .8f * t.s) + (o.phase == 2 ? .35f : 0) && q.y < (t.rock ? 1.8f : t.herb ? 2.2f : 6))
                     {
-                        hit = true; o.got.Add(t); t.hp -= dmg * .5f; Sfx(t.rock ? "pick" : t.herb ? "snip" : "chop"); // a throw is 1.1x a swing on trees, rocks and herbs, 2.2x on enemies
+                        hit = true; o.got.Add(t); t.hp -= dmg * .5f; t.healT = 3; Sfx(t.rock ? "pick" : t.herb ? "snip" : "chop"); // a throw is 1.1x a swing on trees, rocks and herbs, 2.2x on enemies
                         if (t.herb) { HerbStrike(t, false); if (t.hp <= 0) HerbCut(t, true); }
                         else { Strike(t, false, q.x, q.z); if (t.hp <= 0) { if (t.rock) Shatter(t); else Fell(t, true); } }
                         break;

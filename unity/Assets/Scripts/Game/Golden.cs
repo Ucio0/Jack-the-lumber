@@ -47,7 +47,7 @@ public partial class Game
     // the coins a felled tree or broken rock is worth, popping up where you look
     void CoinPop(Node t)
     {
-        var inv = new Dictionary<string, int> { { t.Kd.item, DropCount(t) } }; int v = Rules.Pay(inv);
+        var inv = new Dictionary<string, int> { { t.Kd.item, DropCount(t) } }; long v = Rules.Pay(inv);
         if (v > 0) HUD.Floater("+" + Rules.N(v), Painter.Hex("#ffe38a"), HUD.vw / 2 + rnd(-90, 90), HUD.vh * .56f, 18 + Mathf.Min(14, Mathf.Log10(v + 1) * 5), -90, 1000, rnd(-30, 30));
     }
 

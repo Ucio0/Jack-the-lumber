@@ -241,7 +241,8 @@ public partial class Game
     // ---------- damage
     float HuntDmg(bool lucky)
     {
-        float d = Damage("wood", lucky) / (S.cls == "lumberjack" ? 1.15f : 1) * (S.cls == "skinner" ? 1.15f : 1);
+        float d = Damage("wood", lucky) / (float)Rules.EdgeMul() / // Endless edge is for the districts only
+             (S.cls == "lumberjack" ? 1.15f : 1) * (S.cls == "skinner" ? 1.15f : 1);
         return d * (1 + Rules.Pot("p_f1", .20f) + Rules.Pot("p_f4", .15f));
     }
     void HuntHurt(float d, float fx_, float fz, float kb = 8)

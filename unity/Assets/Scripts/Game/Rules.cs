@@ -105,7 +105,7 @@ public static partial class Data
         {"orc",("Orc","+8% damage",new Dictionary<string,float>{{"dmg",.08f}})},
         {"dwarf",("Dwarf","+6% damage, +4% extra drops",new Dictionary<string,float>{{"dmg",.06f},{"drop",.04f}})},
         {"elf",("Elf","+7% walk speed, +5% swing speed",new Dictionary<string,float>{{"walk",.07f},{"swing",.05f}})}};
-    public static readonly Dictionary<string, string> UIC = new Dictionary<string, string> { { "rod", "rod" },
+    public static readonly Dictionary<string, string> UIC = new Dictionary<string, string> { { "rod", "rod" }, { "e_edge", "sword" }, { "e_trade", "moneybag" }, { "e_crew", "people" },
         {"axe","axe"},{"pick","pick"},{"swing","bolt"},{"luck","target"},{"bonus","gem"},{"bag","bag"},{"boots","boots"},{"hp","heart"},{"reach","magnet"},{"luckorb","clover"},{"grapcd","hook"},{"grapr","chain"},
         {"long","hourglass"},{"sickle","sickle"},{"press","herb"},{"compost","seeds"},{"satchel","bag"},{"saw","saw"},{"cart","cart"},{"smelt","flame"},{"seeds","seeds"},{"geo","compass"},{"beaver","beard"},{"mole","worker"},{"train","scroll"},{"thrdmg","sword"},{"thrcd","hourglass"},{"boom","burst"},{"crewpay","coin"},{"crewstr","worker"},{"carry","crate"}};
     public const int HOUSEMAX = 8, HCMAX = 6, WMAX = 16, SMAX = 12;
@@ -135,7 +135,7 @@ public static partial class Data
         ("When the pigs fly","Pet your boar 30 times in a row, sending it flying",S=>Game.petFlew=="boar",1000),
         ("Well there goes one life","Pet your cat 30 times in a row, sending it flying",S=>Game.petFlew=="cat",1000),
         ("What the dog doin","Pet your dog 30 times in a row, sending it flying",S=>Game.petFlew=="dog",1000),
-        ("Green fingers","Cut 1 herb",S=>S.picked>=1,100),("Herbalist","Cut 500 herbs",S=>S.picked>=500,5000),("Master alchemist","Clear all 10 herb districts",S=>S.lv["herb"]>=10,250000),
+        ("Green fingers","Cut 1 herb",S=>S.picked>=1,100),("Herbalist","Cut 500 herbs",S=>S.picked>=500,5000),("Master alchemist","Clear all 10 herb districts",S=>Rules.Depth("herb")>=10,250000),
         ("THEY CAN DO THAT?","Pet your salamander 30 times in a row, sending it flying",S=>Game.petFlew=="salamander",1000),
         ("Master angler","Catch every kind of fish",S=>S.fishDex.Count>=Fish.ALL.Length,25000),
         ("where is Daniel?","Shoot Daniel from the ballista",S=>S.daniel>0||State.Get(S.dx,"danielDone")>0,1000),
@@ -216,15 +216,15 @@ public static partial class Rules
     public static float FgX(string rl) { return F(rl).x; }
     static bool Any(string sl) { return GOn("lj", sl) || GOn("mn", sl) || GOn("bt", sl); }
     public static float Lk(string rl) { return F(rl).luck + (Any("hat") ? .03f : 0) + Pot("p_luck", .2f); }
-    public static int HideHp() { int best = Mathf.Clamp(Mathf.Max(S.lv["wood"], S.lv["mine"]) - 1, 0, 14); return S.up["hp"] * Mathf.RoundToInt(6 * (1 + .1f * best)); }
+    public static int HideHp() { int best = Mathf.Max(0, Mathf.Max(Depth("wood"), Depth("mine")) - 1); return S.up["hp"] * Mathf.RoundToInt(6 * (1 + .1f * best)); }
     public static int GearHp() { return HideHp() + (Any("shirt") ? 12 : 0) + (Sea() == 3 ? 10 : 0) + Mathf.RoundToInt(ArtB("hp") * 100); }
     public static float GearWalk() { return (Any("shoes") ? .05f : 0) + (Sea() == 0 ? .05f : 0) + Pot("p_swift", .3f) + Pot("p_f0", .15f); }
     public static bool CanCorrupt(string rl) { return Fg(rl) >= 6; }
     public static float Hs() { return 1 + .35f * S.rebirths; }
     public static int AchN() { return S.ach.Count; }
-    public static float Boost() { return (Sea() == 2 ? 1.05f : 1) * (1 + ArtB("sell")) * (1 + S.pk["gold"] * .15f) * (1 + AchN() * .02f) * (1 + Ab("sell")); }
-    public static int Pending() { return (int)Math.Floor(Math.Sqrt(S.run / 100.0)); }
-    public static int Cl() { return S.lv["wood"] + S.lv["mine"] + S.lv["herb"]; }
+    public static float Boost() { return (Sea() == 2 ? 1.05f : 1) * (1 + ArtB("sell")) * (1 + S.pk["gold"] * .15f) * (1 + AchN() * .02f) * (1 + Ab("sell")) * (float)TradeMul(); }
+    public static int Pending() { return (int)Math.Min(2000000000, Math.Floor(Math.Sqrt(S.run / 100.0) * (1 + EndlessBonus()))); }
+    public static int Cl() { int n = 0; foreach (var r in Data.REALMS) n += Mathf.Min(Data.Count(r), Depth(r)); return n; } // different districts cleared; Depth counts the endless ones too
     public static int Staff() { return S.wk.Count; }
 
     // ---------- crew
@@ -246,7 +246,7 @@ public static partial class Rules
     public static float DutyOf(Worker w, float bf) { float mw = WorkSeconds(w), rt = (bf * 14 + (1 - bf) * 45) / (w.tr == 0 ? 1.5f : 1); return mw / (mw + rt); }
     public static float WkRate(Worker w, int ri, float bf)
     {
-        return .09f * (1 + ri * .5f) * (1 + .1f * (w.str - 1) + RoofB(2) + S.up["crewstr"] * .05f) * (1 + .07f * ProfLv(w, ri)) * DutyOf(w, bf) * (1 + Pot("p_morale", .05f)) * Boost() * (1 + S.up["train"] * .2f + S.pk["meals"] * .08f + RoofB(0)) * (1 + S.pk["dream"] * .25f) * (1 + RoofB(1)) * (1 + S.up["crewpay"] * .08f) * (1 + S.pk["wages"] * .06f) * (1 + Ab("crew")) * (1 + Pot("p_crew", .5f)) * (S.pet == "cat" ? 1.05f : 1);
+        return (float)(CrewVal(Wrl(w), ri) * CrewMul()) * .09f * (1 + .1f * (w.str - 1) + RoofB(2) + S.up["crewstr"] * .05f) * (1 + .07f * ProfLv(w, ri)) * DutyOf(w, bf) * (1 + Pot("p_morale", .05f)) * Boost() * (1 + S.up["train"] * .2f + S.pk["meals"] * .08f + RoofB(0)) * (1 + S.pk["dream"] * .25f) * (1 + RoofB(1)) * (1 + S.up["crewpay"] * .08f) * (1 + S.pk["wages"] * .06f) * (1 + Ab("crew")) * (1 + Pot("p_crew", .5f)) * (S.pet == "cat" ? 1.05f : 1);
     }
     static readonly Dictionary<string, float[]> GLOVB = new Dictionary<string, float[]> { { "leather", new float[] { 0, 0 } }, { "ember", new float[] { .05f, 0 } }, { "forest", new float[] { .05f, .03f } }, { "midnight", new float[] { .1f, .05f } } };
     static readonly Dictionary<string, float[]> ROOFB = new Dictionary<string, float[]> { { "terra", new float[] { 0, 0, 0, 0 } }, { "slate", new float[] { .05f, .05f, 0, .1f } }, { "moss", new float[] { .08f, .08f, .05f, .15f } }, { "royal", new float[] { .12f, .12f, .1f, .2f } } };
@@ -273,13 +273,12 @@ public static partial class Rules
     public static int Beds() { int h = Mathf.Min(Data.HOUSEMAX, S.houses); return h > 0 ? (2 + S.hc / 2) * h + S.pk["beds"] : 0; }
     public static int Pseq(int n) { return n < Data.PSEQ.Length ? Data.PSEQ[n] : Mathf.RoundToInt(Data.PSEQ[5] * Mathf.Pow(1.5f, n - 5)); }
     public static int Pcost(Perk q) { return Pseq(S.pk[q.k]) * q.c; }
-    public static long Price(ShopItem s) { return (long)Math.Ceiling(s.c * Math.Pow(s.m, S.up[s.k])); }
+    public static long Price(ShopItem s) { return Sat(Math.Ceiling(s.c * Math.Pow(s.m, S.up[s.k]))); }
     public static int bulk = 1; // 1, 10 or 0 for max
-    public static int Limit(ShopItem s) { return s.max > 0 ? s.max : 1000000000; }
     public static (int n, long cost) Plan(ShopItem s)
     {
         int lv = S.up[s.k], n = 0; long coins = S.coins, cost = 0; int want = bulk == 0 ? 1000000000 : bulk, top = Limit(s);
-        while (n < want && lv < top) { long c = (long)Math.Ceiling(s.c * Math.Pow(s.m, lv)); if (c > coins) break; coins -= c; cost += c; lv++; n++; }
+        while (n < want && lv < top) { long c = Sat(Math.Ceiling(s.c * Math.Pow(s.m, lv))); if (c > coins) break; coins -= c; cost += c; lv++; n++; }
         return (n, cost);
     }
     public static bool Buy(ShopItem s) { var p = Plan(s); if (p.n == 0) return false; S.coins -= p.cost; S.up[s.k] += p.n; return true; }
@@ -307,12 +306,12 @@ public static partial class Rules
     }
 
     // pay for a district sale
-    public static int Pay(Dictionary<string, int> inv, float extra = 0)
+    public static long Pay(Dictionary<string, int> inv, float extra = 0)
     {
         bool ore = false, herb = false; int n = 0; foreach (var kv in inv) { if (kv.Value > 0 && Data.IsHerb(kv.Key)) herb = true; else if (Data.ITEMS[kv.Key].ore) ore = true; n += kv.Value; }
         // any herbs in the pack sell it as a herb load; an empty ore entry must not turn it into an ore sale
         if (herb) ore = false;
-        return Mathf.RoundToInt((n + extra) * (1 + S.up[herb ? "press" : ore ? "smelt" : "saw"] * .25f) * (1 + S.pk[herb ? "hmarket" : ore ? "mmarket" : "wmarket"] * .15f) * (S.cls == (herb ? "botanist" : ore ? "miner" : "lumberjack") ? 1.1f : 1) * (Buff("double") ? 2 : 1) * (1 + Pot("p_gold", .5f)) * Boost());
+        return Sat(Math.Round((double)(n + extra) * (1 + S.up[herb ? "press" : ore ? "smelt" : "saw"] * .25f) * (1 + S.pk[herb ? "hmarket" : ore ? "mmarket" : "wmarket"] * .15f) * (S.cls == (herb ? "botanist" : ore ? "miner" : "lumberjack") ? 1.1f : 1) * (Buff("double") ? 2 : 1) * (1 + Pot("p_gold", .5f)) * Boost()));
     }
 
     // ---------- materials (stations and forge)

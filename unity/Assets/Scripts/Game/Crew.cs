@@ -197,7 +197,7 @@ public partial class Game
                 if (b.haul && b.load != null)
                 {
                     w.st = "Hauling to the depot"; Go(0, 0);
-                    if (hypot(b.x, b.z) < 4) { int hc = Rules.Pay(b.load, b.extra); Earn(hc); w.earned += hc; foreach (var kv in b.load) S.mat[kv.Key] = State.Get(S.mat, kv.Key) + kv.Value; vil.Deliver(b.load, new Vector2(b.x, b.z)); Unload(b); FillBag(b); }
+                    if (hypot(b.x, b.z) < 4) { long hc = Rules.Pay(b.load, b.extra); Earn(hc); w.earned += hc; foreach (var kv in b.load) S.mat[kv.Key] = State.Get(S.mat, kv.Key) + kv.Value; vil.Deliver(b.load, new Vector2(b.x, b.z)); Unload(b); FillBag(b); }
                 }
                 else
                 {
@@ -232,7 +232,7 @@ public partial class Game
                         {
                             b.work = 0; var K = tg.Kd; if (b.load == null) b.load = new Dictionary<string, int>();
                             b.load[K.item] = State.Get(b.load, K.item) + K.drops; b.slots++;
-                            b.extra += ITEMS[K.item].v * K.drops * (DIST[tg.d].val * (1 + .06f * prof) * (1 + .04f * (w.str - 1)) - 1);
+                            b.extra += ITEMS[K.item].v * K.drops * (DIST[tg.d].val * (float)Rules.CrewMul() * (1 + .06f * prof) * (1 + .04f * (w.str - 1)) - 1);
                             if (b.slots < CarryCap() && Random.value < .06f) { b.load["gem"] = State.Get(b.load, "gem") + 1; b.slots++; }
                             StartPick(b, tg, K.item);
                             if (tg.herb) HerbCut(tg, false, true); else if (tg.rock) Shatter(tg, false, true); else { Fell(tg); tg.carried = true; }

@@ -11,7 +11,7 @@ public partial class Game
     public const int SICKLE = 5; // tool number (0 axe, 1 pickaxe)
     public const int NEED_PTS = 50, NEED_BOSSES = 5;
     public static int ToolOf(Node t) { return t.herb ? SICKLE : t.rock ? 1 : 0; }
-    public static string RelicName(int gi) { return DIST[gi].n + " " + RELIC_N[gi % 6]; }
+    public static string RelicName(int gi) { return DIST[gi].bn + " " + RELIC_N[gi % 6]; }
 
     // ---------- unlocking
     static bool HerbReady() { return S.rebirths >= 1 && S.pts >= NEED_PTS && S.bestW >= NEED_BOSSES && S.bestM >= NEED_BOSSES; }
@@ -95,7 +95,7 @@ public partial class Game
     {
         float dx = t.x - me.x, dz = t.z - me.z, l = hypot(dx, dz); if (l == 0) l = 1;
         float power = lucky ? 1.7f : 1; me.fovK = Mathf.Max(me.fovK, power); me.kick = power * .7f; me.stop = lucky ? .09f : .045f;
-        t.barT = 3; t.bump = 1; t.bendV += 2.4f * power;
+        t.barT = t.healT = 3; t.bump = 1; t.bendV += 2.4f * power;
         t.axis = Quaternion.AngleAxis(-t.rotY * Mathf.Rad2Deg, Vector3.up) * V(dz / l, 0, -dx / l);
         int col = t.Kd.col; float hx = t.x - dx / l * .3f, hz = t.z - dz / l * .3f;
         fx.Flare(hx, .8f, hz, lucky ? 0xffd23f : col, lucky ? 1.4f : .8f, .18f); fx.Wave(hx, hz, col, lucky ? 1.5f : .9f);

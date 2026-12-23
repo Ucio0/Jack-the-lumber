@@ -133,7 +133,7 @@ public partial class Game
     string PetRealm { get { return petKind == "dog" ? "wood" : petKind == "boar" ? "mine" : petKind == "salamander" ? "herb" : null; } }
     float PetDamage(string rl)
     {
-        return .7f * (1 + S.up[Data.ToolUp(rl)] * .8f) * (1 + Rules.Ab("dmg")) * (1 + Rules.GearDmg(rl)) * (1 + Rules.FgDmg(rl));
+        return .7f * (float)Rules.EdgeMul() * (1 + S.up[Data.ToolUp(rl)] * .8f) * (1 + Rules.Ab("dmg")) * (1 + Rules.GearDmg(rl)) * (1 + Rules.FgDmg(rl));
     }
 
     // what the pet picks up once its target gives way
@@ -247,7 +247,7 @@ public partial class Game
     }
     void PetStrike(Node t, float dmg, string sound)
     {
-        t.hp -= dmg; Sfx(sound, Near(t));
+        t.hp -= dmg; t.healT = 5; Sfx(sound, Near(t));
         float f0 = me.fovK, k0 = me.kick, s0 = me.stop;
         if (t.herb) HerbStrike(t, false); else Strike(t, false, pet.x, pet.z);
         me.fovK = f0; me.kick = k0; me.stop = s0;

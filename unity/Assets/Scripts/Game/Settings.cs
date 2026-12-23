@@ -32,7 +32,7 @@ public static class Settings
     {
         var S = Game.S; if (on == free || S == null) return;
         if (on) { real = Bal.Of(S); free = true; TopUp(S); }
-        else { free = false; if (real != null) real.To(S); real = null; S.Save(); }
+        else { free = false; if (real != null) real.To(S); real = null; S.Save(); if (Rules.testLp.Count > 0) { Rules.testLp.Clear(); Game.I.ReLoop(); } }
     }
     // called every frame while the switch is on
     public static void TopUp(State S)
