@@ -116,10 +116,10 @@ public static partial class Data
         {"First cut","tree"},{"Lumberjack","axe"},{"Forester","tree"},{"Woodland hero","log"},{"Pebble pusher","stone"},{"Quarryman","pick"},{"Deep miner","gem"},{"Rock hound","iron"},
         {"Pocket money","coin"},{"First sale","cart"},{"Merchant","moneybag"},{"Tycoon","trophy"},{"Millionaire","trophy"},{"Hired hand","worker"},{"Crew boss","people"},{"Five axes","axe"},{"Five picks","pick"},
         {"Homeowner","home"},{"Village","people"},{"Fifth house","home"},{"Full village","trophy"},{"Jeweller's friend","ring"},{"Forged","anvil"},{"Gear up","cap"},{"Full kit","shirt"},{"Pet owner","dog"},
-        {"When the pigs fly","flyboar"},{"Well there goes one life","flycat"},{"What the dog doin","flydog"},{"THEY CAN DO THAT?","flysalamander"},{"where is Daniel?","o7"},{"MODS!","mop"},{"W ad xdd","ratone"},{"almost... but different","almost"},{"one pieceᵒᶠ ᵍᵘᵐ","strawhat"},
+        {"When the pigs fly","flyboar"},{"Well there goes one life","flycat"},{"What the dog doin","flydog"},{"THEY CAN DO THAT?","flysalamander"},{"where is Daniel?","o7"},{"MODS!","mop"},{"W ad xdd","ratone"},{"almost... but different","almost"},{"one pieceᵒᶠ ᵍᵘᵐ","strawhat"},{"TATAKAE","tatakae"},
         {"Green fingers","herb"},{"Herbalist","sickle"},{"Master alchemist","cauldron"},
         {"Pathfinder","compass"},{"Trailblazer","boots"},{"Halfway there","map"},{"Deep delver","compass"},{"Valley master","trophy"},{"Reborn","acorn"},{"Master angler","fish"},{"When to fish","whale"},{"Relic hunter","urn"},{"Rebirth three times","acorn"},{"Acorn hoarder","acorn"}};
-    public static bool HiddenAch(string n) { return n == "When the pigs fly" || n == "Well there goes one life" || n == "What the dog doin" || n == "THEY CAN DO THAT?" || n == "where is Daniel?" || n == "MODS!" || n == "W ad xdd" || n == "almost... but different" || n == "one pieceᵒᶠ ᵍᵘᵐ"; }
+    public static bool HiddenAch(string n) { return n == "When the pigs fly" || n == "Well there goes one life" || n == "What the dog doin" || n == "THEY CAN DO THAT?" || n == "where is Daniel?" || n == "MODS!" || n == "W ad xdd" || n == "almost... but different" || n == "one pieceᵒᶠ ᵍᵘᵐ" || n == "TATAKAE"; }
     public static string AchIcon(string n) { string k; return ACH_ICON.TryGetValue(n, out k) ? k : "trophy"; }
     public static readonly (string n, string d, Func<State, bool> ok, int c)[] ACH = {
         ("First cut","Fell 1 tree",S=>S.total>=1,25),("Lumberjack","Fell 50 trees",S=>S.total>=50,100),("Forester","Fell 300 trees",S=>S.total>=300,600),
@@ -143,7 +143,8 @@ public static partial class Data
         ("When to fish","Catch the whale",S=>State.Get(S.dx,"whale")>0,5000),
         ("W ad xdd","Give a CowRed to the lost rat",S=>State.Get(S.dx,"ratone")>0,3000),
         ("one pieceᵒᶠ ᵍᵘᵐ","Eat the Gomu Gomu",S=>State.Get(S.dx,"gomu")>0,3000),
-        ("almost... but different","Help Gold find his master",S=>State.Get(S.dx,"gold")>0,3000)};
+        ("almost... but different","Help Gold find his master",S=>State.Get(S.dx,"gold")>0,3000),
+        ("TATAKAE","Get close to the wall and see who looks over it",S=>State.Get(S.dx,"colossusSeen")>0,3000)};
 }
 
 // The bonus and cost formulas, word for word from index.html.
