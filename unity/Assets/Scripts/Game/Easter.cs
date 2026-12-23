@@ -91,7 +91,7 @@ public partial class Game
         foreach (var sh in new[] { xqShL, xqShR }) { Kit.Box(sh, .22f, .42f, .22f, Kit.Flat(0x2a4fc8), 0, -.2f, 0); var el = Sc.Group(0, -.4f, 0, sh); Kit.Box(el, .16f, .42f, .16f, Kit.Flat(0xf2dccf), 0, -.2f, 0); Sc.Ball(.09f, Kit.Flat(0xf2dccf), 0, -.44f, 0, el); if (sh == xqShL) xqElL = el; else xqElR = el; }
         xqBubble = Label.Make(" ", xqHead, new Vector3(0, .75f, 0), .6f); xqBubble.Set("", Color.white);
         Label.Make("Streamer", xqHead, new Vector3(0, 1.15f, 0), .45f);
-        BuildGomu();
+        BuildGomu(); BuildColossus();
     }
 
     public static void EasterCollide(System.Action<float, float, float> push)
@@ -110,6 +110,7 @@ public partial class Game
         RatTick(dt);
         if (goG == null) BuildRoach(); RoachTick(dt);
         ratHop = Mathf.Max(0, ratHop - dt); ratBody.At(0, Mathf.Abs(Mathf.Sin(ratHop * 14)) * .25f * Mathf.Min(1, ratHop), 0); ratG.RotY(Mathf.Atan2(me.x - RAT.x, me.z - RAT.z) * (hypot(me.x - RAT.x, me.z - RAT.z) < 10 ? 1 : 0) + Mathf.Sin(clock * .8f) * .2f);
+        ColossusTick(dt);
         if (ez != null) EzTick(dt);
         bool daniel = S.daniel == 0; if (daniel && danFly && ez == null) { danFly = false; danG.SetParent(eRail, false); danG.localRotation = Quaternion.AngleAxis(180, new Vector3(0, 1, 1).normalized); danG.Sc1(.9f); danG.localPosition = new Vector3(0, .3f, -.3f); }
         if (ez == null || ez.kind != 1) { danG.Vis(daniel); danTag.Vis(daniel); }
@@ -326,6 +327,7 @@ public partial class Game
         }
         else if (z.kind == 5) BrewTick(z, dt);
         else if (z.kind == 6) GomuTick(z, dt);
+        else if (z.kind == 8) ColossusEz(z, dt);
         else if (z.kind == 4)
         {   // the whale is landed: close up on the fisherman's face
             Vector3 head = V(Fish.HUT.x + .2f, 1.95f, Fish.HUT.y - .08f), end = head + V(0, -.02f, 1.05f - Mathf.Max(0, t - 1.2f) * .03f);
