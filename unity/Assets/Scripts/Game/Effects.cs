@@ -82,19 +82,15 @@ public class Points
     }
 }
 
-// Seasonal weather (pollen, dust, leaves, snow) and the warm motes around the player.
+// Seasonal weather (petals, leaves, snow) and butterflies around the player.
 public class Weather
 {
-    const int PN = 220; readonly Points pts, motes; readonly float[] ph = new float[PN];
-    Data.Season s; const int MN = 110;
+    const int PN = 220; readonly Points pts; readonly float[] ph = new float[PN];
+    Data.Season s;
     // butterflies flutter around the hero in spring and summer
     const int BN = 4; readonly Spr[] fly = new Spr[BN]; readonly Texture2D[] flap = new Texture2D[6]; readonly float[] fph = new float[BN]; readonly Vector3[] fpos = new Vector3[BN];
-    // a bird crossing the sky now and then
-    readonly Spr bird; readonly Texture2D bUp, bDn; float birdT = 12, birdU = -1; Vector3 birdA, birdB;
     public Weather()
     {
-        bUp = BirdTex(true); bDn = BirdTex(false);
-        bird = Spr.Make(bUp, false, true); bird.color = Painter.Hex("#2a2a30"); bird.size = 1.4f; bird.t.gameObject.SetActive(false);
         for (int i = 0; i < flap.Length; i++) flap[i] = ButterflyTex(Mathf.Lerp(.4f, 1, i / (flap.Length - 1f)));
         var bcol = new[] { 0xffa0c8, 0xffd23f, 0xa8d8ff, 0xffffff, 0xff9a4a };
         for (int i = 0; i < BN; i++)
@@ -105,11 +101,6 @@ public class Weather
         pts = new Points(PN, Tex.dot, false);
         for (int i = 0; i < PN; i++) { pts.pos[i] = V(rnd(-20, 20), rnd(0, 14), rnd(-20, 20)); ph[i] = rnd(0, TAU); }
         pts.mat.SetFloat("_Opacity", .9f); pts.mat.SetFloat("_Size", .2f);
-        // drifting pollen near the player: additive, bright
-        var p = new Painter(64, 64); p.RadialRect(32, 32, 0, 32, 0, 0, 64, 64, new[] { 0f, 1f }, new[] { Painter.Hex("#fff"), Painter.Hex("#fff0") });
-        motes = new Points(MN, Tex.Make(p), true);
-        motes.mat.SetColor("_Color", new Color(2.2f, 1.6f, .8f).gamma); motes.mat.SetFloat("_Size", .06f); motes.mat.SetFloat("_Fog", 1);
-        for (int i = 0; i < MN; i++) motes.pos[i] = V(rnd(-12, 12), rnd(.2f, 6), rnd(-12, 12));
     }
     public void Season(Data.Season S_)
     {
@@ -120,8 +111,9 @@ public class Weather
     public void Tick(float dt, bool on, Vector3 me)
     {
         float clock = Game.clock;
-        pts.t.Vis(on);
-        if (on && s != null)
+        bool fall = on && s != null && s.n != "Summer"; // petals, leaves and snow; summer only had pollen-like specks
+        pts.t.Vis(fall);
+        if (fall)
         {
             for (int i = 0; i < PN; i++)
             {
@@ -134,15 +126,6 @@ public class Weather
             }
             pts.Upload();
         }
-        for (int i = 0; i < MN; i++)
-        {
-            var p = motes.pos[i];
-            p.x = me.x + Mod(p.x - me.x + Mathf.Sin(clock * .4f + i) * dt * .3f + 36, 24) - 12;
-            p.z = me.z + Mod(p.z - me.z + dt * .15f + 36, 24) - 12;
-            p.y += Mathf.Sin(clock + i) * dt * .08f;
-            motes.pos[i] = p;
-        }
-        motes.Upload(); SkyLife(dt, on, me);
         bool bf = on && s != null && (s.n == "Spring" || s.n == "Summer") && Game.realm != "mine";
         for (int i = 0; i < BN; i++)
         {
@@ -172,21 +155,6 @@ public class Weather
         }
         p.Line(32, 22, 32, 52, 3, Painter.Hex("#2a1a10"));
         return Tex.Make(p);
-    }
-    static Texture2D BirdTex(bool up)
-    {
-        var p = new Painter(64, 64); var c = Painter.Hex("#ffffff"); float y = up ? 14 : 46;
-        p.Line(32, 32, 6, y, 5, c); p.Line(32, 32, 58, y, 5, c); p.Line(32, 32, 32, 38, 7, c);
-        return Tex.Make(p);
-    }
-    void SkyLife(float dt, bool on, Vector3 me)
-    {
-        float clock = Game.clock;
-        bool bo = on && Game.realm != "mine";
-        if (birdU < 0) { if (bo && (birdT -= dt) <= 0) { birdT = rnd(25, 50); birdU = 0; float a = rnd(0, TAU); birdA = V(me.x + Mathf.Cos(a) * 60, rnd(22, 34), me.z + Mathf.Sin(a) * 60); birdB = V(me.x - Mathf.Cos(a) * 60 + rnd(-20, 20), birdA.y + rnd(-4, 4), me.z - Mathf.Sin(a) * 60); Snd.Play("bird"); } else { bird.t.gameObject.SetActive(false); return; } }
-        birdU += dt / 14; bird.t.gameObject.SetActive(true); bird.t.localPosition = Vector3.Lerp(birdA, birdB, birdU) + V(0, Mathf.Sin(birdU * 40) * .4f, 0);
-        bird.SetMap(Mathf.Sin(clock * 9) > 0 ? bUp : bDn); if (birdU > .5f && birdU - dt / 14 <= .5f) Snd.Play("bird");
-        if (birdU >= 1) birdU = -1;
     }
 }
 
