@@ -780,7 +780,7 @@ public partial class World
     public void SeasonTick(float dt, Vector3 me)
     {
         var S_ = SEAS[seaIdx]; float k = Mathf.Min(1, dt * .8f); bool isle = Game.realm == "isle", mine = Game.realm == "mine" || isle; // the isles have their own weather: always sunny
-        curHor = Vector3.Lerp(curHor, isle ? V(.80f, .88f, .93f) : S_.hor, k); curZen = Vector3.Lerp(curZen, isle ? V(.16f, .42f, .82f) : S_.zen, k); curCov += ((isle ? .35f : S_.cov) - curCov) * k;
+        curHor = Vector3.Lerp(curHor, isle ? V(.66f, .74f, .78f) : S_.hor, k); curZen = Vector3.Lerp(curZen, isle ? V(.16f, .42f, .82f) : S_.zen, k); curCov += ((isle ? .35f : S_.cov) - curCov) * k;
         skyMat.SetVector("_H", curHor); skyMat.SetVector("_Z", curZen); skyMat.SetFloat("_Cov", curCov);
         var E = ENV[Game.realm]; var f = C(E.fog); if (!mine) f = Color.Lerp(f, C(S_.fog), .7f); f = LoopFog(f, Game.realm);
         var fl = Color.Lerp(RenderSettings.fogColor.linear, f.linear, k); RenderSettings.fogColor = fl.gamma;

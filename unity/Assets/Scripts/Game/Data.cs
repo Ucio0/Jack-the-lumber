@@ -75,6 +75,8 @@ public static partial class Data
         new object[]{"Driftwood Beach",0,"beach",0xf0dcae}, new object[]{"Coral Cove",1,"coral",0xf6e0c8}, new object[]{"Palm Shore",0,"palm",0xf0d8a0}, new object[]{"Turtle Sands",1,"beach",0xf4e4b8}, new object[]{"Shipwreck Bay",1,"wreck",0xdcc8a0},
         new object[]{"Amber Dunes",2,"dune",0xeebc70}, new object[]{"Bamboo Jungle",3,"jungle",0xb8a468}, new object[]{"Monkey Ruins",3,"ruins",0xc0ac78}, new object[]{"Sunken Temple",5,"ruins",0xb0b090}, new object[]{"Jade Falls",4,"jungle",0xa0a868},
         new object[]{"Skull Rock",6,"wreck",0xc8bca8}, new object[]{"Volcano Beach",2,"ash",0x6a6060}, new object[]{"Serpent Ruins",5,"ruins",0xb8a888}, new object[]{"Golden Lagoon",6,"palm",0xffdc88}, new object[]{"The Lost City",7,"city",0xd8c49a}};
+    // pale sand in full sun glares: no channel goes above a sunlit, slightly damp beach
+    static int Sand(int c) { int r = c >> 16 & 255, g = c >> 8 & 255, b = c & 255, m = Mathf.Max(r, g, b), k = Mathf.Min(255, 208 * 255 / m); return r * k / 255 << 16 | g * k / 255 << 8 | b * k / 255; }
     public static string IsleTheme(int ri) { return (string)ISLES[ri][2]; }
 
     public static readonly Kind[] KINDS = {
@@ -120,7 +122,7 @@ public static partial class Data
         for (int i = 0; i < NH; i++)
             l.Add(new District { bn = HERB_DN[i], herb = true, k = i, ri = i, rl = "herb", goal0 = 24 + i * 8, hp0 = 14f * Mathf.Pow(1.42f, i) / HERBS[i].hp, val0 = 8 + 6 * i, reward0 = 200 * (2 + 3 * i) });
         for (int i = 0; i < NR; i++) // after the herbs, so the relics in older saves keep their places
-            l.Add(new District { bn = (string)ISLES[i][0], dig = true, k = (int)ISLES[i][1], col = (int)ISLES[i][3], ri = i, rl = "isle", goal0 = 8 + i * 2, hp0 = 8f * Mathf.Pow(1.19f, i) / LOOT[(int)ISLES[i][1]].hp, val0 = 4 + 4 * i, reward0 = 50 * (2 + 3 * i) });
+            l.Add(new District { bn = (string)ISLES[i][0], dig = true, k = (int)ISLES[i][1], col = Sand((int)ISLES[i][3]), ri = i, rl = "isle", goal0 = 8 + i * 2, hp0 = 8f * Mathf.Pow(1.19f, i) / LOOT[(int)ISLES[i][1]].hp, val0 = 4 + 4 * i, reward0 = 50 * (2 + 3 * i) });
         return l.ToArray();
     }
 
@@ -187,7 +189,7 @@ public static partial class Data
         {"mine",new Env{fog=0x8c7c70,dens=.019f,floor=0x8a8078,sun=2.7f}},
         {"herb",new Env{fog=0x8aa884,dens=.017f,floor=0xb8e0a0,sun=3.1f}},
         {"hunt",new Env{fog=0x86a584,dens=.016f,floor=0x9cc87c,sun=3.1f}},
-        {"isle",new Env{fog=0xb8dcec,dens=.0085f,floor=0xf4e2b8,sun=3.9f}}};
+        {"isle",new Env{fog=0x9ab0b8,dens=.0095f,floor=0xd4cec4,sun=3.1f}}};
     // leaf colour per kind per season
     public static readonly Vector3[][] LEAFK = {
         new[]{new Vector3(1.1f,1.25f,.9f),new Vector3(1,1,1),new Vector3(1.2f,.9f,.6f),new Vector3(2.1f,2.4f,2.8f)},

@@ -36,8 +36,8 @@ SubShader {
    if(_Center.w>0.){ float foam=edge*saturate(.55+.45*sin(d*8.-t*1.6+vnoise(p*3.)*4.))*smoothstep(_Center.w-.45,_Center.w-.05,d); c=lerp(c,float3(.93,.98,1.),saturate(foam*.8)); }
    if(_Center.w<0.){ // waves rolling in on the beach, and the far sea melting into the horizon
     float s=d+_Center.w, w=vnoise(p*.35+t*.12)*2.4+vnoise(p*2.)*.5, roll=pow(saturate(.5+.5*sin(s*1.15+t*.9+w)),7.);
-    float foam=max(roll*edge*.75,1.-smoothstep(.3,1.3+.7*sin(t*.9+w),s)); c=lerp(c,float3(.95,.99,1.),saturate(foam));
-    c=lerp(c,float3(.80,.88,.93),saturate((d-75.)/190.)); }
+    float foam=max(roll*edge*.75,1.-smoothstep(.3,1.3+.7*sin(t*.9+w),s)); c=lerp(c,float3(.84,.89,.90),saturate(foam));
+    c=lerp(c,float3(.66,.74,.78),saturate((d-75.)/190.)); }
    return float4(GammaToLinearSpace(saturate(c)),1); }
   ENDCG
  }
