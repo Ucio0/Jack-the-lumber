@@ -398,7 +398,7 @@ public partial class Game : MonoBehaviour
         Settings.SetFree(false); var o = S; var n = new State();
         n.cls = o.cls; n.clsT = o.clsT; n.chT = o.chT; n.acorns = o.acorns + g; n.ach = o.ach; n.ach.Remove(System.Array.FindIndex(ACH, a => a.n == PARROT_ACH).ToString()); /* the parrot is won anew every time */ n.rebirths = o.rebirths + 1; n.ch = o.ch;
         n.life = o.life; n.total = o.total; n.mined = o.mined; n.picked = o.picked; n.dug = o.dug;
-        o.dx.Remove("ratGone"); o.dx.Remove("goldGone"); o.dx.Remove("gomu"); o.dx.Remove("whaleCaught"); n.dx = o.dx; n.hunt = o.hunt; n.fish = o.fish; n.fishDex = o.fishDex; n.fishBest = o.fishBest; n.fishN = o.fishN;
+        o.dx.Remove("ratGone"); o.dx.Remove("goldGone"); o.dx.Remove("gomu"); o.dx.Remove("colossus"); o.dx.Remove("whaleCaught"); n.dx = o.dx; n.hunt = o.hunt; n.fish = o.fish; n.fishDex = o.fishDex; n.fishBest = o.fishBest; n.fishN = o.fishN;
         n.pts = o.pts + g; n.bestW = Mathf.Max(o.bestW, Rules.Depth("wood")); n.bestM = Mathf.Max(o.bestM, Rules.Depth("mine")); n.herbOpen = o.herbOpen; n.herbSeen = o.herbSeen;
         foreach (var r in Data.REALMS) n.rec[r] = Rules.Best(r); // S is still the old run here
         n.coins = 150 * n.pk["head"]; // gold resets to 0; only the Head start perk grants coins
