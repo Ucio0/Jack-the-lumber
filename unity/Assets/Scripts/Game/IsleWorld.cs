@@ -25,17 +25,17 @@ public partial class World
     // ---------- materials and textures
     void IsleMats()
     {
-        var p = new Painter(256, 256); p.FillRect(0, 0, 256, 256, "#f4ecd8");
-        p.Speck(2600, new[] { "#d8c8a0", "#fffaf0", "#c4b084", "#ffffff" }, 1, 2); p.Mottle(new[] { 8, 32, 64 }, .14f);
-        for (int i = 0; i < 9; i++) { var l = new List<Vector2>(); float y = i * 28.4f + 10; for (int x = -8; x <= 264; x += 8) l.Add(new Vector2(x, y + Mathf.Sin(x / 256f * TAU * 2 + i) * 5)); p.Stroke(l, 3, Painter.Hex("#d2be9040")); } // ripples left by the wind
+        var p = new Painter(256, 256); p.FillRect(0, 0, 256, 256, "#c4bbac");
+        p.Speck(2600, new[] { "#a89a80", "#d2cabc", "#968766", "#dcd5c8" }, 1, 2); p.Mottle(new[] { 8, 32, 64 }, .14f);
+        for (int i = 0; i < 9; i++) { var l = new List<Vector2>(); float y = i * 28.4f + 10; for (int x = -8; x <= 264; x += 8) l.Add(new Vector2(x, y + Mathf.Sin(x / 256f * TAU * 2 + i) * 5)); p.Stroke(l, 3, Painter.Hex("#93835f40")); } // ripples left by the wind
         sandTex = Tex.Make(p, new Vector2(24, 24)); sandN = Tex.Normals(p, sandTex, 1.2f);
         trunkM = M.Std(0xa98a62, Tex.bark, Tex.barkN, rough: .9f);
-        frondM = M.Std(0x5fae3c, rough: .7f, doubleSide: true, vcol: true, wind: true, emissive: 0x0c1a04); frondDry = M.Std(0xb09a52, rough: .9f, doubleSide: true, vcol: true, wind: true);
-        jungleM = LeafMat(Tex.oakLeaf, 0x6cc850); fernM = M.Std(0x3f9a3a, rough: .8f, doubleSide: true);
-        ruinM = M.Std(0xb8b096, Tex.stone, Tex.stoneN, rough: .95f); mossM = M.Std(0x6a8a48, rough: 1); sandstoneM = M.Std(0xcdb487, Tex.stone, Tex.stoneN, rough: .9f, vcol: true); ashM = M.Std(0x4a4244, Tex.stone, Tex.stoneN, rough: .85f, vcol: true);
-        boneM = M.Std(0xeee4cc, rough: .7f); driftM = M.Std(0xb8a68c, Tex.bark, Tex.barkN, rough: .95f); canvasM = M.Std(0xe6dcc0, Tex.Cloth("#e8e0d0"), rough: .95f, doubleSide: true);
-        bambooM = M.Std(0x9ab84a, rough: .55f); coralA = M.Std(0xff7a6a, rough: .7f); coralB = M.Std(0xffb04a, rough: .7f); flameM = M.Std(0xffb040, emissive: 0xff7a20, emissiveIntensity: 1.6f);
-        goldM = M.Std(0xffcf4a, metal: .85f, rough: .25f, emissive: 0x3a2800); redM = M.Std(0xc8281e, rough: .7f, emissive: 0x300604); shellM = M.Std(0xf6e6dc, rough: .4f);
+        frondM = M.Std(0x4d8c36, rough: .7f, doubleSide: true, vcol: true, wind: true, emissive: 0x0c1a04); frondDry = M.Std(0xb09a52, rough: .9f, doubleSide: true, vcol: true, wind: true);
+        jungleM = LeafMat(Tex.oakLeaf, 0x5caa48); fernM = M.Std(0x3a7a34, rough: .8f, doubleSide: true);
+        ruinM = M.Std(0xb8b096, Tex.stone, Tex.stoneN, rough: .95f); mossM = M.Std(0x6a8a48, rough: 1); sandstoneM = M.Std(0xb39c76, Tex.stone, Tex.stoneN, rough: .9f, vcol: true); ashM = M.Std(0x4a4244, Tex.stone, Tex.stoneN, rough: .85f, vcol: true);
+        boneM = M.Std(0xc8bfaa, rough: .7f); driftM = M.Std(0xb8a68c, Tex.bark, Tex.barkN, rough: .95f); canvasM = M.Std(0xc0b69c, Tex.Cloth("#e8e0d0"), rough: .95f, doubleSide: true);
+        bambooM = M.Std(0x868450, rough: .55f); coralA = M.Std(0xff7a6a, rough: .7f); coralB = M.Std(0xffb04a, rough: .7f); flameM = M.Std(0xffb040, emissive: 0xff7a20, emissiveIntensity: 1.6f);
+        goldM = M.Std(0xffcf4a, metal: .85f, rough: .25f, emissive: 0x3a2800); redM = M.Std(0xc8281e, rough: .7f, emissive: 0x300604); shellM = M.Std(0xd0c0b4, rough: .4f);
         holeM = M.Std(0x2a1d12, rough: 1, offset: -4); glowM = M.Basic(new Color(1, .82f, .4f, .45f), transparent: true, additive: true, map: Tex.soft, depthWrite: false);
     }
 
@@ -259,7 +259,7 @@ public partial class World
     {
         Slice(dIsle, () =>
         {
-            var g = Sc.Group(0, 0, -3.8f); var straw = Kit.Shingle("#c9a657"); var teal = Kit.Flat(0x2f9aa8); var cream = Kit.Flat(0xf0e6cc);
+            var g = Sc.Group(0, 0, -3.8f); var straw = Kit.Shingle("#a08448"); var teal = Kit.Flat(0x2b7f8c); var cream = Kit.Flat(0xc8bda2);
             for (float z = -1.5f; z <= 1f; z += .29f) Kit.Box(g, 5f, .08f, .27f, plank, 0, .04f, z);
             foreach (var sx in new[] { -1, 1 }) foreach (var z in new[] { -1.4f, .9f }) for (int i = 0; i < 3; i++) Kit.Cyl(g, .1f, .11f, .95f, bambooM, sx * 2.15f + (i % 2) * .02f, .47f + i * .93f, z, 9);
             for (float x = -2; x <= 2.05f; x += .2f) Kit.Cyl(g, .08f, .085f, 1.9f + rnd(-.08f, .08f), bambooM, x, .95f, -1.45f, 7);
@@ -269,7 +269,7 @@ public partial class World
             var v = LootPiece("vase"); v.SetParent(g, false); v.At(-1.35f, .97f, .5f); v.Sc1(.75f); var ma = LootPiece("mask"); ma.SetParent(g, false); ma.At(1.1f, 1.35f, -1.3f); ma.Sc1(.9f); var id = LootPiece("idol"); id.SetParent(g, false); id.At(1.4f, .97f, .45f); id.Sc1(.7f);
             Models.Place("barrel", -2.95f, 0, -3.4f, 1.15f, rnd(0, TAU)); Models.Place("crate", 3.1f, 0, -3.5f, 1, rnd(0, TAU)); Models.Place("lantern", .75f, .99f, -3.25f, 1, rnd(-.5f, .5f));
             Kit.Box(g, .5f, 2.3f, .09f, teal, -2.75f, 1.12f, -1.15f).Rot(-.12f, .3f, .05f); Kit.Box(g, .08f, 2.2f, .1f, cream, -2.75f, 1.12f, -1.14f).Rot(-.12f, .3f, .05f); // a surfboard
-            var s = Kit.Board(g, "TRADER'S HUT", 0, 2.15f, 1.75f); s.text = "Sell your treasures here";
+            var s = Kit.Board(g, "TRADER'S HUT", 0, 2.2f, 2.2f); s.text = "Sell your treasures here";
         });
     }
 

@@ -44,7 +44,7 @@ public partial class Game
     }
     void Find(Node t)
     {
-        t.found = true; wld.ShowDig(t); Sfx("found"); fx.Wave(t.x, t.z, 0xffe08a, t.big ? 4 : 2); fx.Dust(t.x, .15f, t.z, 4, 0xe8d4a0, .7f, .5f);
+        t.found = true; wld.ShowDig(t); Sfx("found"); fx.Wave(t.x, t.z, 0xffe08a, t.big ? 4 : 2); fx.Dust(t.x, .15f, t.z, 4, 0xc8b488, .7f, .5f);
         HUD.Floater(t.big ? "X marks the spot!" : "Something is buried here", Painter.Hex("#ffe08a"), HUD.vw / 2, HUD.vh * .4f, t.big ? 30 : 20, -40, 1500);
     }
     // the ring round the crosshair, filling up and turning from cold to warm

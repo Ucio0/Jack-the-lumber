@@ -33,10 +33,10 @@ public partial class Hands
     // a ring coil on a bent pole with a little box and a lamp by the grip
     void Detector(World W)
     {
-        det = Sc.Group(0, 0, 0, root); var pole = M.Std(0x3a4048, metal: .6f, rough: .35f); var shell = M.Std(0xe8a02a, rough: .45f); coilM = M.Std(0x4ab8ff, emissive: 0xffffff, rough: .3f);
+        det = Sc.Group(0, 0, 0, root); var pole = M.Std(0x3a4048, metal: .6f, rough: .35f); var shell = M.Std(0x6e5a34, metal: .4f, rough: .5f); coilM = M.Std(0x4ab8ff, emissive: 0xffffff, rough: .3f);
         void Add(Geo g, Material m, float x, float y, float z, float rx = 0) { var o = Sc.Mesh(g, m, det, false); o.At(x, y, z); o.Rot(rx, 0, 0); }
         Transform Bar(Vector3 a, Vector3 b, float r0, float r1, Material m) { var o = Sc.Mesh(World.Stick(a, b, r0, r1), m, det, false); return o; }
-        Bar(V(0, .02f, .1f), V(0, -.24f, -.62f), .012f, .01f, pole); Add(Geo.Box(.06f, .045f, .1f), shell, 0, .035f, -.06f, .35f); Add(Geo.Sphere(.012f, 12, 8), coilM, 0, .068f, -.075f);
+        Bar(V(0, .02f, .1f), V(0, -.24f, -.62f), .012f, .01f, pole); Add(Geo.Box(.04f, .028f, .065f), shell, 0, .02f, -.075f, .35f); Add(Geo.Sphere(.008f, 12, 8), coilM, 0, .038f, -.085f);
         coil = Sc.Group(0, -.25f, -.68f, det); Sc.Mesh(Geo.Torus(.1f, .017f, 10, 32).RotateX(Mathf.PI / 2), shell, coil, false); Sc.Mesh(Geo.Torus(.066f, .009f, 8, 28).RotateX(Mathf.PI / 2), coilM, coil, false); Sc.Mesh(Geo.Box(.2f, .008f, .02f), pole, coil, false);
         // the left hand and sleeve
         Add(Geo.Sphere(.05f, 20, 14).Scale(.9f, .85f, 1.15f), glove, 0, -.004f, .03f); for (int i = 0; i < 4; i++) Add(Geo.Sphere(.018f, 10, 8).Scale(1.3f, 1, 1), glove, .02f, .024f - i * .002f, .062f - i * .03f);
