@@ -5,7 +5,7 @@ using static UI;
 
 // The in-game HUD of index.html: wallet chips, goal card, realm bar, power-ups, minimap, crosshair,
 // health bars, prompt, toast, backpack line, the corner buttons, the hotbar and floating rewards.
-public class HUD : MonoBehaviour
+public partial class HUD : MonoBehaviour
 {
     public static HUD I;
     static string toast = "Loading the forest…"; static float toastT = 2, toastA = 1, flashA, flashT = 9, popT = 9;
@@ -117,7 +117,7 @@ public class HUD : MonoBehaviour
         if (Game.fishing != null) { g.DrawFishing(); Floaters(); return; }
         Names(); Bars(); Floaters(); BossBar(); PlayerHp(); PotionAnim();
         Wallet(S); Goal(S); Realms(S); if (Game.realm == "hunt") Hunt.Overlay(); Buffs(S); Map(S);
-        Box(new Rect(W / 2 - 3, H / 2 - 3, 6, 6), Hex("#ffffffcc"), 3);
+        Box(new Rect(W / 2 - 3, H / 2 - 3, 6, 6), Hex("#ffffffcc"), 3); Game.RhyRing();
         if (!string.IsNullOrEmpty(prompt) && !Menu.Open)
         {
             var r = new Rect(40, H - 140 - 28, W - 80, 28);
@@ -136,6 +136,12 @@ public class HUD : MonoBehaviour
             Text(new Rect(r.x + 5, r.y + 2, 20, 14), "E", 11, Hex("#ffb3c8"), true); Text(new Rect(r.x, r.y + 14, 58, 30), "Pet", 11, Color.white, true, TextAnchor.MiddleCenter);
             if (Click(r)) g.PetIt();
         }
+    }
+
+    static Material GlMat()
+    {
+        if (glMat == null) { glMat = new Material(Shader.Find("Hidden/Internal-Colored")) { hideFlags = HideFlags.HideAndDontSave }; glMat.SetInt("_SrcBlend", 5); glMat.SetInt("_DstBlend", 10); glMat.SetInt("_Cull", 0); glMat.SetInt("_ZWrite", 0); glMat.SetInt("_ZTest", 8); }
+        return glMat;
     }
 
     static Texture2D MakeFlash()
@@ -451,13 +457,12 @@ public class HUD : MonoBehaviour
     static void Map(State S)
     {
         if (Event.current.type != EventType.Repaint) return;
-        if (glMat == null) { glMat = new Material(Shader.Find("Hidden/Internal-Colored")) { hideFlags = HideFlags.HideAndDontSave }; glMat.SetInt("_SrcBlend", 5); glMat.SetInt("_DstBlend", 10); glMat.SetInt("_Cull", 0); glMat.SetInt("_ZWrite", 0); glMat.SetInt("_ZTest", 8); }
         var me = Game.me; float z = 3, cx = W - 8 - 60, cy = 8 + 60, cs = Mathf.Cos(me.yaw), sn = Mathf.Sin(me.yaw);
         // canvas units (240 px) relative to the centre, rotated like ctx.rotate(me.yaw), to screen pixels
         Vector2 Scr(float px, float py) { float rx = px * cs - py * sn, ry = px * sn + py * cs; return new Vector2((cx + rx * .5f) * s, Screen.height - (cy + ry * .5f) * s); }
         Vector2 Fix(float px, float py) { return new Vector2((cx + px * .5f) * s, Screen.height - (cy + py * .5f) * s); }
         Vector2 Clip(Vector2 p) { float d = p.magnitude; if (d > 116) p *= 116 / d; return Scr(p.x, p.y); }
-        GL.PushMatrix(); glMat.SetPass(0); GL.LoadPixelMatrix();
+        GL.PushMatrix(); GlMat().SetPass(0); GL.LoadPixelMatrix();
         GL.Begin(GL.TRIANGLES);
         void Tri(Vector2 a, Vector2 b, Vector2 c, Color col) { GL.Color(col); GL.Vertex3(a.x, a.y, 0); GL.Vertex3(b.x, b.y, 0); GL.Vertex3(c.x, c.y, 0); }
         void Disc(Vector2 c0, float r, Color col)
