@@ -88,24 +88,19 @@ public class Weather
     const int PN = 220; readonly Points pts, motes; readonly float[] ph = new float[PN];
     Data.Season s; const int MN = 110;
     // butterflies flutter around the hero in spring and summer
-    const int BN = 9; readonly Spr[] fly = new Spr[BN]; readonly float[] fph = new float[BN]; readonly Vector3[] fpos = new Vector3[BN];
+    const int BN = 4; readonly Spr[] fly = new Spr[BN]; readonly Texture2D[] flap = new Texture2D[6]; readonly float[] fph = new float[BN]; readonly Vector3[] fpos = new Vector3[BN];
     // a bird crossing the sky now and then
     readonly Spr bird; readonly Texture2D bUp, bDn; float birdT = 12, birdU = -1; Vector3 birdA, birdB;
     public Weather()
     {
         bUp = BirdTex(true); bDn = BirdTex(false);
         bird = Spr.Make(bUp, false, true); bird.color = Painter.Hex("#2a2a30"); bird.size = 1.4f; bird.t.gameObject.SetActive(false);
-        var bp = new Painter(64, 64); var wing = Painter.Hex("#ffffff");
-        bp.Fill(new List<Vector2> { V2(32, 30), V2(6, 6), V2(2, 28), V2(14, 40), V2(32, 36) }, wing);
-        bp.Fill(new List<Vector2> { V2(32, 30), V2(58, 6), V2(62, 28), V2(50, 40), V2(32, 36) }, wing);
-        bp.Fill(new List<Vector2> { V2(32, 36), V2(12, 58), V2(22, 60), V2(32, 44) }, Painter.Hex("#e8e8e8"));
-        bp.Fill(new List<Vector2> { V2(32, 36), V2(52, 58), V2(42, 60), V2(32, 44) }, Painter.Hex("#e8e8e8"));
-        bp.Line(32, 22, 32, 52, 3, Painter.Hex("#2a1a10"));
-        var bt = Tex.Make(bp); var bcol = new[] { 0xffa0c8, 0xffd23f, 0xa8d8ff, 0xffffff, 0xff9a4a };
+        for (int i = 0; i < flap.Length; i++) flap[i] = ButterflyTex(Mathf.Lerp(.4f, 1, i / (flap.Length - 1f)));
+        var bcol = new[] { 0xffa0c8, 0xffd23f, 0xa8d8ff, 0xffffff, 0xff9a4a };
         for (int i = 0; i < BN; i++)
         {
-            fly[i] = Spr.Make(bt, false, true); fly[i].color = Painter.Hex(bcol[i % bcol.Length]); fly[i].size = .3f; fph[i] = rnd(0, TAU);
-            fpos[i] = V(rnd(-9, 9), rnd(.8f, 2.6f), rnd(-9, 9)); fly[i].t.gameObject.SetActive(false);
+            fly[i] = Spr.Make(flap[flap.Length - 1], false, true); fly[i].color = Painter.Hex(bcol[i % bcol.Length]); fly[i].size = .3f; fph[i] = rnd(0, TAU);
+            fpos[i] = V(rnd(-13, 13), rnd(3.4f, 5.4f), rnd(-13, 13)); fly[i].t.gameObject.SetActive(false);
         }
         pts = new Points(PN, Tex.dot, false);
         for (int i = 0; i < PN; i++) { pts.pos[i] = V(rnd(-20, 20), rnd(0, 14), rnd(-20, 20)); ph[i] = rnd(0, TAU); }
@@ -155,14 +150,29 @@ public class Weather
             float ph0 = fph[i], sp = .55f + (i % 3) * .2f; var p = fpos[i];
             p.x += (Mathf.Cos(clock * .35f * sp + ph0) * 1.4f + Mathf.Sin(clock * 1.7f + ph0)) * dt * sp;
             p.z += (Mathf.Sin(clock * .3f * sp + ph0 * 1.7f) * 1.4f + Mathf.Cos(clock * 1.3f + ph0)) * dt * sp;
-            p.y = Mathf.Clamp(p.y + Mathf.Sin(clock * 2.3f + ph0) * dt * .8f, .6f, 3f);
-            p.x = me.x + Mod(p.x - me.x + 40, 20) - 10; p.z = me.z + Mod(p.z - me.z + 40, 20) - 10;
+            p.y = Mathf.Clamp(p.y + Mathf.Sin(clock * 1.3f + ph0) * dt * .6f, 3.2f, 5.6f);
+            p.x = me.x + Mod(p.x - me.x + 42, 28) - 14; p.z = me.z + Mod(p.z - me.z + 42, 28) - 14;
             fpos[i] = p; o.t.localPosition = p;
-            o.size = .3f * (.45f + .55f * Mathf.Abs(Mathf.Sin(clock * 11 + ph0 * 3)));
+            // the wings fold, the size stays; they fade out before they move to the other side of you
+            o.SetMap(flap[Mathf.RoundToInt((.5f + .5f * Mathf.Sin(clock * 8 + ph0 * 3)) * (flap.Length - 1))]);
+            o.opacity = Mathf.Clamp01((13.5f - R.hypot(p.x - me.x, p.z - me.z)) / 4);
         }
     }
     static float Mod(float a, float b) { return a - b * Mathf.Floor(a / b); }
     static Vector2 V2(float a, float b) { return new Vector2(a, b); }
+    // w: how far the wings are open, 1 = flat
+    static Texture2D ButterflyTex(float w)
+    {
+        var p = new Painter(64, 64); var wing = Painter.Hex("#ffffff"); var low = Painter.Hex("#e8e8e8");
+        foreach (var k in new[] { -w, w })
+        {
+            Vector2 P(float x, float y) { return V2(32 + x * k, y); }
+            p.Fill(new List<Vector2> { P(0, 30), P(26, 6), P(30, 28), P(18, 40), P(0, 36) }, wing);
+            p.Fill(new List<Vector2> { P(0, 36), P(20, 58), P(10, 60), P(0, 44) }, low);
+        }
+        p.Line(32, 22, 32, 52, 3, Painter.Hex("#2a1a10"));
+        return Tex.Make(p);
+    }
     static Texture2D BirdTex(bool up)
     {
         var p = new Painter(64, 64); var c = Painter.Hex("#ffffff"); float y = up ? 14 : 46;
