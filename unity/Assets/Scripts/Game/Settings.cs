@@ -8,9 +8,9 @@ public static class Settings
     const string KEY = "timber-trail-v1-set", MUTE = "timber-trail-v1-mute";
     public static float master = .2f, music = .5f, amb = .7f, fx = .9f, ui = .8f;
     public static string season = "auto"; public static int steps = 1;
-    public static readonly string[] ACTIONS = { "fwd", "back", "left", "right", "axe", "pick", "throw", "hook", "inspect", "sickle" };
-    public static readonly Dictionary<string, string> KBN = new Dictionary<string, string> { { "fwd", "Forward" }, { "back", "Back" }, { "left", "Left" }, { "right", "Right" }, { "axe", "Axe" }, { "pick", "Pickaxe" }, { "throw", "Throw" }, { "hook", "Hook" }, { "inspect", "Inspect" }, { "sickle", "Sickle" } };
-    public static readonly Dictionary<string, KeyCode> KB0 = new Dictionary<string, KeyCode> { { "fwd", KeyCode.W }, { "back", KeyCode.S }, { "left", KeyCode.A }, { "right", KeyCode.D }, { "axe", KeyCode.Alpha1 }, { "pick", KeyCode.Alpha2 }, { "throw", KeyCode.F }, { "sickle", KeyCode.Alpha3 }, { "hook", KeyCode.Q }, { "inspect", KeyCode.G } };
+    public static readonly string[] ACTIONS = { "fwd", "back", "left", "right", "axe", "pick", "throw", "hook", "inspect", "sickle", "shovel" };
+    public static readonly Dictionary<string, string> KBN = new Dictionary<string, string> { { "fwd", "Forward" }, { "back", "Back" }, { "left", "Left" }, { "right", "Right" }, { "axe", "Axe" }, { "pick", "Pickaxe" }, { "throw", "Throw" }, { "hook", "Hook" }, { "inspect", "Inspect" }, { "sickle", "Sickle" }, { "shovel", "Shovel" } };
+    public static readonly Dictionary<string, KeyCode> KB0 = new Dictionary<string, KeyCode> { { "fwd", KeyCode.W }, { "back", KeyCode.S }, { "left", KeyCode.A }, { "right", KeyCode.D }, { "axe", KeyCode.Alpha1 }, { "pick", KeyCode.Alpha2 }, { "throw", KeyCode.F }, { "sickle", KeyCode.Alpha3 }, { "shovel", KeyCode.Alpha4 }, { "hook", KeyCode.Q }, { "inspect", KeyCode.G } };
     public static readonly Dictionary<string, KeyCode> KB = new Dictionary<string, KeyCode>(KB0);
     static bool loaded;
     // Test switch, not saved: while on, every cost can be paid (gold, planks, bricks, stone, herbs, anything). The real balances are
@@ -68,6 +68,8 @@ public static class Settings
                 if (KB["throw"] == KeyCode.G && KB["inspect"] == KeyCode.F) { KB["throw"] = KeyCode.F; KB["inspect"] = KeyCode.G; }
                 // old saves had hook on 3 (and no sickle key, or sickle on 4): move them too, unless Q is already taken
                 if (KB["hook"] == KeyCode.Alpha3 && !new List<KeyCode>(KB.Values).Contains(KeyCode.Q)) { KB["hook"] = KeyCode.Q; if (KB["sickle"] == KeyCode.Alpha4) KB["sickle"] = KeyCode.Alpha3; }
+                // saves from before the shovel: 4 may already do something else
+                foreach (var a in ACTIONS) if (a != "shovel" && KB[a] == KB["shovel"]) { KB["shovel"] = KeyCode.Alpha5; break; }
             }
         }
         catch { }

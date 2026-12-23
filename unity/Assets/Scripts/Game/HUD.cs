@@ -117,7 +117,7 @@ public partial class HUD : MonoBehaviour
         if (Game.fishing != null) { g.DrawFishing(); Floaters(); return; }
         Names(); Bars(); Floaters(); BossBar(); PlayerHp(); PotionAnim();
         Wallet(S); Goal(S); Realms(S); if (Game.realm == "hunt") Hunt.Overlay(); Buffs(S); Map(S);
-        Box(new Rect(W / 2 - 3, H / 2 - 3, 6, 6), Hex("#ffffffcc"), 3); Game.RhyRing();
+        Box(new Rect(W / 2 - 3, H / 2 - 3, 6, 6), Hex("#ffffffcc"), 3); Game.RhyRing(); Game.DetRing(); MapCard();
         if (!string.IsNullOrEmpty(prompt) && !Menu.Open)
         {
             var r = new Rect(40, H - 140 - 28, W - 80, 28);
@@ -132,7 +132,7 @@ public partial class HUD : MonoBehaviour
         Corner(S); Hotbar(); ToolButtons(); AchBanner();
         if (g.PetNear)
         {
-            var r = new Rect(W / 2 + (S.herbOpen != 0 ? 168 : 138), H - 8 - 60, 58, 60); Box(r, Hex("#3a1626dd"), 8); Border(r, Hex("#ff8fb0"), 2, 8);
+            var r = new Rect(W / 2 + HotHalf + 74, H - 8 - 60, 58, 60); Box(r, Hex("#3a1626dd"), 8); Border(r, Hex("#ff8fb0"), 2, 8);
             Text(new Rect(r.x + 5, r.y + 2, 20, 14), "E", 11, Hex("#ffb3c8"), true); Text(new Rect(r.x, r.y + 14, 58, 30), "Pet", 11, Color.white, true, TextAnchor.MiddleCenter);
             if (Click(r)) g.PetIt();
         }
@@ -217,8 +217,8 @@ public partial class HUD : MonoBehaviour
     // throw (G) and grappling hook (3) beside the hotbar, with a cooldown shade
     static void ToolButtons()
     {
-        float off = Game.S.herbOpen != 0 ? 102 : 72;
-        if (Game.realm != "base") ToolButton(new Rect(W / 2 + off, H - 8 - 60, 58, 60), "Throw", Game.tool == 1 ? "pick" : Game.tool == Game.SICKLE ? "sickle" : "axe", Settings.KeyName("throw"), Game.throwMax > 0 ? Game.throwCD / Game.throwMax : 0, () => Game.I.ThrowTool());
+        float off = HotHalf + 10;
+        if (Game.realm != "base") ToolButton(new Rect(W / 2 + off, H - 8 - 60, 58, 60), "Throw", Game.tool == 1 ? "pick" : Game.tool == Game.SICKLE ? "sickle" : Game.tool == Game.SHOVEL ? "shovel" : "axe", Settings.KeyName("throw"), Game.throwMax > 0 ? Game.throwCD / Game.throwMax : 0, () => Game.I.ThrowTool());
         ToolButton(new Rect(W / 2 - off - 58, H - 8 - 60, 58, 60), "Hook", "hook", Settings.KeyName("hook"), Game.hookMax > 0 ? Game.hookCD / Game.hookMax : 0, () => Game.I.Grapple());
     }
     static void ToolButton(Rect r, string name, string ic, string key, float cd, System.Action act)
@@ -289,7 +289,7 @@ public partial class HUD : MonoBehaviour
         x += Chip(x, "coin", N(S.coins), false, pop) + 6;
         x += Chip(x, "bag", S.Bag() + "/" + S.Cap(), S.Bag() >= S.Cap()) + 6;
         if (Income.PerMin > 0) x += Chip(x, "up", N(Income.PerMin) + "/min", false, 0, mute, 13) + 6;
-        if (S.pet != null && PETS.ContainsKey(S.pet)) x += Chip(x, PETS[S.pet].i, S.pet == "cat" ? "+5% crew" : S.pet == "dog" ? "fells trees" : S.pet == "salamander" ? "picks herbs" : "rams rocks") + 6;
+        if (S.pet != null && PETS.ContainsKey(S.pet)) x += Chip(x, PETS[S.pet].i, S.pet == "cat" ? "+5% crew" : S.pet == "dog" ? "fells trees" : S.pet == "salamander" ? "picks herbs" : S.pet == "parrot" ? "+10% treasure" : "rams rocks") + 6;
         int si = World.I.seaIdx; Chip(x, new[] { "spring", "summer", "autumn", "winter" }[si], SEAS[si].n, false, 0, mute, 13);
     }
 
@@ -299,14 +299,14 @@ public partial class HUD : MonoBehaviour
     {
         float w = Mathf.Min(230, W * .55f), x = 8, y = 50; string b, sm; float prog = -1; string ic = null;
         if (Game.realm == "hunt") { goalBot = y + Hunt.GoalCard(x, y, w); return; }
-        string nm = Game.realm == "mine" ? "Mine" : Game.realm == "herb" ? "Herb Wilds" : "Forest"; int NR = Game.Cnt();
-        if (Game.realm == "base") { ic = "home"; b = "Your base"; sm = "Portals lead to the Forest and the Mine"; }
+        string nm = Game.realm == "mine" ? "Mine" : Game.realm == "herb" ? "Herb Wilds" : Game.realm == "isle" ? "Lost Isles" : "Forest"; int NR = Game.Cnt();
+        if (Game.realm == "base") { ic = "home"; b = "Your base"; sm = "The portals lead to the other realms"; }
         else
         {
             var D = DIST[Game.Off() + Mathf.Min(S.level, NR - 1)];
             if (S.level > NR - 1) { ic = "trophy"; b = nm + " fully cleared"; sm = "Press L to make it ENDLESS, or rebirth"; }
             else if (S.prog >= D.goal) { ic = "sword"; b = nm + " " + D.num + " · " + D.n; sm = "Defeat the guardian to open the next district"; }
-            else { b = nm + " " + D.num + (Rules.Loop(Game.realm) > 0 ? "" : "/" + NR) + " · " + D.n; sm = (D.rock ? "Break rocks " : D.herb ? "Cut herbs " : "Fell trees ") + S.prog + " / " + D.goal + " · reward " + N(D.reward) + (Rules.Best(Game.realm) > Data.Count(Game.realm) ? " · record " + Rules.Best(Game.realm) : ""); prog = S.prog / (float)D.goal; }
+            else { b = nm + " " + D.num + (Rules.Loop(Game.realm) > 0 ? "" : "/" + NR) + " · " + D.n; sm = (D.dig ? "Dig up treasures " : D.rock ? "Break rocks " : D.herb ? "Cut herbs " : "Fell trees ") + S.prog + " / " + D.goal + " · reward " + N(D.reward) + (Rules.Best(Game.realm) > Data.Count(Game.realm) ? " · record " + Rules.Best(Game.realm) : ""); prog = S.prog / (float)D.goal; }
         }
         float iw = ic != null ? 20 : 0, hb = TextH(b, 14, w - 20 - iw, true), hs = TextH(sm, 11, w - 20, true), h = 6 + hb + hs + (prog >= 0 ? 12 : 0) + 6;
         var r = new Rect(x, y, w, h); goalBot = r.yMax; Panel(r, Hex("#15100bd9"), Hex("#ffe2a855"), 8);
@@ -320,7 +320,7 @@ public partial class HUD : MonoBehaviour
     static void Realms(State S)
     {
         float x = 8, y = goalBot + 6; realmBot = y + 36;
-        foreach (var (r, ic, nm) in new[] { ("base", "home", "Base"), ("wood", "tree", "Forest"), ("mine", "pick", "Mine"), ("herb", "herb", "Herbs"), ("hunt", "deer", "Hunt") })
+        foreach (var (r, ic, nm) in new[] { ("base", "home", "Base"), ("wood", "tree", "Forest"), ("mine", "pick", "Mine"), ("herb", "herb", "Herbs"), ("isle", "map", "Isles"), ("hunt", "deer", "Hunt") })
         {
             if (r == "herb" && S.herbOpen == 0) continue;
             if (r == "hunt" && S.cls != "skinner" && Hunt.Get("seen") == 0 && !Settings.free) continue;
@@ -380,21 +380,22 @@ public partial class HUD : MonoBehaviour
     }
 
     // ---------- hotbar
+    static readonly (string nm, string key, int slot, string fg)[] TOOLBAR = { ("Axe", "axe", 0, "a"), ("Pickaxe", "pick", 1, "p"), ("Sickle", "sickle", Game.SICKLE, "s"), ("Shovel", "shovel", Game.SHOVEL, "d") };
+    static float HotHalf { get { return ((Game.S.herbOpen != 0 ? 4 : 3) * 63 - 5) / 2f; } }
     static void Hotbar()
     {
-        bool herb = Game.S.herbOpen != 0;
-        string[] names = herb ? new[] { "Axe", "Pickaxe", "Sickle" } : new[] { "Axe", "Pickaxe" }, keys = { Settings.KeyName("axe"), Settings.KeyName("pick"), Settings.KeyName("sickle") }, ic = { "axe", "pick", "sickle" };
-        float w = 58, h = 60, gap = 5, x0 = W / 2 - (names.Length * w + (names.Length - 1) * gap) / 2, y = H - 8 - h;
-        for (int i = 0; i < names.Length; i++)
+        float w = 58, h = 60, gap = 5, x0 = W / 2 - HotHalf, y = H - 8 - h; int i = -1;
+        foreach (var (nm, key, slot, fg) in TOOLBAR)
         {
-            var r = new Rect(x0 + i * (w + gap), y, w, h); int slot = i == 2 ? Game.SICKLE : i; bool on = Game.tool == slot;
+            if (slot == Game.SICKLE && Game.S.herbOpen == 0) continue; i++;
+            var r = new Rect(x0 + i * (w + gap), y, w, h); bool on = Game.tool == slot;
             if (on) Box(new Rect(r.x - 4, r.y - 4, r.width + 8, r.height + 8), Hex("#ffc43b33"), 12);
             Box(r, on ? Hex("#3a2a10e6") : Hex("#14100bcc"), 8); Border(r, on ? Hex("#ffd66b") : Hex("#ffffff30"), 2, 8);
-            Text(new Rect(r.x + 5, r.y + 2, 20, 14), keys[i], 11, Hex("#ffd66b"), true);
-            Icon(new Rect(r.x + 17, r.y + 6, 24, 24), ic[i]);
-            int tier = Mathf.Clamp(Game.S.fg[i == 0 ? "a" : i == 1 ? "p" : "s"], 0, Data.FG.Length - 1); var F = Data.FG[tier]; // what the tool is made of
+            Text(new Rect(r.x + 5, r.y + 2, 20, 14), Settings.KeyName(key), 11, Hex("#ffd66b"), true);
+            Icon(new Rect(r.x + 17, r.y + 6, 24, 24), key);
+            int tier = Mathf.Clamp(Game.S.fg[fg], 0, Data.FG.Length - 1); var F = Data.FG[tier]; // what the tool is made of
             Text(new Rect(r.x, r.y + 31, w, 13), F.n.Replace("Runed ", ""), 10, Painter.Hex(F.col), true, TextAnchor.MiddleCenter);
-            Text(new Rect(r.x, r.y + 44, w, 13), names[i], 10, Color.white, false, TextAnchor.MiddleCenter);
+            Text(new Rect(r.x, r.y + 44, w, 13), nm, 10, Color.white, false, TextAnchor.MiddleCenter);
             if (Click(r) && !Menu.Open) Game.I.Select(slot);
         }
     }
@@ -411,7 +412,7 @@ public partial class HUD : MonoBehaviour
             Text(new Rect(sp.x / s - 100, (Screen.height - sp.y) / s - fs, 200, fs + 6), text, fs, c, true, TextAnchor.MiddleCenter, false, false, true);
         }
         foreach (var b in Game.helpers)
-            if (b.g.gameObject.activeSelf) Tag(new Vector3(b.x, 2.2f, b.z), b.w.n, Hex(b.w.c == "miner" ? "#ffd9a0" : b.w.c == "botanist" ? "#e0c8ff" : "#c8f0b0"), 16);
+            if (b.g.gameObject.activeSelf) Tag(new Vector3(b.x, 2.2f, b.z), b.w.n, Hex(b.w.c == "miner" ? "#ffd9a0" : b.w.c == "botanist" ? "#e0c8ff" : b.w.c == "finder" ? "#ffe9a0" : "#c8f0b0"), 16);
         if (Game.I.CatAsleep) for (int i = 0; i < 3; i++)
             { float u = (Game.clock * .5f + i / 3f) % 1; var p = Game.I.PetPos; Tag(new Vector3(p.x + u * .4f, .8f + u * .9f, p.z), "z", new Color(.85f, .9f, 1, 1 - u), 12 + u * 10); }
     }
@@ -419,15 +420,15 @@ public partial class HUD : MonoBehaviour
     {
         var cam = Game.I.cam; if (cam == null) return;
         var list = new List<Node>(); var aim = Game.aimT; if (aim != null && (aim.boss || aim.minion)) aim = null; if (aim != null) list.Add(aim);
-        foreach (var l in new[] { World.I.trees, World.I.rocks }) foreach (var t in l) if (t.barT > 0 && t != aim && t.state == "up" && t.g.gameObject.activeSelf && list.Count < 3) list.Add(t);
+        foreach (var l in World.I.all) foreach (var t in l) if (t.barT > 0 && t != aim && t.state == "up" && t.g.gameObject.activeSelf && list.Count < 3) list.Add(t);
         foreach (var t in list)
         {
             if (t.state != "up") continue;
             float max = t.max, r = Mathf.Clamp01(t.hp / max);
-            var sp = cam.WorldToScreenPoint(R.W(new Vector3(t.x, t.rock ? 1.75f : t.herb ? 1.9f : 2.15f, t.z))); if (sp.z < 0) continue;
+            var sp = cam.WorldToScreenPoint(R.W(new Vector3(t.x, t.dig ? 1.1f : t.rock ? 1.75f : t.herb ? 1.9f : 2.15f, t.z))); if (sp.z < 0) continue;
             float x = Mathf.Clamp(sp.x / s, 100, W - 100), y = Mathf.Clamp((Screen.height - sp.y) / s, 150, Mathf.Max(150, H * .42f));
             float jolt = t.bump > .3f ? Mathf.Sin(Game.clock * 80) * 6 * t.bump : 0;
-            int need = Game.ToolOf(t); string note = t == aim && Game.tool != need ? "Equip the " + (need == 1 ? "pickaxe (" + Settings.KeyName("pick") : need == Game.SICKLE ? "sickle (" + Settings.KeyName("sickle") : "axe (" + Settings.KeyName("axe")) + ")" : "";
+            int need = Game.ToolOf(t); string note = t == aim && Game.tool != need ? "Equip the " + (need == 1 ? "pickaxe (" + Settings.KeyName("pick") : need == Game.SHOVEL ? "shovel (" + Settings.KeyName("shovel") : need == Game.SICKLE ? "sickle (" + Settings.KeyName("sickle") : "axe (" + Settings.KeyName("axe")) + ")" : "";
             float bw = 176, bh = 5 + 16 + 3 + 11 + (note != "" ? 16 : 0) + 6; var rect = new Rect(x + jolt - bw / 2, y - bh, bw, bh);
             var m = GUI.matrix; float sc = 1 + t.bump * .16f; GUIUtility.ScaleAroundPivot(new Vector2(sc, sc), new Vector2(x + jolt, y) * s);
             Panel(rect, Hex("#15100bd9"), Hex("#ffe2a855"), 8);
@@ -446,7 +447,7 @@ public partial class HUD : MonoBehaviour
     public static void BarTick(float dt)
     {
         var aim = Game.aimT;
-        foreach (var l in new[] { World.I.trees, World.I.rocks }) foreach (var t in l)
+        foreach (var l in World.I.all) foreach (var t in l)
             {
                 if (t.barT > 0) t.barT -= dt;
                 if (t.barT > 0 || t == aim) { float r = Mathf.Clamp01(t.hp / t.max); t.ghost = Mathf.Max(r, t.ghost - (t.bump > .35f ? 0 : dt * .9f)); t.bump *= Mathf.Exp(-4 * dt); }
@@ -492,6 +493,7 @@ public partial class HUD : MonoBehaviour
         foreach (var t in World.I.trees) if (t.state == "up" && t.g.gameObject.activeSelf) Dot(t.x, t.z, tc[t.k], 5);
         foreach (var t in World.I.rocks) if (t.state == "up" && t.g.gameObject.activeSelf) { float px = (t.x - me.x) * z, py = (t.z - me.z) * z; if (In(px, py)) Sq(px, py, Hex(rc[t.k]), 3); }
         foreach (var t in World.I.herbs) if (t.state == "up" && t.g.gameObject.activeSelf) Dot(t.x, t.z, "#" + t.Kd.col.ToString("x6"), 4);
+        foreach (var t in World.I.digs) if (t.found && !t.big && t.state == "up" && t.g.gameObject.activeSelf) Dot(t.x, t.z, "#ffd23f", 5); // only what the detector already found
         foreach (var l in Game.logs) Dot(l.m.localPosition.x, l.m.localPosition.z, "#c08a54", 3);
         foreach (var b in Game.helpers) if (b.g.gameObject.activeSelf) Dot(b.x, b.z, "#ffffff", 4);
         // the sawmill and orbs stick to the rim when far away
@@ -502,6 +504,7 @@ public partial class HUD : MonoBehaviour
         }
         Rim(0, -3.4f, Hex("#ff8a2a"), true);
         if (Game.realm != "base" && S.level < Game.Cnt()) { var q = World.Polar(World.GateAngle(S.level), 44); Rim(q.x, q.y, Hex("#ffe14a"), false); }
+        if (Game.realm == "isle" && Game.BigSpot is Vector2 bg) Rim(bg.x, bg.y, Hex("#ff4030"), true);
         foreach (var o in Game.orbs) Rim(o.x, o.z, Painter.Hex(BUFFS[o.type].c), false);
         Tri(Fix(0, -13), Fix(8, 8), Fix(-8, 8), Color.white);
         GL.End(); GL.PopMatrix();

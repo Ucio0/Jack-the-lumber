@@ -4,7 +4,7 @@ using static R;
 
 // The gloved hand and tool drawn on top of the world by a second camera (the web game's
 // `hands` scene and `hcam`). Everything here is in that scene's own three.js space.
-public class Hands
+public partial class Hands
 {
     public const int LAYER = 31;
     public Transform root, axe, handle, axeHead, pickHead, sickleHead; public Transform[] props = new Transform[3];
@@ -60,14 +60,14 @@ public class Hands
             trim = M.Std(0xffffff, metal: .7f, rough: .08f, emissive: 0x222222);
             var es = new Shape2().MoveTo(.095f, -.072f).LineTo(.142f, -.116f).QuadTo(.198f, 0, .142f, .116f).LineTo(.095f, .072f).QuadTo(.128f, 0, .095f, -.072f);
             var e1 = Sc.Mesh(Geo.Extrude(es, .046f, .007f, .007f, 2).Translate(0, 0, -.023f), trim, axeHead, false); e1.At(0, .45f, 0); e1.Rot(0, Mathf.PI / 2, 0);
-            edges = new Transform[4]; edges[0] = e1; int n = 1;
+            edges = new Transform[5]; edges[0] = e1; int n = 1;
             // the sickle: a short tang and a hooked blade whose sharp edge is the inside of the curl
             var sk = SickleShape(1); var se = SickleShape(.4f, 1, false);
             var sm = Sc.Mesh(Geo.Extrude(sk, .022f, .006f, .006f, 2).Translate(0, 0, -.011f), head, sickleHead, false); sm.At(0, .45f, 0); sm.Rot(0, Mathf.PI / 2, 0);
             var e3 = Sc.Mesh(Geo.Extrude(se, .03f, .005f, .005f, 2).Translate(0, 0, -.015f), trim, sickleHead, false); e3.At(0, .45f, 0); e3.Rot(0, Mathf.PI / 2, 0); edges[3] = e3;
             var c3 = Sc.Mesh(Geo.Extrude(sk, .03f, .01f, .01f, 2).Translate(0, 0, -.015f), trim, sickleHead, false); c3.At(0, .45f, 0); c3.Rot(0, Mathf.PI / 2, 0);
             var ferrule = Sc.Mesh(Geo.Cylinder(.034f, .03f, .075f, 14), head, sickleHead, false); ferrule.At(0, .46f, 0);
-            coats = new Transform[3]; coats[2] = c3;
+            coats = new Transform[4]; coats[2] = c3;
             // cosmetic finish coats: the same outlines a little fatter, so the finish covers the whole head instead of a strip
             var cA = Sc.Mesh(Geo.Extrude(sh, .045f, .012f, .012f, 2).Translate(0, 0, -.0225f), trim, axeHead, false); cA.At(0, .45f, 0); cA.Rot(0, Mathf.PI / 2, 0); coats[0] = cA;
             var cP = Sc.Mesh(Geo.Extrude(pk, .045f, .012f, .012f, 2).Translate(0, 0, -.0225f), trim, pickHead, false); cP.At(0, .46f, 0); cP.Rot(0, Mathf.PI / 2, 0); coats[1] = cP;
@@ -79,6 +79,7 @@ public class Hands
             }
             bands = new[] { Sc.Mesh(Geo.Cylinder(.028f, .028f, .03f, 14), head, axe, false), Sc.Mesh(Geo.Cylinder(.032f, .032f, .03f, 14), head, axe, false) };
             bands[0].At(0, .36f, 0); bands[1].At(0, -.19f, 0);
+            Shovel();
             glint = Sc.Group(0, 0, 0, axe); var gl = M.Basic(new Color(1, 1, 1, .9f), transparent: true);
             Sc.Mesh(Geo.Box(.004f, .075f, .004f), gl, glint, false); Sc.Mesh(Geo.Box(.004f, .004f, .075f), gl, glint, false);
         }
@@ -105,7 +106,7 @@ public class Hands
             };
             seg(.043f, .047f, 0, .085f, glove); seg(.053f, .055f, .075f, .05f, stitch); seg(.049f, .058f, .12f, .08f, heroSkin = M.Std(0xbd8462, rough: .65f)); seg(.07f, .072f, .19f, .045f, W.plaidRed); seg(.066f, .098f, .23f, .5f, W.plaidRed);
         }
-        SetLayer(root);
+        Detector(W); SetLayer(root);
     }
     // forge tier look: head colour, emissive and the gem set into tiers 3 and up
     Shader origHeadShader; Material gemM; Transform[] gems, edges, bands, coats; Transform glint;
@@ -114,8 +115,8 @@ public class Hands
     {
         if (gemM == null)
         {
-            gemM = M.Std(0xffffff, emissive: 0xffffff, emissiveIntensity: 1.6f); gems = new Transform[3]; int i = 0;
-            foreach (var (h, y) in new[] { (axeHead, .52f), (pickHead, .53f), (sickleHead, .51f) }) { var o = Sc.Mesh(Geo.Octahedron(.03f), gemM, h, false); o.localPosition = new Vector3(0, y, h == sickleHead ? .04f : 0); o.gameObject.layer = LAYER; gems[i++] = o; }
+            gemM = M.Std(0xffffff, emissive: 0xffffff, emissiveIntensity: 1.6f); gems = new Transform[4]; int i = 0;
+            foreach (var (h, y) in new[] { (axeHead, .52f), (pickHead, .53f), (sickleHead, .51f), (shovelHead, .47f) }) { var o = Sc.Mesh(Geo.Octahedron(.03f), gemM, h, false); o.localPosition = new Vector3(0, y, h == sickleHead ? .04f : 0); o.gameObject.layer = LAYER; gems[i++] = o; }
         }
         // higher levels are smoother and glow a little in their own colour
         // the last forge tier (Corrupted) glitches like the corrupted districts, only calmer and in fine cells
@@ -170,13 +171,14 @@ public class Hands
             var turn = R.EulerXYZ(-1.72f + sn * .22f - bite * .2f, .25f - cs * .45f, cs * .45f);
             axe.localPosition = Vector3.Lerp(axe.localPosition, at, dig); axe.localRotation = Quaternion.Slerp(axe.localRotation, turn, dig);
         }
-        if (me.insp > 0 && (tool < 2 || tool == Game.SICKLE))
+        if (tool == Game.SHOVEL) ShovelPose(narrow, amt, up, down, raise, clock); DetectorPose(dt, narrow, amt, down, clock);
+        if (me.insp > 0 && (tool < 2 || tool == Game.SICKLE || tool == Game.SHOVEL))
         {
             float q = 1 - me.insp / 2.4f, e2 = Mathf.Sin(Mathf.Min(1, q) * Mathf.PI), e3 = e2 * e2 * (3 - 2 * e2);
             axe.At((.3f - .12f * e3) * narrow, -.235f + .1f * e3, -.66f + .1f * e3);
             axe.Rot(-.35f - .25f * e3, -.25f + e3 * (.5f + Mathf.Sin(q * TAU * 1.5f) * .35f), .28f - .2f * e3 + e3 * Mathf.Sin(q * TAU) * .15f);
         }
-        axeHead.Vis(tool == 0); pickHead.Vis(tool == 1); sickleHead.Vis(tool == Game.SICKLE); handle.Vis(tool < 2 || tool == Game.SICKLE);
+        axeHead.Vis(tool == 0); pickHead.Vis(tool == 1); sickleHead.Vis(tool == Game.SICKLE); shovelHead.Vis(tool == Game.SHOVEL); handle.Vis(tool < 2 || tool == Game.SICKLE || tool == Game.SHOVEL);
         for (int i = 0; i < 3; i++) props[i].Vis(tool == i + 2);
     }
 }

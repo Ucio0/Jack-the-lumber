@@ -10,7 +10,7 @@ public partial class Game
 {
     public const int SICKLE = 5; // tool number (0 axe, 1 pickaxe)
     public const int NEED_PTS = 50, NEED_BOSSES = 5;
-    public static int ToolOf(Node t) { return t.herb ? SICKLE : t.rock ? 1 : 0; }
+    public static int ToolOf(Node t) { return t.dig ? SHOVEL : t.herb ? SICKLE : t.rock ? 1 : 0; }
     public static string RelicName(int gi) { return DIST[gi].bn + " " + RELIC_N[gi % 6]; }
 
     // ---------- unlocking

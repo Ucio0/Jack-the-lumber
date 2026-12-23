@@ -8,7 +8,7 @@ using static Kit;
 public partial class Village
 {
     Transform carriage, flywheel, craneArm, rope, boulder, ram; readonly List<Transform> cogs = new List<Transform>(); Transform grind;
-    class Keeper { public Transform g, arm0, arm1, tool, leg0, leg1; public float speed, hit; public bool grind, climb, sniff; public Transform head; public float baseZ; }
+    class Keeper { public Transform g, arm0, arm1, tool, leg0, leg1; public float speed, hit; public bool grind, climb, sniff, look; public Transform head; public float baseZ; }
     readonly List<Keeper> keepers = new List<Keeper>();
 
     Transform At(float x, float z) { return Sc.Group(x, 0, z); }
@@ -31,6 +31,7 @@ public partial class Village
             Sc.Cyl(.032f, .028f, .07f, W.iron, 0, 0, .46f, t, 10).Rot(Mathf.PI / 2, 0, 0);
             var a = Sc.Mesh(Geo.Extrude(Hands.SickleShape(1, -1), .02f, .004f, .004f, 2).Translate(0, 0, -.01f), W.iron, t); a.At(0, 0, .47f); a.Rot(Mathf.PI / 2, 0, 0); a.Sc3(.95f, .95f, 1);
         }
+        else if (kind == "shovel") { Sc.Mesh(Geo.Extrude(Hands.ShovelShape(), .018f, .005f, .005f, 2).Translate(0, 0, -.009f).RotateX(Mathf.PI / 2), W.iron, t).At(0, 0, .46f); Box(t, .12f, .03f, .03f, W.beam, 0, 0, -.09f); t.Rot(.85f, 0, 0); } // it points down from the hand, into the ground
         else Box(t, .09f, .09f, .16f, W.iron, 0, 0, .52f);
     }
 
@@ -370,7 +371,7 @@ public partial class Village
             else Sc.Mesh(Geo.Cylinder(.17f, .17f, .34f, 12), new[] { W.barkMats[0], W.stumpTop, W.stumpTop }, root).At(.3f, 1.17f, -3.55f);
             keepers.Add(new Keeper { g = p, arm0 = arms[0], arm1 = arms[1], leg0 = p.GetChild(0), leg1 = p.GetChild(1), speed = mine ? 3.6f : 3f, hit = mine ? .96f : .94f, climb = mine });
         }
-        HerbSeller();
+        HerbSeller(); IsleSeller();
     }
 
     // Esco behind the bar of Esco's Bar (the herb hut): a stocky man with thick dark wavy hair, a big moustache, heavy brows and an open white collar under a brown jacket.
@@ -421,6 +422,27 @@ public partial class Village
         keepers.Add(new Keeper { g = p, arm0 = arms[0], arm1 = arms[1], head = head, sniff = true, baseZ = baseZ });
     }
 
+    // Coral, who buys treasure on the Lost Isles: a tanned old sailor with a headscarf, white braids and gold earrings
+    void IsleSeller()
+    {
+        var root = Sc.Group(); W.dIsle.Add(root); var gold = Kit.Flat(0xffcf4a, .25f, .8f); var scarf = Kit.Flat(0xd8432e); var white = Kit.Flat(0xf2ede2, .9f); var tan = M.Std(0xb5794e, rough: .85f); var dark = Kit.Flat(0x1a120c, .4f);
+        var p = W.Person(M.Std(map: Tex.Cloth("#2f8a94")), "none"); p.SetParent(root, false); p.At(0, 0, -4.45f); var arms = new List<Transform>(); Transform old = null;
+        foreach (Transform c in p) { if (c.name == "g" && Mathf.Abs(c.localPosition.y - 1.43f) < .01f) arms.Add(c); if (Mathf.Abs(c.localPosition.y - 1.73f) < .01f) old = c; }
+        if (old != null) old.gameObject.SetActive(false);
+        var h = Sc.Group(0, 1.75f, 0, p); h.Sc1(1.25f); Sc.Ball(.13f, tan, 0, 0, 0, h, .98f, 1.1f, 1); Sc.Ball(.026f, tan, 0, -.015f, .13f, h, 1, 1.2f, 1.1f); Box(h, .06f, .012f, .02f, Kit.Flat(0x8a3a30), 0, -.07f, .12f);
+        foreach (var s in new[] { -1, 1 })
+        {
+            Sc.Ball(.024f, white, s * .047f, .02f, .11f, h, 1.2f, .8f, .5f); Sc.Ball(.013f, dark, s * .047f, .02f, .123f, h); Box(h, .055f, .014f, .02f, white, s * .05f, .058f, .115f).Rot(0, 0, -s * .12f);
+            Sc.Mesh(Geo.Torus(.022f, .005f, 6, 16), gold, h).At(s * .13f, -.055f, .01f).Rot(0, Mathf.PI / 2, 0); for (int i = 0; i < 5; i++) Sc.Ball(.03f - i * .002f, white, s * (.115f + i * .006f), -.07f - i * .045f, .03f + i * .006f, h); // two braids
+        }
+        Sc.Mesh(Geo.Sphere(.142f, 24, 12, 0, TAU, 0, Mathf.PI * .5f), scarf, h).At(0, .035f, -.012f).Rot(-.22f, 0, 0); Sc.Ball(.035f, scarf, 0, .03f, -.15f, h); foreach (var s in new[] { -1, 1 }) Box(h, .04f, .13f, .012f, scarf, s * .025f, -.04f, -.165f).Rot(.2f, 0, s * .25f);
+        for (int i = -3; i <= 3; i++) Sc.Ball(.022f, i % 2 == 0 ? gold : white, i * .035f, 1.45f - (9 - i * i) * .008f, .15f, p); // a string of shells
+        var coin = Sc.Group(0, -.72f, .04f, arms[1]); Cyl(coin, .055f, .055f, .012f, gold, 0, 0, 0, 18);
+        // her best finds laid out on the counter
+        int k = 0; foreach (var it in new[] { "coins", "vase", "idol" }) { var m = W.LootPiece(it); m.SetParent(root, false); m.At(-1.15f + k * .42f, .99f, -3.65f); m.Sc1(.5f); k++; }
+        keepers.Add(new Keeper { g = p, arm0 = arms[0], arm1 = arms[1], head = h, tool = coin, look = true });
+    }
+
     void KeeperTick()
     {
         foreach (var v in keepers)
@@ -454,6 +476,14 @@ public partial class Village
                 v.head.localRotation = Quaternion.Euler(-24 * tilt + (t > 2 && t < 3.4f ? Mathf.Sin(t * 22) * 3 : 0) - 8 * lean, Mathf.Sin(t * 26) * 5 * tilt, 0);
                 v.arm0.localRotation = R.EulerXYZ(-1.2f, 0, -.1f);
                 v.arm1.localRotation = Quaternion.Slerp(R.EulerXYZ(-1.2f, 0, .1f), R.EulerXYZ(-2.4f, 0, .5f), tilt);
+                continue;
+            }
+            if (v.look)
+            {   // she tosses a coin, catches it and holds it up to the light
+                float T = Game.clock % 7f, toss = T < 1.1f ? Mathf.Sin(T / 1.1f * Mathf.PI) : 0, up = T > 2 && T < 6 ? Mathf.SmoothStep(0, 1, Mathf.Min(T - 2, 6 - T) / .7f) : 0;
+                v.arm1.localRotation = R.EulerXYZ(-1.15f - up * 1.15f, 0, .12f - up * .3f); v.arm0.localRotation = R.EulerXYZ(-.95f + Mathf.Sin(Game.clock * 1.3f) * .04f, 0, -.12f);
+                v.tool.At(0, -.72f, .04f + toss * .75f); v.tool.Rot(T < 1.1f ? T * 22 : 1.2f, up * Mathf.Sin(T * 2.4f) * .7f, 0);
+                v.head.Rot(-.3f * up - toss * .3f, Mathf.Sin(T * 1.8f) * .16f * up, Mathf.Sin(Game.clock * .8f) * .05f);
                 continue;
             }
             if (v.grind)

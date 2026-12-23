@@ -10,7 +10,7 @@ public static partial class Rules
     public const int MASTMAX = 25;
     public static int MastNeed(int lv) { return 4 * lv * lv; }
     public static int MastLv(int finds) { return Mathf.Clamp(Mathf.FloorToInt(Mathf.Sqrt(finds / 4f)), 0, MASTMAX); }
-    public static int Mast(Node t) { return MastLv(State.Get(S.dx, (t.herb ? "h" : t.rock ? "r" : "t") + t.k)); }
+    public static int Mast(Node t) { return MastLv(State.Get(S.dx, (t.dig ? "i" : t.herb ? "h" : t.rock ? "r" : "t") + t.k)); }
     public static string MastText(int lv) { return "+" + lv * 2 + "% damage, +" + lv + "% extra drops"; }
 
     // ---------- orders: villagers pay well for materials from the stockpile (everything you have sold at a depot)
@@ -20,14 +20,15 @@ public static partial class Rules
         ("Barrel Bo", "has a cart to fix"), ("Captain Reed", "is mending the pier"), ("Mayor Pell", "is planning a feast"), ("Nib the tinker", "will not say what it is for") };
     static Order NewOrder()
     {
-        var pool = new List<(string k, float val)>(); int w = Mathf.Min(S.lv["wood"], NR - 1), m = Mathf.Min(S.lv["mine"], NR - 1), h = Mathf.Min(S.lv["herb"], NH - 1);
+        var pool = new List<(string k, float val)>(); int w = Mathf.Min(S.lv["wood"], NR - 1), m = Mathf.Min(S.lv["mine"], NR - 1), h = Mathf.Min(S.lv["herb"], NH - 1), il = Mathf.Min(S.lv["isle"], NR - 1);
         float wv = DIST[First("wood") + w].val, mv = DIST[First("mine") + m].val; int md = Depth("mine");
         pool.Add(("wood", wv)); pool.Add(("wood", wv)); pool.Add(("stone", mv));
         if (md >= 2) pool.Add(("coal", mv)); if (md >= 4) pool.Add(("iron", mv)); if (md >= 7) pool.Add(("gem", 5 * mv));
         if (S.herbOpen != 0 && (S.cls == "botanist" || Depth("herb") > 0)) for (int i = Mathf.Max(0, h - 2); i <= h; i++) pool.Add((HERBS[i].item, DIST[First("herb") + i].val * ITEMS[HERBS[i].item].v));
+        if (S.cls == "finder" || Depth("isle") > 0) for (int i = Mathf.Max(0, il - 2); i <= il; i++) { var D = DIST[First("isle") + i]; pool.Add((D.Kd.item, D.val * ITEMS[D.Kd.item].v)); }
         // three different materials on the board where possible
         var free = pool.FindAll(q => !S.ord.Exists(o => o.wait <= 0 && o.k == q.k)); if (free.Count > 0) pool = free;
-        var p = pool[UnityEngine.Random.Range(0, pool.Count)]; int lv = p.k == "wood" ? w : IsHerb(p.k) ? h : m;
+        var p = pool[UnityEngine.Random.Range(0, pool.Count)]; int lv = p.k == "wood" ? w : IsHerb(p.k) ? h : IsLoot(p.k) ? il : m;
         int n = Mathf.RoundToInt((12 + 4 * lv) * UnityEngine.Random.Range(.7f, 1.4f)); if (p.k == "gem") n = Mathf.Max(2, n / 8);
         int who = UnityEngine.Random.Range(0, FOLK.Length); for (int i = 0; i < FOLK.Length && S.ord.Exists(o => o.wait <= 0 && o.who == who); i++) who = (who + 1) % FOLK.Length;
         return new Order { k = p.k, n = n, who = who, pay = Math.Max(5, Sat(Math.Round(n * (double)p.val * 2 * Boost()))) };

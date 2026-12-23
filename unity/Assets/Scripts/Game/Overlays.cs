@@ -230,7 +230,7 @@ public static class Overlay
         contentH = lastC + 24; Wheel(e, H);
         float w = Mathf.Min(620, W - 24), x = (W - w) / 2, y0 = Mathf.Max(12, (H - lastC) / 2) - scroll, y = y0;
         Text(new Rect(x, y, w, 36), "Choose your trade", 26, cream, true, TextAnchor.MiddleCenter, false, true); y += 36 + 6;
-        string p = "You can visit both realms later. Each realm has its own levels, helpers and skill tree, and your Base ties them together.";
+        string p = "You can visit every realm later. Each realm has its own levels, helpers and skill tree, and your Base ties them together.";
         float ph = TextH(p, 15, w); Text(new Rect(x, y, w, ph), p, 15, Hex("#cfc4ae"), false, TextAnchor.UpperCenter, true); y += ph + 16;
         int cols = Mathf.Max(1, Mathf.FloorToInt((w + 12) / (230 + 12))); float cw = (w - 12 * (cols - 1)) / cols;
         var cards = new[] {
@@ -238,7 +238,7 @@ public static class Overlay
             ("pick", "Miner", "Break rocks in the Mine realm", "Pickaxe damage +15% · ore sells for 10% more", "miner"),
             ("deer", "Skinner", "Hunt beasts in the Great Hunt for pelts, bones and meat", "Hunt damage +15% · craft armor and food from your kills", "skinner"),
             ("herb", "Botanist", "Cut herbs with a sickle in the Herb Wilds", Game.S.herbOpen != 0 ? "Sickle damage +15% · herbs sell for 10% more" : "Locked for now", Game.S.herbOpen != 0 ? "botanist" : null),
-            ("map", "Treasure finder", "Dig up buried loot", "Coming soon", null) };
+            ("map", "Treasure finder", "Find buried treasure on the Lost Isles with a detector and a shovel", "Shovel damage +15% · treasures sell for 10% more", "finder") };
         for (int i = 0; i < cards.Length; i += cols)
         {
             float rowH = 0;
@@ -421,7 +421,7 @@ public static class Hero
     }
 
     // the character's parts that the third person view animates
-    public class Rig { public Transform root, legL, legR, armL, armR, head; public Transform[] tools = new Transform[3]; }
+    public class Rig { public Transform root, legL, legR, armL, armR, head; public Transform[] tools = new Transform[4]; }
     // The hero: a plaid shirt, suspenders, denim and boots on rounded limbs like the village people, shaped by the creator
     // (race, body, skin, hair, beard). It faces +z. parent null puts it in the world.
     public static Rig Make(Dictionary<string, object> ch, Transform parent, Material metal = null)
@@ -465,6 +465,7 @@ public static class Hero
             foreach (var s in new[] { -1, 1 }) Sc.Mesh(Geo.Cone(.035f, .24f, 8), metal, tp).At(0, s * .15f, .64f).Rot(s > 0 ? -.3f : Mathf.PI + .3f, 0, 0);
             var ts = T(2); var a = Sc.Mesh(Geo.Torus(.15f, .016f, 6, 18, 3.9f), metal, ts); a.At(0, -.13f, .7f); a.Rot(0, Mathf.PI / 2, -.5f);
             tp.Vis(false); ts.Vis(false);
+            var td = T(3); Sc.Mesh(Geo.Extrude(Hands.ShovelShape(), .02f, .005f, .005f, 2).Translate(0, 0, -.01f).RotateX(Mathf.PI / 2), metal, td).At(0, 0, .66f); td.Vis(false);
         }
         // head: face, ears for the race, nose, eyes, brows and mouth
         Sc.Cyl(.07f, .08f, .12f, sk, 0, 1.6f, 0, g);

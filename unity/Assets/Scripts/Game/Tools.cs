@@ -73,7 +73,7 @@ public partial class Game
         };
         Hook h;
         if (bs != null && !bs.dead && (h = cand(bs.x, bs.z, bs.r, 0, bs.hy * 1.4f)) != null) { h.boss = true; h.stand = 1.2f; }
-        if (realm != "base") foreach (var t in realm == "wood" ? wld.trees : realm == "herb" ? wld.herbs : wld.rocks) if (t.state == "up" && t.g.gameObject.activeSelf && Open(t.d) && Allowed(t.x, t.z))
+        if (realm != "base") foreach (var t in wld.NodesOf(realm)) if (!t.dig && t.state == "up" && t.g.gameObject.activeSelf && Open(t.d) && Allowed(t.x, t.z))
         {
             if (t.herb) { cand(t.x, t.z, .4f * t.s, 0, 1.4f * t.s); continue; }
             if (t.rock) { var b = t.bodyBounds(); cand(t.x, t.z, Mathf.Min(b.extents.x, b.extents.z), 0, b.max.y); continue; }
@@ -82,9 +82,9 @@ public partial class Game
         }
         // buildings: the village in the base, the camp and depot elsewhere (same shapes the player bumps into)
         System.Action<float, float, float> bld = (cx, cz, r) => cand(cx, cz, r * .9f, 0, 3.2f);
-        if (realm == "base") vil.Collide(bld); else if (realm == "hunt") { foreach (var sd in huntSolid) bld(sd.x, sd.z, sd.y / .9f * .9f); foreach (var ht in huntTrees) { cand(ht.x, ht.z, .4f * ht.sc, 0, ht.h * ht.sc); if (ht.palm) blob(ht.x, ht.z, 1.6f * ht.sc, ht.h * .85f * ht.sc, ht.h * 1.05f * ht.sc); else blob(ht.x, ht.z, 2.6f * ht.sc, (ht.h - .4f) * ht.sc, (ht.h + 2f) * ht.sc); } } else { foreach (var x in new[] { -1.8f, 0, 1.8f }) bld(x, -3.8f, 1.3f); }
+        if (realm == "base") vil.Collide(bld); else if (realm == "hunt") { foreach (var sd in huntSolid) bld(sd.x, sd.z, sd.y / .9f * .9f); foreach (var ht in huntTrees) { cand(ht.x, ht.z, .4f * ht.sc, 0, ht.h * ht.sc); if (ht.palm) blob(ht.x, ht.z, 1.6f * ht.sc, ht.h * .85f * ht.sc, ht.h * 1.05f * ht.sc); else blob(ht.x, ht.z, 2.6f * ht.sc, (ht.h - .4f) * ht.sc, (ht.h + 2f) * ht.sc); } } else { foreach (var x in new[] { -1.8f, 0, 1.8f }) bld(x, -3.8f, 1.3f); if (realm == "isle") foreach (var sd in World.isleSolid) if (Allowed(sd.x, sd.z)) bld(sd.x, sd.z, sd.y); }
         // pets and workers: you fly to them, and the hook follows them while they move
-        if (pet != null && pet.g.gameObject.activeSelf && (h = cand(pet.x, pet.z, .35f, 0, .9f)) != null) { h.pb = pet; h.stand = 1.2f; }
+        if (pet != null && petKind != "parrot" && pet.g.gameObject.activeSelf && (h = cand(pet.x, pet.z, .35f, 0, .9f)) != null) { h.pb = pet; h.stand = 1.2f; }
         foreach (var w in helpers) if (w.g.gameObject.activeInHierarchy && (h = cand(w.x, w.z, .32f, 0, 1.95f)) != null) { h.hb = w; h.stand = 1.2f; }
         if (d.y < -.05f) { float l = o.y / -d.y; if (l < near && l > minL) { float gx = o.x + d.x * l, gz = o.z + d.z * l; if (Allowed(gx, gz)) best = new Hook { x = gx, y = 0, z = gz, stand = .3f }; } }
         if (best == null) return; // nothing in reach, e.g. aiming at the sky
@@ -148,7 +148,7 @@ public partial class Game
     {
         if (menu || cine != null || realm == "base") return; ToolsInit();
         if (throwCD > 0 || me.equip < .5f) { if (throwCD > 0) Sfx("deny"); return; }
-        me.insp = 0; bool pick = tool == 1, sickle = tool == SICKLE; var g = Sc.Group(); var inner = Sc.Group(0, 0, 0, g);
+        me.insp = 0; bool pick = tool == 1, sickle = tool == SICKLE, shovel = tool == SHOVEL; var g = Sc.Group(); var inner = Sc.Group(0, 0, 0, g);
         Sc.Cyl(.03f, .035f, .9f, wld.beam, 0, 0, 0, inner, 8);
         var metal = hands.head; // the thrown tool is the same metal as the one in your hand
         if (pick)
@@ -159,6 +159,11 @@ public partial class Game
                 Sc.Box(.07f, .085f, .3f, metal, 0, .43f, side * .2f, inner).Rot(side * .2f, 0, 0);
                 Sc.Mesh(Geo.Cone(.042f, .2f, 8), hands.tipped ? hands.trim : metal, inner).At(0, .375f, side * .435f).Rot(side * (Mathf.PI / 2 + .25f), 0, 0);
             }
+        }
+        else if (shovel)
+        {
+            var bl = Sc.Mesh(Geo.Extrude(Hands.ShovelShape(), .024f, .006f, .006f, 2).Translate(0, 0, -.012f), metal, inner); bl.At(0, .36f, 0); bl.Rot(0, Mathf.PI / 2, 0).Sc1(1.25f);
+            if (hands.tipped) { var ed = Sc.Mesh(Geo.Extrude(Hands.ShovelShape(true), .034f, .005f, .005f, 2).Translate(0, 0, -.017f), hands.trim, inner); ed.At(0, .36f, 0); ed.Rot(0, Mathf.PI / 2, 0).Sc1(1.25f); }
         }
         else if (sickle)
         {
@@ -171,7 +176,7 @@ public partial class Game
             if (hands.tipped) Sc.Box(.058f, .36f, .09f, hands.trim, 0, .34f, .38f, inner);
         }
         PoseCam(); var d = CamDir(); var p = eyeP + d * .9f; p.y -= .22f; g.localPosition = p;
-        thrown.Add(new Thrown { g = g, inner = inner, v = d * 30, life = 2, pick = pick, tool = tool == SICKLE ? SICKLE : pick ? 1 : 0 });
+        thrown.Add(new Thrown { g = g, inner = inner, v = d * 30, life = 2, pick = pick, tool = shovel ? SHOVEL : tool == SICKLE ? SICKLE : pick ? 1 : 0 });
         throwCD = 1.65f / (1 + S.up["swing"] * .1f) / (1 + S.up["thrcd"] * .08f) / (Rules.Buff("coffee") ? 1.6f : 1); throwMax = throwCD; me.equip = -.35f; me.kick = 1; Sfx("chop");
     }
 
@@ -188,7 +193,7 @@ public partial class Game
             else o.v.y -= 7 * dt;
             pos += o.v * dt; o.g.localPosition = pos;
             if (o.v.sqrMagnitude > 1e-6f) o.g.localRotation = Quaternion.LookRotation(o.v); o.spin += dt * 22; o.inner.localRotation = EulerXYZ(o.spin, 0, 0);
-            float dmg = Damage(o.tool == SICKLE ? "herb" : o.pick ? "mine" : "wood", false) * 2.2f * (1 + S.up["thrdmg"] * .15f); bool hit = false; int n = o.phase == 1 ? 0 : Mathf.Max(1, Mathf.CeilToInt(Vector3.Distance(prev, pos) / .6f));
+            float dmg = Damage(o.tool == SHOVEL ? "isle" : o.tool == SICKLE ? "herb" : o.pick ? "mine" : "wood", false) * 2.2f * (1 + S.up["thrdmg"] * .15f); bool hit = false; int n = o.phase == 1 ? 0 : Mathf.Max(1, Mathf.CeilToInt(Vector3.Distance(prev, pos) / .6f));
             for (int k = 1; k <= n && !hit; k++)
             {
                 var q = Vector3.Lerp(prev, pos, k / (float)n);
@@ -197,12 +202,13 @@ public partial class Game
                 foreach (var m in minions) if (!o.got.Contains(m) && hypot(q.x - m.x, q.z - m.z) < 1 && q.y < 1.4f) { hit = true; o.got.Add(m); MinionDie(m); break; }
                 if (realm == "hunt" && o.tool == 0 && !o.pick) foreach (var bt in beasts) if (!bt.dead && !o.got.Contains(bt) && hypot(q.x - bt.x, q.z - bt.z) < bt.radius + .4f && q.y < bt.eye * 2 + .5f && q.y > 0) { hit = true; o.got.Add(bt); HuntStrike(bt, 2f); break; }
                 if (hit) break;
-                var list = realm == "wood" ? wld.trees : realm == "mine" ? wld.rocks : realm == "herb" ? wld.herbs : null; if (list == null) continue;
+                var list = realm == "wood" ? wld.trees : realm == "mine" ? wld.rocks : realm == "herb" ? wld.herbs : realm == "isle" ? wld.digs : null; if (list == null) continue;
                 foreach (var t in list)
-                    if (!o.got.Contains(t) && ToolOf(t) == o.tool && t.state == "up" && t.g.gameObject.activeSelf && Open(t.d) && !Blocked(t) && hypot(t.x - q.x, t.z - q.z) < (t.rock ? 1.3f : .8f * t.s) + (o.phase == 2 ? .35f : 0) && q.y < (t.rock ? 1.8f : t.herb ? 2.2f : 6))
+                    if (!o.got.Contains(t) && ToolOf(t) == o.tool && (!t.dig || t.found && q.y < .9f) && t.state == "up" && t.g.gameObject.activeSelf && Open(t.d) && !Blocked(t) && hypot(t.x - q.x, t.z - q.z) < (t.rock ? 1.3f : .8f * t.s) + (o.phase == 2 ? .35f : 0) && q.y < (t.rock ? 1.8f : t.herb ? 2.2f : 6))
                     {
-                        hit = true; o.got.Add(t); t.hp -= dmg * .5f; t.healT = 3; Sfx(t.rock ? "pick" : t.herb ? "snip" : "chop"); // a throw is 1.1x a swing on trees, rocks and herbs, 2.2x on enemies
-                        if (t.herb) { HerbStrike(t, false); if (t.hp <= 0) HerbCut(t, true); }
+                        hit = true; o.got.Add(t); t.hp -= dmg * .5f; t.healT = 3; Sfx(t.dig ? "dig" : t.rock ? "pick" : t.herb ? "snip" : "chop"); // a throw is 1.1x a swing on trees, rocks and herbs, 2.2x on enemies
+                        if (t.dig) { DigStrike(t, false); if (t.hp <= 0) DigOut(t, true); }
+                        else if (t.herb) { HerbStrike(t, false); if (t.hp <= 0) HerbCut(t, true); }
                         else { Strike(t, false, q.x, q.z); if (t.hp <= 0) { if (t.rock) Shatter(t); else Fell(t, true); } }
                         break;
                     }

@@ -24,7 +24,7 @@ public partial class Game : MonoBehaviour
     public class Orb { public Transform g, item, ring; public Label tag; public float x, z, life; public string type; }
     public static readonly List<Orb> orbs = new List<Orb>();
     public void Sfx(string name, float v = 1) { Snd.Play(name, v); }
-    static readonly Dictionary<string, string> REALM_NAMES = new Dictionary<string, string> { { "base", "Your base" }, { "wood", "The Forest" }, { "mine", "The Mine" }, { "herb", "The Herb Wilds" }, { "hunt", "The Great Hunt" } };
+    static readonly Dictionary<string, string> REALM_NAMES = new Dictionary<string, string> { { "base", "Your base" }, { "wood", "The Forest" }, { "mine", "The Mine" }, { "herb", "The Herb Wilds" }, { "hunt", "The Great Hunt" }, { "isle", "The Lost Isles" } };
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     static void Boot()
@@ -53,8 +53,8 @@ public partial class Game : MonoBehaviour
         vil.Rebuild();
         new GameObject("HUD").AddComponent<HUD>();
         CosApply();
-        foreach (var l in new[] { wld.trees, wld.rocks, wld.herbs }) foreach (var t in l) if (t.d == 14 || t.d == 29 || t.d == DIST.Length - 1) t.corrupt = true;
-        CheckHerb(); BuildHerbGate();
+        foreach (var l in wld.all) foreach (var t in l) if (DIST[t.d].ri == Data.Count(DIST[t.d].rl) - 1) t.corrupt = true; // the last district of every realm
+        SyncBig(); CheckHerb(); BuildHerbGate();
         wld.seaIdx = SeasonNow(); wld.ApplySeason(true);
         Travel(S.rl, true); ApplyHero();
         third = false; // the game always starts in first person
@@ -82,10 +82,11 @@ public partial class Game : MonoBehaviour
         foreach (var t in wld.trees) t.g.Vis(r == "wood");
         foreach (var t in wld.rocks) t.g.Vis(r == "mine");
         foreach (var t in wld.herbs) t.g.Vis(r == "herb");
+        foreach (var t in wld.digs) t.g.Vis(r == "isle"); wld.dIsle.Vis(r == "isle"); detSig = 0;
         wld.baseObjs.Vis(r == "base"); wld.dWood.Vis(r == "wood"); wld.dMine.Vis(r == "mine"); wld.dHerb.Vis(r == "herb");
         foreach (var q in wld.portals) q.g.Vis(q.to == "base" ? r != "base" : r == "base");
         foreach (var g in wld.gates) g.gg.Vis(r != "base" && g.D.rl == r);
-        wld.gravels.Vis(r == "mine"); wld.decor.Vis(r != "mine"); wld.grass.visible = r != "mine";
+        wld.gravels.Vis(r == "mine"); wld.decor.Vis(r != "mine" && r != "isle"); wld.grass.visible = r != "mine" && r != "isle";
         wld.floorMat.SetColor("_Color", C(ENV[r].floor));
         foreach (var l in logs) Destroy(l.m.gameObject); logs.Clear();
         foreach (var o in orbs) KillOrb(o); orbs.Clear();
@@ -96,11 +97,11 @@ public partial class Game : MonoBehaviour
         if (r == "base")
         {
             if (quiet || prev == "base") { me.x = 0; me.z = 8; me.yaw = 0; }
-            else { var q = prev == "mine" ? new Vector2(17, -10) : prev == "herb" ? World.HERB_GATE : prev == "hunt" ? World.HUNT_GATE : new Vector2(-17, -10); me.x = q.x * .8f; me.z = q.y * .8f; FaceTo(0, 0); }
+            else { var q = prev == "mine" ? new Vector2(17, -10) : prev == "herb" ? World.HERB_GATE : prev == "hunt" ? World.HUNT_GATE : prev == "isle" ? World.ISLE_GATE : new Vector2(-17, -10); me.x = q.x * .8f; me.z = q.y * .8f; FaceTo(0, 0); }
         }
-        else { me.x = 0; me.z = 5.5f; me.yaw = 0; tool = r == "mine" ? 1 : r == "herb" ? SICKLE : 0; if (r == "hunt") { me.x = 0; me.z = 0; } me.equip = 0; me.swing = 0; }
+        else { me.x = 0; me.z = 5.5f; me.yaw = 0; tool = r == "isle" ? SHOVEL : r == "mine" ? 1 : r == "herb" ? SICKLE : 0; if (r == "hunt") { me.x = 0; me.z = 0; } me.equip = 0; me.swing = 0; }
         travelCD = 1.4f;
-        if (!quiet) { HUD.Flash(.8f); HUD.Toast(REALM_NAMES[r], 2.5f); if (r == "base") vil.FlyIn(new Vector2(me.x, me.z)); }
+        if (!quiet) { HUD.Flash(.8f); if (r == "isle" && S.dug == 0) HUD.Toast("Welcome to the Lost Isles! Walk through the gate: your detector beeps faster near buried treasure, and the shovel digs once you stand over it", 10); else HUD.Toast(REALM_NAMES[r], 2.5f); if (r == "base") vil.FlyIn(new Vector2(me.x, me.z)); }
         lockKey = ""; HerbGateSync(); ApplyLocks(); wld.PaintGates(); S.Save();
     }
     void FaceTo(float tx, float tz) { me.yaw = Mathf.Atan2(-(tx - me.x), -(tz - me.z)); }
@@ -202,6 +203,7 @@ public partial class Game : MonoBehaviour
     int DropCount(Node t)
     {
         float c = S.up["bonus"] * .1f + Rules.Ab("drop") + Rules.FgX(t.rl) + S.pk[Data.Pre(t.rl) + "harvest"] * .04f + (t.herb ? S.up["satchel"] * .06f : 0) + Rules.Mast(t) * .01f + Rules.Pot("p_bloom", .5f);
+        if (t.dig) c += (t.Kd.drops + c) * (ParrotLoot - 1);
         return t.Kd.drops + Mathf.FloorToInt(c) + (Random.value < c - Mathf.Floor(c) ? 1 : 0);
     }
     float Dist(Node t) { return hypot(t.x - me.x, t.z - me.z); }
@@ -252,7 +254,7 @@ public partial class Game : MonoBehaviour
         Earn(c);
         for (int i = 0; i < 20; i++) Spill(it, t.x + rnd(-.5f, .5f), rnd(.3f, .6f), t.z + rnd(-.5f, .5f), DIST[t.d].val);
         for (int i = 0; i < 5; i++) Spill("gem", t.x + rnd(-.5f, .5f), rnd(.3f, .6f), t.z + rnd(-.5f, .5f), 1);
-        HUD.Toast((gold ? "GOLDEN " : "Lucky ") + (t.rock ? "vein" : t.herb ? "herb" : "tree") + "! 20 more, 5 gems and " + Rules.N(c) + " coins", 6); HUD.Coins(c); Sfx("power");
+        HUD.Toast((gold ? "GOLDEN " : "Lucky ") + (t.dig ? "treasure" : t.rock ? "vein" : t.herb ? "herb" : "tree") + "! 20 more, 5 gems and " + Rules.N(c) + " coins", 6); HUD.Coins(c); Sfx("power");
     }
     void Reward(Node t)
     {
@@ -264,7 +266,7 @@ public partial class Game : MonoBehaviour
     }
     void DropGear(string rl)
     {
-        string set = rl == "herb" ? "bt" : rl == "mine" ? "mn" : "lj"; var miss = new List<GearPiece>(); foreach (var x in GEAR[set].p) if (State.Get(S.gear, set + "_" + x.sl) == 0) miss.Add(x);
+        string set = rl == "isle" ? "tf" : rl == "herb" ? "bt" : rl == "mine" ? "mn" : "lj"; var miss = new List<GearPiece>(); foreach (var x in GEAR[set].p) if (State.Get(S.gear, set + "_" + x.sl) == 0) miss.Add(x);
         if (miss.Count == 0 || Random.value > .001f) return;
         var g = miss[Random.Range(0, miss.Count)]; S.gear[set + "_" + g.sl] = 1;
         HUD.Toast("Found: " + g.n + "! Put it on at the Gear bench in your base.", 6); HUD.Floater(g.n, Painter.Hex("#9fe0ff"), HUD.vw / 2, HUD.vh * .45f, 30, -40, 3000); Sfx("power"); HUD.Flash(.6f); S.Save();
@@ -302,7 +304,7 @@ public partial class Game : MonoBehaviour
     void Spill(string item, float px, float py, float pz, float mult = 1, Material tint = null)
     {
         bool ore = ITEMS[item].ore; Transform m;
-        if (Data.IsHerb(item)) m = wld.HerbBundle(item);
+        if (Data.IsLoot(item)) { m = wld.LootPiece(item); m.Sc1(.62f); } else if (Data.IsHerb(item)) m = wld.HerbBundle(item);
         else if (ore) m = Sc.Mesh(wld.chunk, item == "stone" ? wld.rockMats[0] : item == "coal" ? wld.veinMats[1] : item == "iron" ? wld.veinMats[2] : item == "gem" ? wld.gemMat : tint != null ? tint : wld.rockMats[0]);
         else { int k = item == "pine" ? 0 : item == "oak" ? 1 : 2; m = Sc.Mesh(wld.logGeo, new[] { wld.barkMats[k], wld.stumpTop, wld.stumpTop }); }
         m.At(clamp(px, -66, 66), py, clamp(pz, -66, 66)); m.RotY(rnd(0, TAU));
@@ -336,8 +338,9 @@ public partial class Game : MonoBehaviour
         if (Settings.Down("axe")) Select(0);
         if (Settings.Down("pick")) Select(1);
         if (Settings.Down("sickle") && S.herbOpen != 0) Select(SICKLE);
-        if (Input.mouseScrollDelta.y != 0 && Cursor.lockState == CursorLockMode.Locked) { tool = tool == 0 ? 1 : tool == 1 && S.herbOpen != 0 ? SICKLE : 0; me.equip = 0; }
-        if (Settings.Down("inspect") && cine == null && (tool < 2 || tool == SICKLE) && me.insp <= 0) { me.insp = 2.4f; Sfx("power"); }
+        if (Settings.Down("shovel")) Select(SHOVEL);
+        if (Input.mouseScrollDelta.y != 0 && Cursor.lockState == CursorLockMode.Locked) { tool = tool == 0 ? 1 : tool == 1 && S.herbOpen != 0 ? SICKLE : tool == 1 || tool == SICKLE ? SHOVEL : 0; me.equip = 0; }
+        if (Settings.Down("inspect") && cine == null && (tool < 2 || tool == SICKLE || tool == SHOVEL) && me.insp <= 0) { me.insp = 2.4f; Sfx("power"); }
         if (Input.GetKeyDown(KeyCode.Space) && hook != null) HookCancel();
         else if (Input.GetKeyDown(KeyCode.Space) && cine == null && hook == null && me.y <= .02f && me.stun <= 0) { me.vy = 8.2f; me.y = .02f; Sfx("step"); }
         if (Settings.Down("throw")) ThrowTool();
@@ -366,7 +369,7 @@ public partial class Game : MonoBehaviour
         int tier = S.fg[k]; var F = tier + 1 < FG.Length ? FG[tier + 1] : null;
         if (!AtBench("forge") || F == null || !Rules.Can(F.c)) { Sfx("deny"); return; }
         Rules.Pays(F.c); S.fg[k] = tier + 1;
-        HUD.Toast("Forged: " + F.n + " " + (k == "a" ? "Axe" : k == "p" ? "Pickaxe" : "Sickle") + "!" + (tier + 1 == 6 ? " Corrupted districts are open to you." : ""), 5); Sfx("power"); HUD.Flash(.7f); S.Save();
+        HUD.Toast("Forged: " + F.n + " " + (k == "a" ? "Axe" : k == "p" ? "Pickaxe" : k == "d" ? "Shovel" : "Sickle") + "!" + (tier + 1 == 6 ? " Corrupted districts are open to you." : ""), 5); Sfx("power"); HUD.Flash(.7f); S.Save();
     }
     Color? finish; // tool finish from Cosmetics, shown on the tip only
     public void CosApply()
@@ -380,8 +383,8 @@ public partial class Game : MonoBehaviour
     public void PickClass(string c)
     {
         bool first = string.IsNullOrEmpty(S.cls); if (!first && S.cls != c) S.clsT = System.DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(); S.cls = c; if (first) S.coins += 50;
-        Travel(c == "miner" ? "mine" : c == "botanist" ? "herb" : c == "skinner" ? "hunt" : "wood");
-        HUD.Toast(c == "skinner" ? "Skinner chosen. Hunt beasts for pelts, bones and meat, then craft armor and food at your base" : c == "miner" ? "Miner chosen. Break rocks, sell ore at the depot" : c == "botanist" ? "Botanist chosen. Cut herbs with your sickle, sell them or brew them" : "Lumberjack chosen. Fell trees, sell logs at the depot", 5); S.Save();
+        Travel(Data.RealmOf(c));
+        HUD.Toast(c == "finder" ? "Treasure finder chosen. Follow the beeps of your detector, dig up treasure and sell it at the trader's hut" : c == "skinner" ? "Skinner chosen. Hunt beasts for pelts, bones and meat, then craft armor and food at your base" : c == "miner" ? "Miner chosen. Break rocks, sell ore at the depot" : c == "botanist" ? "Botanist chosen. Cut herbs with your sickle, sell them or brew them" : "Lumberjack chosen. Fell trees, sell logs at the depot", 5); S.Save();
     }
     // Settings > Hard reset: erase the save and start over at the character creator
     public void HardReset()
@@ -393,8 +396,8 @@ public partial class Game : MonoBehaviour
     {
         int g = Rules.Pending(); if (Rules.Cl() < 3 || g < 1) return;
         Settings.SetFree(false); var o = S; var n = new State();
-        n.cls = o.cls; n.clsT = o.clsT; n.chT = o.chT; n.acorns = o.acorns + g; n.ach = o.ach; n.rebirths = o.rebirths + 1; n.ch = o.ch;
-        n.life = o.life; n.total = o.total; n.mined = o.mined; n.picked = o.picked;
+        n.cls = o.cls; n.clsT = o.clsT; n.chT = o.chT; n.acorns = o.acorns + g; n.ach = o.ach; n.ach.Remove(System.Array.FindIndex(ACH, a => a.n == PARROT_ACH).ToString()); /* the parrot is won anew every time */ n.rebirths = o.rebirths + 1; n.ch = o.ch;
+        n.life = o.life; n.total = o.total; n.mined = o.mined; n.picked = o.picked; n.dug = o.dug;
         o.dx.Remove("ratGone"); o.dx.Remove("goldGone"); o.dx.Remove("gomu"); o.dx.Remove("whaleCaught"); n.dx = o.dx; n.hunt = o.hunt; n.fish = o.fish; n.fishDex = o.fishDex; n.fishBest = o.fishBest; n.fishN = o.fishN;
         n.pts = o.pts + g; n.bestW = Mathf.Max(o.bestW, Rules.Depth("wood")); n.bestM = Mathf.Max(o.bestM, Rules.Depth("mine")); n.herbOpen = o.herbOpen; n.herbSeen = o.herbSeen;
         foreach (var r in Data.REALMS) n.rec[r] = Rules.Best(r); // S is still the old run here
@@ -410,7 +413,8 @@ public partial class Game : MonoBehaviour
         foreach (var t in wld.trees) { if (t.state != "up") wld.Grow(t); t.hp = t.max; t.barT = 0; }
         foreach (var t in wld.rocks) { if (t.state != "up") Revive(t); t.hp = t.max; t.barT = 0; }
         foreach (var t in wld.herbs) { if (t.state != "up") RegrowHerb(t); t.hp = t.max; t.barT = 0; }
-        ReLoop();
+        foreach (var t in wld.digs) if (t.state != "gone") { wld.GrowDig(t); t.lucky = false; }
+        ReLoop(); digsSinceMap = 0; SyncBig();
         vil.queue.Clear(); vil.Rebuild(); CosApply(); HerbGateSync();
     }
 
@@ -496,8 +500,8 @@ public partial class Game : MonoBehaviour
         if (drop) { if (me.y > 0) me.vx = me.vz = 0; else drop = false; }
         if (hook != null) HookStep(dt);
         float ox = me.x, oz = me.z; me.x += me.vx * dt; me.z += me.vz * dt;
-        if ((hook == null || hook.fly < hook.flyT) && (me.y > 0 || me.vy > 0)) { me.vy -= 24 * dt; me.y = Mathf.Max(0, me.y + me.vy * dt); if (me.y == 0) { if (me.vy < -4 && realm != "mine") { fx.Dust(me.x, .1f, me.z, 5, realm == "base" ? 0xb09a7a : 0x8a7a5a, .7f, .5f); Sfx("step"); me.shake = Mathf.Max(me.shake, Mathf.Min(.2f, -me.vy * .01f)); } me.vy = 0; fling = false; } }
-        stepD += me.y <= .02f ? hypot(me.x - ox, me.z - oz) : 0; if (stepD > 2.2f) { stepD = 0; if (hypot(me.vx, me.vz) > 3.5f && me.y <= .02f && hook == null) fx.Dust(me.x - me.vx * .08f, .08f, me.z - me.vz * .08f, 1, realm == "base" ? 0xb09a7a : 0x7a6a4a, .45f, .15f); }
+        if ((hook == null || hook.fly < hook.flyT) && (me.y > 0 || me.vy > 0)) { me.vy -= 24 * dt; me.y = Mathf.Max(0, me.y + me.vy * dt); if (me.y == 0) { if (me.vy < -4 && realm != "mine") { fx.Dust(me.x, .1f, me.z, 5, realm == "isle" ? 0xe8d4a8 : realm == "base" ? 0xb09a7a : 0x8a7a5a, .7f, .5f); Sfx("step"); me.shake = Mathf.Max(me.shake, Mathf.Min(.2f, -me.vy * .01f)); } me.vy = 0; fling = false; } }
+        stepD += me.y <= .02f ? hypot(me.x - ox, me.z - oz) : 0; if (stepD > 2.2f) { stepD = 0; if (hypot(me.vx, me.vz) > 3.5f && me.y <= .02f && hook == null) fx.Dust(me.x - me.vx * .08f, .08f, me.z - me.vz * .08f, 1, realm == "isle" ? 0xe8d4a8 : realm == "base" ? 0xb09a7a : 0x7a6a4a, .45f, .15f); }
         System.Action<float, float, float> push = (cx, cz, r) => { float dx = me.x - cx, dz = me.z - cz, d = hypot(dx, dz); if (d < r && d > 0) { me.x = cx + dx / d * r; me.z = cz + dz / d * r; } };
         if (realm == "wood") foreach (var t in wld.trees) if (t.state == "up") push(t.x, t.z, .85f * t.s);
         if (realm == "mine") foreach (var t in wld.rocks) if (t.state == "up") push(t.x, t.z, 1.35f);
@@ -505,6 +509,7 @@ public partial class Game : MonoBehaviour
         if (realm == "mine") { foreach (var x in new[] { -2.4f, 0, 2.4f }) push(x, -6.2f, 1.8f); }
         if (realm != "base" && realm != "hunt") { foreach (var x in new[] { -1.8f, 0, 1.8f }) push(x, -3.8f, 1.3f); push(-1.6f, 10, .55f); push(1.6f, 10, .55f); }
         else if (realm == "base") { vil.Collide(push); EasterCollide(push); }
+        if (realm == "isle") foreach (var sd in World.isleSolid) push(sd.x, sd.z, sd.y);
         if (realm == "hunt") foreach (var sd in huntSolid) push(sd.x, sd.z, sd.y);
         if (!Allowed(me.x, me.z))
         {
@@ -518,10 +523,10 @@ public partial class Game : MonoBehaviour
         System.Action<Node, float, float> aim = (t, range, size) =>
         {
             if (!t.g.gameObject.activeSelf || !Open(t.d)) return;
-            if (Blocked(t)) { if (hintT <= 0 && hypot(t.x - me.x, t.z - me.z) < 3.4f) { hintT = 5; HUD.Toast("Corrupted! Forge a corrupted " + (t.rock ? "pickaxe" : t.herb ? "sickle" : "axe") + " at your Base", 4); } return; }
-            float dx = t.x - me.x, dz = t.z - me.z, d = hypot(dx, dz);
-            if (d >= range || me.pitch >= (t.rock && !t.boss ? .3f : 1) || me.pitch <= -1.2f) return;
-            float off = Mathf.Acos(clamp((dx * fwx + dz * fwz) / d, -1, 1)), a = off - Mathf.Atan(size / d);
+            if (Blocked(t)) { if (hintT <= 0 && hypot(t.x - me.x, t.z - me.z) < 3.4f) { hintT = 5; HUD.Toast("Corrupted! Forge a corrupted " + (t.dig ? "shovel" : t.rock ? "pickaxe" : t.herb ? "sickle" : "axe") + " at your Base", 4); } return; }
+            float dx = t.x - me.x, dz = t.z - me.z, d = Mathf.Max(.01f, hypot(dx, dz)); bool under = t.dig && !t.boss && !t.minion; // buried right under your feet: you may look straight down
+            if (d >= range || me.pitch >= (t.rock && !t.boss ? .3f : 1) || me.pitch <= -1.2f && !under) return;
+            float off = Mathf.Acos(clamp((dx * fwx + dz * fwz) / d, -1, 1)), a = off - Mathf.Atan(size / d); if (under && d < 1.2f) { off = Mathf.Min(off, .4f); a = 0; }
             if (a < .03f && off < best) { aimT = t; best = off; }
         };
         foreach (var t in wld.trees)
@@ -567,7 +572,7 @@ public partial class Game : MonoBehaviour
             }
             else if (t.state != "absorbed") { t.age += dt; if (t.age > 40 / ((1 + S.up["geo"] * .3f) * (1 + S.pk["soil"] * .08f)) && Dist(t) > 8) { t.lucky = Random.value < .001f; Revive(t); } }
         }
-        HerbTick(dt, aim); HuntTick(dt, fwx, fwz);
+        HerbTick(dt, aim); DigTick(dt, aim); HuntTick(dt, fwx, fwz);
         if (bs != null && bs.state == "up" && !bs.dead && !bs.cine) aim(bs, bs.r + 2.6f, bs.r * .85f);
         foreach (var m in minions) aim(m, 2.9f, .75f);
         float was = me.swing; bool right = aimT != null && me.stun <= 0 && tool == ToolOf(aimT);
@@ -579,13 +584,14 @@ public partial class Game : MonoBehaviour
             {
                 var t = aimT; bool lucky = RhyLucky || Random.value < Rules.Lk(t.rl) + Rules.BonusLuck() + S.up["luck"] * .08f + S.pk[Data.Pre(t.rl) + "crit"] * .03f;
                 float dmg = Damage(t, lucky); t.hp -= dmg; me.shake = lucky ? .24f : .13f;
-                Sfx(t.rock ? "pick" : t.herb ? "snip" : "chop"); RhyHit();
+                Sfx(t.dig && !t.boss ? "dig" : t.rock ? "pick" : t.herb ? "snip" : "chop"); if (!t.dig) RhyHit();
                 HUD.Floater((lucky ? "LUCKY! " : "") + "-" + Rules.NF(dmg), lucky ? Painter.Hex("#ffd23f") : Color.white, HUD.vw / 2 + rnd(-50, 50), HUD.vh * .47f, lucky ? 28 : 19, -70, 700, rnd(-40, 40));
                 if (t.boss) { BossHit(bs, lucky, dmg); if (t.hp <= 0) BossDie(); }
                 else if (t.minion) MinionDie((Minion)t);
                 else
                 {
-                    if (t.herb) { HerbStrike(t, lucky); if (t.hp <= 0) HerbCut(t, true); }
+                    if (t.dig) { DigStrike(t, lucky); if (t.hp <= 0) DigOut(t, true); }
+                    else if (t.herb) { HerbStrike(t, lucky); if (t.hp <= 0) HerbCut(t, true); }
                     else { Strike(t, lucky); if (t.hp <= 0) { if (t.rock) Shatter(t, true); else Fell(t, true); } }
                 }
             }
@@ -676,11 +682,11 @@ public partial class Game : MonoBehaviour
         r.legL.localRotation = R.EulerXYZ(air * -.5f + sw, 0, 0); r.legR.localRotation = R.EulerXYZ(air * .3f - sw, 0, 0);
         r.armL.localRotation = R.EulerXYZ(-sw * .8f - air * .6f, 0, .08f);
         float a = me.pose, up = Mathf.Max(0, -a), down = Mathf.Max(0, a);
-        float arm = hook != null ? -2.8f : tool < 2 || tool == SICKLE ? -.9f - up * 1.6f + down * .75f : -.4f + sw * .5f;
+        float arm = hook != null ? -2.8f : tool < 2 || tool == SICKLE || tool == SHOVEL ? -.9f - up * 1.6f + down * .75f : -.4f + sw * .5f;
         tpArm += (arm - tpArm) * ease(18, dt);
         r.armR.localRotation = R.EulerXYZ(tpArm, 0, -.08f);
         r.head.localRotation = R.EulerXYZ(-me.pitch * .6f, 0, 0);
-        for (int i = 0; i < 3; i++) r.tools[i].Vis(tool == (i == 2 ? SICKLE : i));
+        for (int i = 0; i < 4; i++) r.tools[i].Vis(tool == (i == 3 ? SHOVEL : i == 2 ? SICKLE : i));
     }
 
     // ---------- frame: camera and light
@@ -701,7 +707,7 @@ public partial class Game : MonoBehaviour
         World.I.sun.transform.rotation = Quaternion.LookRotation(R.W(target - sunPos));
         World.I.grass.Draw();
         hands.Pose(dt, tool, amt); TpTick(dt);
-        { int ti = tool == 0 ? S.fg["a"] : tool == 1 ? S.fg["p"] : tool == SICKLE ? S.fg["s"] : 0; var F = FG[Mathf.Clamp(ti, 0, FG.Length - 1)]; hands.Look(ti, Rules.Buff("axe") ? Painter.Hex(0xffc93c) : Painter.Hex(F.col), F.em, F.gem, ti >= 3, finish); hands.Glow(RhyCol, RhyGlow); }
+        { int ti = tool == 0 ? S.fg["a"] : tool == 1 ? S.fg["p"] : tool == SICKLE ? S.fg["s"] : tool == SHOVEL ? S.fg["d"] : 0; var F = FG[Mathf.Clamp(ti, 0, FG.Length - 1)]; hands.Look(ti, Rules.Buff("axe") ? Painter.Hex(0xffc93c) : Painter.Hex(F.col), F.em, F.gem, ti >= 3, finish); hands.Glow(RhyCol, RhyGlow); }
         if (rt == null || rt.width != Screen.width || rt.height != Screen.height)
         {
             if (rt != null) { cam.targetTexture = null; hands.cam.targetTexture = null; rt.Release(); }

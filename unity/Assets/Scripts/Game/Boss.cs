@@ -72,16 +72,16 @@ public partial class Game
     {
         if (bs != null || realm == "base" || realm == "hunt") return; bool test = Settings.free; int sec = test ? Mathf.Clamp(World.SectorOf(me.x, me.z), 0, Cnt() - 1) : S.level; if (sec > Cnt() - 1) return; int di = Off() + sec; var D = DIST[di]; if (!test && S.prog < D.goal) return;
         BossMats();
-        var c = World.Polar(World.GateAngle(D), 46); var g = Sc.Group(); int k = D.k; float sz = D.size; bool rock = D.rock;
-        var mat = D.herb ? wld.HerbMat(k, 1) : rock ? wld.distRock[di] : wld.barkMats[k]; var B = new Boss { D = D, di = di, k = k, herb = D.herb, rock = rock, mat = mat, g = g, boss = true, d = di, x = c.x, z = c.y, sx = c.x, sz = c.y, s = sz, rm = 1 + Mathf.Min(D.num - 1, 14) * .1f + Mathf.Max(0, D.num - 15) * .08f, state = "up", name = BNAME[D.herb ? 2 : rock ? 1 : 0][k] };
-        if (D.herb) BuildHerbBoss(B, D, g); else if (!rock) BuildTreeBoss(B, D, g); else BuildRockBoss(B, D, g, mat);
-        if (di == 14 || di == 29 || di == DIST.Length - 1) // corrupted guardians: a few glitching patches that drift over the body
+        var c = World.Polar(World.GateAngle(D), 46); var g = Sc.Group(); int k = D.k; float sz = D.size; bool rock = D.rock || D.dig;
+        var mat = D.dig ? wld.SandMat(di) : D.herb ? wld.HerbMat(k, 1) : rock ? wld.distRock[di] : wld.barkMats[k]; var B = new Boss { D = D, di = di, k = k, herb = D.herb, dig = D.dig, rock = rock, mat = mat, g = g, boss = true, d = di, x = c.x, z = c.y, sx = c.x, sz = c.y, s = sz, rm = 1 + Mathf.Min(D.num - 1, 14) * .1f + Mathf.Max(0, D.num - 15) * .08f, state = "up", name = D.dig ? BNAME_ISLE[D.ri] : BNAME[D.herb ? 2 : rock ? 1 : 0][k] };
+        if (D.dig) BuildIsleBoss(B, D, g); else if (D.herb) BuildHerbBoss(B, D, g); else if (!rock) BuildTreeBoss(B, D, g); else BuildRockBoss(B, D, g, mat);
+        if (D.ri == Data.Count(D.rl) - 1) // corrupted guardians: a few glitching patches that drift over the body
             for (int i = 0; i < 6; i++) { float w = rnd(.35f, .7f) * Mathf.Max(1, B.r * .5f); B.gl.Add(Sc.Box(w, w * rnd(.6f, 1.4f), w, glitchMat, 0, 0, 0, g)); }
-        B.max = B.hp = Mathf.Round((float)Rules.BossMul(D.rl) * (D.herb ? (Rules.Loop("herb") > 0 ? HerbBossHp(NH - 1) * (float)System.Math.Pow(Rules.HpGrow("herb"), D.num - NH) : HerbBossHp(D.ri)) : (30 + 1.2f * D.ri) * (D.rock ? Data.ROCKS : Data.KINDS)[D.k].hp * D.hp * Rules.Hs())); // herb guardians are a late-game fight
+        B.max = B.hp = Mathf.Round((float)Rules.BossMul(D.rl) * (D.herb ? (Rules.Loop("herb") > 0 ? HerbBossHp(NH - 1) * (float)System.Math.Pow(Rules.HpGrow("herb"), D.num - NH) : HerbBossHp(D.ri)) : (30 + 1.2f * D.ri) * D.Kd.hp * D.hp * Rules.Hs())); // herb guardians are a late-game fight
         if (D.herb) B.rm = 1.5f + Mathf.Min(D.num - 1, 9) * .14f + Mathf.Max(0, D.num - 10) * .12f;
         if (Rules.Twist(D.rl, 2)) B.rm *= 1.25f;
         g.At(c.x, 0, c.y); bs = B;
-        var A = (D.herb ? ABIL_HERB : rock ? ABIL_MINE : ABIL_WOOD)[D.ri]; if (Rules.Twist(D.rl, 0)) A = Both(A, (D.herb ? ABIL_HERB : rock ? ABIL_MINE : ABIL_WOOD)[(D.ri + 4) % D_N(D)]); B.ab = A; StartCoroutine(HUD.Later(.6f, () => HUD.Toast("Guardian ability: " + A.n + " - " + A.d, 5)));
+        var AB = D.dig ? ABIL_ISLE : D.herb ? ABIL_HERB : rock ? ABIL_MINE : ABIL_WOOD; var A = AB[D.ri]; if (Rules.Twist(D.rl, 0)) A = Both(A, AB[(D.ri + 4) % D_N(D)]); B.ab = A; StartCoroutine(HUD.Later(.6f, () => HUD.Toast("Guardian ability: " + A.n + " - " + A.d, 5)));
         me.hpMax = HpMax(); me.hp = me.hpMax; B.cine = true; g.Sc1(.02f); StartCine(); wld.PaintGates();
     }
     static int D_N(District D) { return Data.Count(D.rl); }
@@ -136,7 +136,7 @@ public partial class Game
         CamLook(V(Mathf.Sin(pa) * pr + Mathf.Sin(c.t * 53) * shake, Mathf.Max(1, cy) + Mathf.Sin(c.t * 61) * shake, Mathf.Cos(pa) * pr), V(B.x, ty, B.z));
         {
             float R = B.r + 24, kk = Mathf.Max(0, 1 - Mathf.Max(0, u - .05f) / .7f);
-            if (c.near == null) { c.near = new List<Node>(); foreach (var l in new[] { wld.trees, wld.rocks, wld.herbs }) foreach (var t in l) if (t.state == "up" && t.g.gameObject.activeSelf && hypot(t.x - B.x, t.z - B.z) < R) c.near.Add(t); }
+            if (c.near == null) { c.near = new List<Node>(); foreach (var l in wld.all) foreach (var t in l) if (t.state == "up" && t.g.gameObject.activeSelf && hypot(t.x - B.x, t.z - B.z) < R) c.near.Add(t); }
             foreach (var t in c.near) if (t.state == "up") t.g.Sc1(Mathf.Max(.001f, kk * kk));
         }
         if (c.t >= c.dur)
@@ -149,8 +149,8 @@ public partial class Game
     void RestoreNodes()
     {
         int n = 0;
-        foreach (var l in new[] { wld.trees, wld.rocks, wld.herbs }) foreach (var t in l) if (t.state == "absorbed")
-                { n++; t.g.Sc1(1); t.g.Vis(realm == t.rl); if (t.herb) wld.GrowHerb(t); else if (t.rock) Revive(t); else wld.Grow(t); }
+        foreach (var l in wld.all) foreach (var t in l) if (t.state == "absorbed")
+                { n++; t.g.Sc1(1); t.g.Vis(realm == t.rl); if (t.dig) wld.GrowDig(t); else if (t.herb) wld.GrowHerb(t); else if (t.rock) Revive(t); else wld.Grow(t); }
         if (n > 0) ApplyLocks();
     }
     void BossClear()
@@ -233,7 +233,7 @@ public partial class Game
         var g = Sc.Group(); if (bs.herb) { Destroy(g.gameObject); AddSprout(x, z); return; }
         var m = Sc.Mesh(wld.boulder, bs.mat, g); m.Sc1(.55f); m.At(0, .45f, 0);
         foreach (var e in new[] { -1f, 1f }) Sc.Ball(.07f, eyeMat, e * .16f, .6f, .42f, g);
-        g.At(x, 0, z); minions.Add(new Minion { g = g, x = x, z = z, rock = true, minion = true, hp = 1, max = 1, state = "up", d = bs.di, k = bs.k, s = 1 });
+        g.At(x, 0, z); minions.Add(new Minion { g = g, x = x, z = z, rock = true, dig = bs.dig, minion = true, hp = 1, max = 1, state = "up", d = bs.di, k = bs.k, s = 1 });
         fx.Dust(x, .3f, z, 4, 0x9a9288, .7f, .3f);
     }
     void MinionDie(Minion m)
@@ -271,7 +271,7 @@ public partial class Game
     void ApplyLocks()
     {
         BossMats();
-        foreach (var l in new[] { wld.trees, wld.rocks, wld.herbs }) foreach (var t in l)
+        foreach (var l in wld.all) foreach (var t in l)
             {
                 bool glitch = t.corrupt && Open(t.d);
                 t.g.Vis(realm == t.rl && Open(t.d) && t.state != "absorbed");
@@ -301,7 +301,7 @@ public partial class Game
         if (cjT <= 0)
         {
             cjT = .6f;
-            foreach (var l in new[] { wld.trees, wld.rocks, wld.herbs }) foreach (var t in l) if (t.corrupt && t.state == "up" && t.g.gameObject.activeSelf && Open(t.d))
+            foreach (var l in wld.all) foreach (var t in l) if (t.corrupt && t.state == "up" && t.g.gameObject.activeSelf && Open(t.d))
                     { t.g.At(t.x + rnd(-.06f, .06f), 0, t.z + rnd(-.06f, .06f)); if (t.rl == "wood") t.g.Sc1(.65f); }
         }
     }
@@ -314,7 +314,7 @@ public partial class Game
     {
         CorruptTick(dt);
         if (cine != null && bs != null && !menu) { me.inv = 1; me.swing = 0; me.vx = me.vz = 0; }
-        { string lk = S.lv["wood"] + "," + S.lv["mine"] + "," + S.lv["herb"] + realm; if (lk != lockKey) { lockKey = lk; ApplyLocks(); } }
+        { string lk = S.lv["wood"] + "," + S.lv["mine"] + "," + S.lv["herb"] + "," + S.lv["isle"] + realm; if (lk != lockKey) { lockKey = lk; ApplyLocks(); } }
         HUD.bossPrompt = BossReady && !menu ? "press T to spawn the boss" : realm == "hunt" ? HuntPrompt() : null;
         if (menu) return;
         if (bs != null && !bs.cine && cine == null) AbilityTick(dt);

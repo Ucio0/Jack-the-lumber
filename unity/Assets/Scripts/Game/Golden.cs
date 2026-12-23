@@ -19,20 +19,20 @@ public partial class Game
             t.gold -= dt; if (t.beam != null && beamMat != null) beamMat.SetColor("_Color", new Color(1, .82f, .25f, .22f + Mathf.Sin(clock * 6) * .1f));
             if (t.gold <= 0) GoldEnd(t, false);
         }
-        if (menu || bs != null || cine != null || (realm != "wood" && realm != "mine" && realm != "herb")) return;
+        if (menu || bs != null || cine != null || (realm != "wood" && realm != "mine" && realm != "herb" && realm != "isle")) return;
         goldT -= dt; if (goldT > 0) return; goldT = rnd(200, 350);
         var pool = new List<Node>();
-        foreach (var t in realm == "mine" ? wld.rocks : realm == "herb" ? wld.herbs : wld.trees) if (t.state == "up" && !t.lucky && !t.boss && t.g.gameObject.activeSelf && Open(t.d) && !Blocked(t) && Dist(t) > 6 && Dist(t) < 38) pool.Add(t);
+        foreach (var t in wld.NodesOf(realm)) if (t.state == "up" && !t.big && !t.lucky && !t.boss && t.g.gameObject.activeSelf && Open(t.d) && !Blocked(t) && Dist(t) > 6 && Dist(t) < 38) pool.Add(t);
         if (pool.Count > 0) GoldStart(pool[Random.Range(0, pool.Count)]);
     }
-    static string GoldRealm(Node t) { return t.herb ? "herb" : t.rock ? "mine" : "wood"; }
+    static string GoldRealm(Node t) { return t.rl; }
     void GoldStart(Node t)
     {
         t.lucky = true; t.gold = 18; t.max *= 3; t.hp *= 3; // golden ones are three times as tough
-        if (t.herb) { } else if (t.rock) SetLuckyRock(t); else t.leavesR.sharedMaterial = GoldLeaf();
+        if (t.dig) wld.ShowDig(t); else if (t.herb) { } else if (t.rock) SetLuckyRock(t); else t.leavesR.sharedMaterial = GoldLeaf();
         if (beamMat == null) { beamMat = M.Basic(new Color(1, .82f, .25f, .3f), true, true, true, null, false, false); beamGeo = Geo.Cylinder(.55f, .55f, 46, 14); }
         t.beam = Sc.Mesh(beamGeo, beamMat, null, false); t.beam.At(t.x, 23, t.z);
-        goldList.Add(t); HUD.Toast("A golden " + (t.rock ? "vein" : t.herb ? "herb" : "tree") + " appeared nearby! Hit it fast (18s)", 5); Sfx("power");
+        goldList.Add(t); HUD.Toast("A golden " + (t.dig ? "treasure" : t.rock ? "vein" : t.herb ? "herb" : "tree") + " appeared nearby! Hit it fast (18s)", 5); Sfx("power");
     }
     void GoldEnd(Node t, bool hit)
     {
@@ -40,8 +40,8 @@ public partial class Game
         t.gold = 0; if (t.beam != null) { Del(t.beam); t.beam = null; } goldList.Remove(t);
         if (hit) return;
         t.lucky = false;
-        if (t.herb) { } else if (t.rock) SetLuckyRock(t); else if (t.state == "up") t.leavesR.sharedMaterial = wld.LeafFor(DIST[t.d]);
-        HUD.Toast("The golden " + (t.rock ? "vein" : t.herb ? "herb" : "tree") + " faded away.", 3);
+        if (t.herb || t.dig) { } else if (t.rock) SetLuckyRock(t); else if (t.state == "up") t.leavesR.sharedMaterial = wld.LeafFor(DIST[t.d]);
+        HUD.Toast("The golden " + (t.dig ? "treasure" : t.rock ? "vein" : t.herb ? "herb" : "tree") + " faded away.", 3);
     }
 
     // the coins a felled tree or broken rock is worth, popping up where you look
@@ -53,7 +53,7 @@ public partial class Game
 
     void BookFind(Node t)
     {
-        string k = (t.herb ? "h" : t.rock ? "r" : "t") + t.k; int n = State.Get(S.dx, k);
+        string k = (t.dig ? "i" : t.herb ? "h" : t.rock ? "r" : "t") + t.k; int n = State.Get(S.dx, k);
         if (n == 0) { HUD.Toast("New in your book: " + t.Kd.n, 4); Sfx("bonus", 3); }
         S.dx[k] = n + 1; Book.Check();
         int lv = Rules.MastLv(n + 1);
@@ -79,6 +79,8 @@ public static class Book
         var tr = new Section { id = "t", title = "Trees" }; for (int i = 0; i < KINDS.Length; i++) tr.items.Add(new Entry { n = KINDS[i].n, icon = "tree", mast = true, c = State.Get(S.dx, "t" + i), ok = State.Get(S.dx, "t" + i) > 0 }); l.Add(tr);
         var rk = new Section { id = "r", title = "Rocks and ores" }; for (int i = 0; i < ROCKS.Length; i++) rk.items.Add(new Entry { n = ROCKS[i].n, icon = "stone", mast = true, c = State.Get(S.dx, "r" + i), ok = State.Get(S.dx, "r" + i) > 0 }); l.Add(rk);
         if (S.herbOpen != 0) { var hb = new Section { id = "h", title = "Herbs" }; for (int i = 0; i < HERBS.Length; i++) hb.items.Add(new Entry { n = HERBS[i].n, icon = "herb", mast = true, c = State.Get(S.dx, "h" + i), ok = State.Get(S.dx, "h" + i) > 0 }); l.Add(hb); }
+        var lt = new Section { id = "i", title = "Treasures" }; for (int i = 0; i < LOOT.Length; i++) lt.items.Add(new Entry { n = LOOT[i].n, icon = "idol", mast = true, c = State.Get(S.dx, "i" + i), ok = State.Get(S.dx, "i" + i) > 0 }); l.Add(lt);
+        var cs = new Section { id = "c", title = "Chests" }; for (int i = 0; i < Game.CHESTS.Length; i++) cs.items.Add(new Entry { n = Game.CHESTS[i].n, icon = "chest", c = State.Get(S.dx, "c" + i), ok = State.Get(S.dx, "c" + i) > 0 }); l.Add(cs);
         var gr = new Section { id = "g", title = "Gear" }; foreach (var kv in GEAR) foreach (var p in kv.Value.p) gr.items.Add(new Entry { n = p.n, icon = p.i, ok = State.Get(S.gear, kv.Key + "_" + p.sl) != 0 }); l.Add(gr);
         var pt = new Section { id = "p", title = "Pets" }; foreach (var kv in PETS) pt.items.Add(new Entry { n = kv.Value.n, icon = kv.Value.i, ok = State.Get(S.pets, kv.Key) != 0 }); l.Add(pt);
         var fs = new Section { id = "f", title = "Fish" }; for (int i = 0; i < Fish.ALL.Length; i++) fs.items.Add(new Entry { n = Fish.ALL[i].n, icon = "fish", c = State.Get(S.fishDex, i.ToString()), ok = State.Get(S.fishDex, i.ToString()) > 0 }); l.Add(fs);
