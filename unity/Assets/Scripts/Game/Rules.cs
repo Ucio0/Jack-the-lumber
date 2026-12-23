@@ -124,7 +124,7 @@ public static partial class Data
         {"Pocket money","coin"},{"First sale","cart"},{"Merchant","moneybag"},{"Tycoon","trophy"},{"Millionaire","trophy"},{"Hired hand","worker"},{"Crew boss","people"},{"Five axes","axe"},{"Five picks","pick"},
         {"Homeowner","home"},{"Village","people"},{"Fifth house","home"},{"Full village","trophy"},{"Jeweller's friend","ring"},{"Forged","anvil"},{"Gear up","cap"},{"Full kit","shirt"},{"Pet owner","dog"},
         {"When the pigs fly","flyboar"},{"Well there goes one life","flycat"},{"What the dog doin","flydog"},{"THEY CAN DO THAT?","flysalamander"},{"where is Daniel?","o7"},{"MODS!","mop"},{"W ad xdd","ratone"},{"almost... but different","almost"},{"one pieceᵒᶠ ᵍᵘᵐ","strawhat"},{"TATAKAE","tatakae"},
-        {"Green fingers","herb"},{"Herbalist","sickle"},{"Master alchemist","cauldron"},{"Treasure hunter","shovel"},{"Gold fever","coin"},{"X marks the spot","map"},{"Island legend","trophy"},
+        {"Green fingers","herb"},{"Herbalist","sickle"},{"Master alchemist","cauldron"},{"Treasure hunter","shovel"},{"Gold fever","coin"},{"X marks the spot","map"},{"Island legend","trophy"},{"Weed whacker","thyme"},{"Meadow reaper","sickle"},{"First blood","target"},{"Hunter","deer"},{"Big game hunter","scales"},{"Alpha down","sword"},{"Master of the Great Hunt","trophy"},{"Treasure hound","detector"},{"Lost and found","idol"},{"Chest raider","chest"},{"Island hopper","map"},
         {"Did you see any treasures from up there?","cloudchest"},{"Pathfinder","compass"},{"Trailblazer","boots"},{"Halfway there","map"},{"Deep delver","compass"},{"Valley master","trophy"},{"Reborn","acorn"},{"Master angler","fish"},{"When to fish","whale"},{"Relic hunter","urn"},{"Rebirth three times","acorn"},{"Acorn hoarder","acorn"}};
     public static bool HiddenAch(string n) { return n == "When the pigs fly" || n == "Well there goes one life" || n == "What the dog doin" || n == "THEY CAN DO THAT?" || n == "where is Daniel?" || n == "MODS!" || n == "W ad xdd" || n == "almost... but different" || n == "one pieceᵒᶠ ᵍᵘᵐ" || n == "TATAKAE" || n == Game.PARROT_ACH; }
     public static string AchIcon(string n) { string k; return ACH_ICON.TryGetValue(n, out k) ? k : "trophy"; }
@@ -154,7 +154,15 @@ public static partial class Data
         ("TATAKAE","Get close to the wall and see who looks over it",S=>State.Get(S.dx,"colossusSeen")>0,3000),
         ("Treasure hunter","Dig up 1 treasure",S=>S.dug>=1,100),("Gold fever","Dig up 300 treasures",S=>S.dug>=300,5000),("X marks the spot","Follow a full map to a big treasure",S=>State.Get(S.dx,"bigT")>0,5000),
         ("Island legend","Clear all 15 island districts",S=>Rules.Depth("isle")>=15,250000),
-        (Game.PARROT_ACH,"Pet your parrot 30 times in a row",S=>Game.petFlew=="parrot",1000)};
+        (Game.PARROT_ACH,"Pet your parrot 30 times in a row",S=>Game.petFlew=="parrot",1000),
+        // herbs, the hunt and the treasure isles, the same way the forest and the mine count trees and rocks
+        ("Weed whacker","Cut 50 herbs",S=>S.picked>=50,300),("Meadow reaper","Cut 2,000 herbs",S=>S.picked>=2000,15000),
+        ("First blood","Hunt your first beast",S=>HuntKills()>=1,100),("Hunter","Hunt 50 beasts",S=>HuntKills()>=50,1000),("Big game hunter","Hunt 300 beasts",S=>HuntKills()>=300,8000),
+        ("Alpha down","Defeat the first hunt boss",S=>Hunt.Beaten(0),2000),("Master of the Great Hunt","Defeat every hunt boss",S=>Hunt.All(),50000),
+        ("Treasure hound","Dig up 50 treasures",S=>S.dug>=50,800),("Lost and found","Dig up 1,000 treasures",S=>S.dug>=1000,20000),
+        ("Chest raider","Open 10 treasure chests",S=>ChestsOpened()>=10,3000),("Island hopper","Clear 5 island districts",S=>Rules.Depth("isle")>=5,10000)};
+    static int HuntKills() { int n = 0; for (int i = 0; i < Hunt.K.Length; i++) n += Hunt.Get("k" + i); return n; }
+    static int ChestsOpened() { int n = 0; for (int k = 0; k < 4; k++) n += State.Get(Game.S.dx, "c" + k); return n; }
 }
 
 // The bonus and cost formulas, word for word from index.html.

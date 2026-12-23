@@ -55,7 +55,7 @@ public static class Snd
             case "rhyMetal": { bus = Synth.FX; float f = Note(294, v); T(f, .5f, .1f, "triangle"); T(f * 2.76f, .3f, .035f, "sine"); break; }
             case "rhyPluck": { bus = Synth.FX; float f = Note(262, v); T(f, .28f, .15f, "triangle"); T(f * 2, .14f, .05f, "sine"); break; }
             // the Lost Isles: a soft detector blip (rising with the signal), sand under the shovel, and the chest
-            case "beep": { bus = Synth.FX; float f = 560 + 620 * Mathf.Clamp01(v); T(f, .07f, .055f + .03f * Mathf.Clamp01(v), "sine", f * 1.01f); T(f * 2, .04f, .012f, "sine"); break; }
+            case "beep": { bus = Synth.FX; float q = Mathf.Clamp01(v), f = 760 + 940 * q; T(f, .11f, .15f + .07f * q, "square", f); T(f * 2, .08f, .035f, "sine", f * 2); T(f * .5f, .11f, .05f, "triangle", f * .5f); break; } // a clear metal-detector beep, higher and louder the closer the treasure
             case "found": bus = Synth.FX; T(880, .14f, .12f, "sine"); T(1319, .35f, .13f, "sine", 1319, .1f); T(2638, .25f, .03f, "sine", 2638, .1f); break;
             case "dig": { bus = Synth.FX; float k = rnd(.88f, 1.12f); H(1500 * k, .16f, .5f, "bandpass", 0, .8f); H(3600 * k, .12f, .16f, "highpass", .05f); T(120 * k, .1f, .3f, "triangle", 60); break; }
             case "digOut": bus = Synth.FX; H(1100, .3f, .5f * v, "bandpass", 0, .7f); H(3000, .25f, .16f * v, "highpass", .08f); T(659, .2f, .13f * v, "triangle", 659, .1f); T(988, .35f, .13f * v, "triangle", 988, .18f); break;

@@ -24,7 +24,7 @@ public partial class Game
     void DetectorTick(float dt)
     {
         detPulse = Mathf.Max(0, detPulse - dt * 5); float want = 0;
-        if (realm == "isle" && tool == SHOVEL && !menu && cine == null && bs == null)
+        if (realm == "isle" && !menu && cine == null && bs == null)
         {
             float fx_ = -Mathf.Sin(me.yaw), fz = -Mathf.Cos(me.yaw);
             foreach (var t in wld.digs)
@@ -37,7 +37,7 @@ public partial class Game
                 want = Mathf.Max(want, (1 - (d - 2.2f) / (rng - 2.2f)) * (.75f + .25f * (dx * fx_ + dz * fz) / d));
             }
             beepT -= dt;
-            if (want > .01f && !(aimT != null && aimT.dig)) { if (beepT <= 0) { beepT = Mathf.Lerp(1.4f, .12f, Mathf.Pow(want, .8f)); detPulse = 1; Sfx("beep", want); } }
+            if (want > .01f && !(aimT != null && aimT.dig)) { if (beepT <= 0) { beepT = Mathf.Lerp(1.4f, .14f, Mathf.Pow(want, .8f)); detPulse = 1; Sfx("beep", want); } }
             else beepT = Mathf.Min(beepT, .25f);
         }
         detSig += (want - detSig) * ease(8, dt);
