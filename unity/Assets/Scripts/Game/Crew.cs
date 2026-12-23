@@ -156,7 +156,7 @@ public partial class Game
             foreach (var w in S.wk)
             {
                 if (Rules.Wrl(w) == realm) continue; int ri = Mathf.Min(w.d, S.lv[Rules.Wrl(w)]); w.d = ri; w.en = Mathf.Min(100, w.en + dt * 3);
-                w.st = "Working the " + (w.c == "miner" ? "Mine" : w.c == "botanist" ? "Herb Wilds" : "Forest") + " while you are away"; inc += Rules.WkRate(w, ri, bf); w.AddPx(ri, dt * .05f * (w.tr == 2 ? 1.5f : 1));
+                w.st = "Working the " + (w.c == "miner" ? "Mine" : w.c == "botanist" ? "Herb Wilds" : "Forest") + " while you are away"; { float wr = Rules.WkRate(w, ri, bf); inc += wr; w.earned += wr * dt; } w.AddPx(ri, dt * .05f * (w.tr == 2 ? 1.5f : 1));
             }
             passAcc += inc * dt; if (passAcc >= 1) { int c = Mathf.FloorToInt(passAcc); passAcc -= c; Earn(c); }
         }
@@ -197,7 +197,7 @@ public partial class Game
                 if (b.haul && b.load != null)
                 {
                     w.st = "Hauling to the depot"; Go(0, 0);
-                    if (hypot(b.x, b.z) < 4) { Earn(Rules.Pay(b.load, b.extra)); foreach (var kv in b.load) S.mat[kv.Key] = State.Get(S.mat, kv.Key) + kv.Value; vil.Deliver(b.load, new Vector2(b.x, b.z)); Unload(b); FillBag(b); }
+                    if (hypot(b.x, b.z) < 4) { int hc = Rules.Pay(b.load, b.extra); Earn(hc); w.earned += hc; foreach (var kv in b.load) S.mat[kv.Key] = State.Get(S.mat, kv.Key) + kv.Value; vil.Deliver(b.load, new Vector2(b.x, b.z)); Unload(b); FillBag(b); }
                 }
                 else
                 {

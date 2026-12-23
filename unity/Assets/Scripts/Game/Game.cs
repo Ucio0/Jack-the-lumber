@@ -192,12 +192,12 @@ public partial class Game : MonoBehaviour
     }
 
     // ---------- chopping and mining
-    float Damage(Node t, bool lucky) { return Damage(t.rl, lucky); }
+    float Damage(Node t, bool lucky) { return Damage(t.rl, lucky) * (1 + Rules.Mast(t) * .02f); }
     float Damage(string rl, bool lucky)
     {
         return (1 + S.up[Data.ToolUp(rl)] * .8f) * (1 + Rules.Ab("dmg")) * (1 + Rules.GearDmg(rl)) * (1 + Rules.FgDmg(rl)) * (1 + S.pk[Data.Pre(rl) + "blood"] * .08f) * (S.cls == Data.ClassOf(rl) ? 1.15f : 1) * (Rules.Buff("axe") ? 2 : 1) * (1 + Rules.Pot("p_might", .5f)) * (1 + Rules.GloveB(1)) * (1 + Rules.ToolB(0) + Rules.BonusDmg() + Book.Bonus()) * (lucky ? 2 : 1);
     }
-    int DropCount(Node t) { return t.Kd.drops + (Random.value < S.up["bonus"] * .1f + Rules.Ab("drop") + Rules.FgX(t.rl) + S.pk[Data.Pre(t.rl) + "harvest"] * .04f + (t.herb ? S.up["satchel"] * .06f : 0) + Rules.Pot("p_bloom", .5f) ? 1 : 0); }
+    int DropCount(Node t) { return t.Kd.drops + (Random.value < S.up["bonus"] * .1f + Rules.Ab("drop") + Rules.FgX(t.rl) + S.pk[Data.Pre(t.rl) + "harvest"] * .04f + (t.herb ? S.up["satchel"] * .06f : 0) + Rules.Mast(t) * .01f + Rules.Pot("p_bloom", .5f) ? 1 : 0); }
     float Dist(Node t) { return hypot(t.x - me.x, t.z - me.z); }
 
     void Strike(Node t, bool lucky, float fromX = float.NaN, float fromZ = float.NaN)
@@ -467,7 +467,7 @@ public partial class Game : MonoBehaviour
     void Tick(float dt)
     {
         if (me.ko) { me.ko = false; DoKO(); }
-        clock += dt; Shader.SetGlobalFloat("_TTWind", clock); Shader.SetGlobalVector("_TTHero", new Vector4(me.x, 0, -me.z, 0)); me.shake = Mathf.Max(0, me.shake - dt); denyT -= dt;
+        clock += dt; Shader.SetGlobalFloat("_TTWind", clock); Shader.SetGlobalVector("_TTHero", new Vector4(me.x, 0, -me.z, 0)); me.shake = Mathf.Max(0, me.shake - dt); denyT -= dt; Income.Tick(dt); Rules.OrderTick(dt);
         if ((streakT -= dt) <= 0) streak = 0; if ((comboT -= dt) <= 0) combo = 0;
         foreach (var bk in new List<string>(Rules.buffs.Keys)) { Rules.buffs[bk] -= dt; if (Rules.buffs[bk] <= 0) Rules.buffs.Remove(bk); }
         if ((saveT += dt) > 5) { saveT = 0; S.Save(); }
@@ -605,7 +605,7 @@ public partial class Game : MonoBehaviour
         }
         sellReady = realm != "base" && S.Bag() > 0 && hypot(me.x, me.z) < 6 && !menu;
         nearSt = null; if (realm == "base" && !menu) foreach (var q in vil.STATIONS) if (hypot(me.x - q.x, me.z - q.z) < q.r) { nearSt = q; break; }
-        HUD.prompt = sellReady ? "Sell all your resources for " + Pay() + " gold, press E" : nearSt != null ? "Press E: " + nearSt.n : null;
+        HUD.prompt = sellReady ? "Sell all your resources for " + Pay() + " gold, press E" : nearSt != null ? "Press E: " + nearSt.n + (nearSt.id == "orders" && Rules.OrdersReady() > 0 ? " (" + Rules.OrdersReady() + " ready)" : "") : null;
         if (realm == "hunt" && !menu && hypot(me.x, me.z - MARKET_Z) < 5.8f) { long hv = HuntSellValue(false); HUD.prompt = hv > 0 ? "Sell your spare loot for " + Rules.N(hv) + " gold, press E" : "Hunter's market: keeps what armor and food still need"; }
         EasterPrompt();
         cartT -= dt;

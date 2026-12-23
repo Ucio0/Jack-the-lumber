@@ -336,6 +336,8 @@ public static partial class Menu
             bx += bw + 12;
         }
         sy += 32;
+        crewBest = null; float bestR = 0, sumR = 0; foreach (var w in S.wk) { float r = CoinRate(w); sumR += r; if (r > bestR) { bestR = r; crewBest = w; } }
+        if (crewBest != null) Note("The crew earns about " + N(Mathf.RoundToInt(sumR)) + " coins a minute. Best earner: " + crewBest.n + " with about " + N(Mathf.RoundToInt(bestR)) + ".");
         foreach (var w in S.wk.ToArray()) WorkerCard(w);
     }
     static readonly Dictionary<string, int> bulkSel = new Dictionary<string, int>();
@@ -350,6 +352,9 @@ public static partial class Menu
         if (Click(rr, enabled && v < max)) { v++; Game.I.Sfx("step"); }
         return v;
     }
+    static Worker crewBest;
+    // about what a worker brings in per minute at its district
+    static float CoinRate(Worker w) { return Rules.WkRate(w, Mathf.Min(w.d, S.lv[Rules.Wrl(w)]), Mathf.Min(1, Rules.Beds() / (float)Mathf.Max(1, S.wk.Count))) * 60; }
     static void WorkerCard(Worker w)
     {
         sy += 12; string rl = Rules.Wrl(w); int mx = Mathf.Min(Data.Count(rl) - 1, S.lv[rl]), ri = Mathf.Min(w.d, mx), off = Data.First(rl);
@@ -364,7 +369,7 @@ public static partial class Menu
             Icon(new Rect(x, y + 6, 20, 20), w.c == "miner" ? "pick" : w.c == "botanist" ? "sickle" : "axe");
             w.n = NameField(new Rect(x + 28, y, 130, 32), w.n);
             float cx = x + 28 + 138;
-            foreach (var (t, lvChip) in new[] { (w.c == "miner" ? "Miner" : w.c == "botanist" ? "Botanist" : "Lumberjack", false), (Mathf.RoundToInt(w.tot) + " jobs done", true) })
+            foreach (var (t, lvChip) in new[] { (w.c == "miner" ? "Miner" : w.c == "botanist" ? "Botanist" : "Lumberjack", false), (Mathf.RoundToInt(w.tot) + " jobs done", true), ("~" + N(Mathf.RoundToInt(CoinRate(w))) + "/min" + (w == crewBest && S.wk.Count > 1 ? " · best" : ""), true), (N((long)w.earned) + " earned", true) })
             { float tw = TextW(t, 11, true) + 16; var cr = new Rect(cx, y + 6, tw, 20); Box(cr, Hex("#ffffff14"), 10); Text(cr, t, 11, goldT, true, TextAnchor.MiddleCenter); cx += tw + 8; }
             y += 40; Text(new Rect(x, y, inner, 16), string.IsNullOrEmpty(w.st) ? "Ready to work" : w.st, 12, mute2); y += 24;
             float bw = barCols == 2 ? (inner - 8) / 2 : inner;
@@ -450,15 +455,20 @@ public static partial class Menu
     }
 
     // ---------- relics
+    static string MastLine(int c)
+    {
+        int lv = Rules.MastLv(c); string s = "Mastery " + lv + (lv >= Rules.MASTMAX ? " (max)" : " · " + N(c) + "/" + N(Rules.MastNeed(lv + 1)));
+        return lv > 0 ? s + "\n" + Rules.MastText(lv) : s;
+    }
     static void BookTab()
     {
         Book.Check(); var secs = Book.All();
         int allGot = 0, allN = 0; foreach (var q in secs) { allN += q.items.Count; allGot += q.items.FindAll(e => e.ok).Count; }
-        Note("Everything you find is logged here. Finish a section for +3% damage, for good. Now +" + Mathf.RoundToInt(Book.Bonus() * 100) + "% from " + Book.DoneCount() + " of " + secs.Count + " sections. Found " + allGot + " of " + allN + " things, " + (allN - allGot) + " left to find. Golden finds: " + State.Get(S.dx, "g"));
+        Note("Everything you find is logged here. Gathering a kind yourself raises its mastery: more damage and extra drops on that kind, kept through prestige. Finish a section for +3% damage, for good. Now +" + Mathf.RoundToInt(Book.Bonus() * 100) + "% from " + Book.DoneCount() + " of " + secs.Count + " sections. Found " + allGot + " of " + allN + " things, " + (allN - allGot) + " left to find. Golden finds: " + State.Get(S.dx, "g"));
         foreach (var s in secs)
         {
             int got = s.items.FindAll(e => e.ok).Count; Sec(s.title, got + "/" + s.items.Count + (s.Done ? " · done, +3% damage" : " · " + (s.items.Count - got) + " left"));
-            Card Mk(int i) { var e = s.items[i]; return new Card { icon = e.ok ? e.icon : "lock", nm = e.ok ? e.n : "???", ds = e.ok ? (e.c > 0 ? "Found " + N(e.c) : "Found") : "Not found yet", grey = !e.ok, lockDim = !e.ok }; }
+            Card Mk(int i) { var e = s.items[i]; return new Card { icon = e.ok ? e.icon : "lock", nm = e.ok ? e.n : "???", ds = !e.ok ? "Not found yet" : e.mast ? MastLine(e.c) : e.c > 0 ? "Found " + N(e.c) : "Found", grey = !e.ok, lockDim = !e.ok }; }
             Grid(s.items.Count, 200, (i, w) => CardH(Mk(i), w), (i, r) => DrawCard(Mk(i), r));
         }
     }
@@ -764,6 +774,16 @@ public static partial class Menu
                     if (have > 0) rows.Add(("Drink " + b.n, "You have " + have + (Rules.Buff(key) ? ". Already working." : "."), null, () => { Rules.Drink(key); HUD.Toast(b.n + " · " + b.d, 3); Game.I.Sfx("power"); }, "Drink", null));
                 }
                 break;
+            case "orders":
+                title = "Village orders"; intro = "Villagers pay about double for materials from your stockpile, which is everything you have sold at a depot. Every fifth order pays twice as much" + (Rules.OrderDouble() ? ", and the next one does!" : ". Filled so far: " + S.ordN + ".");
+                foreach (var od in S.ord)
+                {
+                    var o = od; var f = Rules.FOLK[o.who % Rules.FOLK.Length];
+                    if (o.wait > 0) { rows.Add((null, null, null, null, null, "The next villager comes by in " + Mathf.CeilToInt(o.wait) + "s.")); continue; }
+                    rows.Add((f.n + " pays " + Rules.N(Rules.OrderPay(o)) + " coins", f.n + " " + f.why + ". You have " + Rules.N(Rules.Hv(o.k)) + " " + Rules.NM[o.k] + ".", new[] { (o.k, o.n) }, () => Rules.OrderDone(o), "Deliver", null));
+                    rows.Add(("Turn " + f.n + " away", "Someone else comes by in a minute.", null, () => Rules.OrderSkip(o), "Skip", null));
+                }
+                break;
             case "saw":
                 title = "Sawmill";
                 foreach (int n in new[] { 1, 10, Mathf.Max(1, Rules.WoodN() / 2) }) { int nn = n; rows.Add(("Refine planks x" + nn, "Wood is sawn into planks (2 wood each). You have " + S.pl + " planks and " + Rules.WoodN() + " wood.", new[] { ("wood", 2 * nn) }, () => { S.pl += nn; Village.I.Work("saw"); }, "Refine", null)); }
@@ -806,7 +826,7 @@ public static partial class Menu
         if (e.type == EventType.ScrollWheel) { stScroll = Mathf.Clamp(stScroll + e.delta.y * 22, 0, Mathf.Max(0, h + 20 - H)); e.Use(); }
         float y = h + 20 < H ? (H - h) / 2 : 10 - stScroll;
         var card = new Rect(x, y, w, h); Panel(card, Hex("#1a140d"), Hex("#ffffff20"), 14);
-        float yy = y + 18; Icon(new Rect(x + 18, yy, 30, 30), station == "saw" ? "saw" : station == "house" ? "home" : station == "kiln" ? "bricks" : station == "cut" ? "cutter" : station == "carve" ? "chisel" : station == "alchemy" ? "cauldron" : "ring");
+        float yy = y + 18; Icon(new Rect(x + 18, yy, 30, 30), station == "saw" ? "saw" : station == "house" ? "home" : station == "kiln" ? "bricks" : station == "cut" ? "cutter" : station == "carve" ? "chisel" : station == "alchemy" ? "cauldron" : station == "orders" ? "scroll" : "ring");
         Text(new Rect(x + 56, yy, inner - 38, 30), title, 22, cream, true, TextAnchor.UpperLeft, false, true); yy += 32;
         if (intro != null) { float ih = TextH(intro, 12, inner); Text(new Rect(x + 18, yy, inner, ih), intro, 12, mute2, false, TextAnchor.UpperLeft, true); yy += ih + 4; }
         foreach (var r in rows)
@@ -860,7 +880,7 @@ public static partial class Menu
     }
     static string ActIcon(string label)
     {
-        switch (label) { case "Build": return "home"; case "Upgrade": return "up"; case "Cut": case "Carve": return "chisel"; case "Craft": return "ring"; case "Brew": return "cauldron"; case "Drink": return "p_elixir"; default: return "anvil"; }
+        switch (label) { case "Build": return "home"; case "Upgrade": return "up"; case "Cut": case "Carve": return "chisel"; case "Craft": return "ring"; case "Brew": return "cauldron"; case "Drink": return "p_elixir"; case "Deliver": return "coin"; case "Skip": return "hourglass"; default: return "anvil"; }
     }
     static float CostH((string k, int n)[] cost, float w)
     {
@@ -884,6 +904,7 @@ public static partial class Menu
     static string RowIcon(string t)
     {
         foreach (var p in POTIONS) if (t.EndsWith(BUFFS[p.k].n)) return p.k;
+        if (station == "orders") return "people";
         if (t.StartsWith("Necklace")) return "necklace"; if (t.StartsWith("Ring")) return "ring"; if (t.StartsWith("Refine planks")) return "plank"; if (t.StartsWith("Refine bricks")) return "bricks"; if (t.StartsWith("Build house")) return "home"; if (t.StartsWith("Upgrade")) return "up";
         if (t.StartsWith("Cut an emerald") || t.Contains("emerald")) return "emerald"; if (t.StartsWith("Cut a diamond") || t.Contains("diamond")) return "diamond";
         return "chisel";
