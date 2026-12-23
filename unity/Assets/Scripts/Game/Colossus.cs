@@ -5,11 +5,11 @@ using static R;
 // he says "Is that Levi??" and runs off. One time only (until a rebirth or a hard reset), and it gives the TATAKAE achievement.
 public partial class Game
 {
-    static readonly Vector3 COLP = new Vector3(35, 0, -35);                 // where he stands behind the base wall
+    static readonly Vector3 COLP = new Vector3(40.3f, 0, -40.3f);                 // where he stands behind the base wall
     static readonly Vector3 COLI = new Vector3(-.7071f, 0, .7071f);         // from him towards the middle of the base
     static readonly Vector3 COLT = new Vector3(.7071f, 0, .7071f);          // along the wall: the way he runs
-    Transform colHead, levG, levHook, levArmR; LineRenderer levRope; float colPuff;
-    const float COLY = 24f;                                                 // his head height while he peeks over the wall
+    Transform colHead, colHand, colFing, levG, levHook, levArmR; LineRenderer levRope; float colPuff;
+    const float COLY = 27f;                                                 // his head height while he peeks over the wall
 
     void BuildColossus()
     {
@@ -17,7 +17,6 @@ public partial class Game
         Material red = Kit.Flat(0xc4503c, .8f), dark = Kit.Flat(0x7a2a22, .85f), glow = Kit.Flat(0xe0884a, .6f, 0, 0xe0884a), tooth = Kit.Flat(0xf0e6d2, .5f), pit = Kit.Flat(0x140606, .9f);
         Sc.Ball(4.4f, red, 0, 0, 0, colHead, 1, 1.28f, 1.05f);                       // the skull
         Sc.Ball(3.5f, red, 0, -3.3f, 1.1f, colHead, 1.15f, .8f, .9f);                // jaw and cheeks
-        Sc.Cyl(3.4f, 3.9f, 20, red, 0, -14, -.6f, colHead, 12);                       // thick neck, hidden behind the wall
         Kit.Box(colHead, 7.2f, .9f, 1.3f, dark, 0, 2.5f, 3.9f).Rot(-.12f, 0, 0);     // heavy brow
         Kit.Box(colHead, 1.1f, 3.2f, 1.2f, dark, 0, .2f, 4.3f);                      // nose ridge
         foreach (int sd in new[] { -1, 1 })
@@ -35,6 +34,16 @@ public partial class Game
         foreach (int sd in new[] { -1, 1 }) Sc.Ball(.8f, red, sd * 4.4f, -.3f, -.2f, colHead, .6f, 1.3f, .9f);   // ears
         Label.Make("Colossus", colHead, new Vector3(0, 8.5f, 0), 1.5f);
 
+        // his hand, gripping the top of the wall: local +z points over the wall towards the base, fingers curl down over the edge
+        colHand = Sc.Group(0, 0, 0, eRoot); colHand.Vis(false); colFing = Sc.Group(0, 0, 0, colHand);
+        Kit.Box(colHand, 7.4f, 2.2f, 7, red, 0, 0, -3.5f); Kit.Box(colHand, 5.4f, 3.6f, 16, red, 0, 1.6f, -14).Rot(-.18f, 0, 0);        // palm and forearm
+        for (int i = 0; i < 4; i++)
+        {
+            var fg = Sc.Group(-2.7f + i * 1.8f, 0, 0, colHand); float L = i == 0 || i == 3 ? 4.6f : 5.4f;
+            Kit.Box(fg, 1.6f, 1.5f, L, red, 0, 0, L / 2); var tip = Sc.Group(0, 0, L, fg); Kit.Box(tip, 1.5f, 1.3f, 2.6f, red, 0, 0, 1.3f); Kit.Box(tip, 1.2f, .2f, 2.2f, glow, 0, .75f, 1.3f);
+            fg.name = "fg" + i; tip.name = "tip";
+        }
+        var th = Sc.Group(-4.4f, 0, -1, colHand); th.name = "thumb"; th.RotY(.7f); Kit.Box(th, 1.8f, 1.6f, 4.4f, red, 0, 0, 2.2f);
         // Levi: white trousers, brown jacket, green cape, black hair, two blades. Built life size and shown bigger
         levG = Sc.Group(0, 0, 0, eRoot); levG.Vis(false);
         Material brown = Kit.Flat(0x6b4a2a), white = Kit.Flat(0xeeeeee), grey = Kit.Flat(0x70757c, .4f, .6f), green = Kit.Flat(0x3b5a2a), skin = Kit.Flat(0xe8c4a4), hair = Kit.Flat(0x14141a), steel = Kit.Flat(0xd8dde2, .25f, .8f), boot = Kit.Flat(0x3a2a1c);
@@ -58,6 +67,17 @@ public partial class Game
         ColPose(COLY, 0, 0, 0, 0, 0);
     }
 
+    // the hand: lifts in, slams down on the wall and grips (grip 0 open .. 1 shut), then lets go and rises away
+    void ColHand(float lift, float along, float grip)
+    {
+        colHand.localPosition = COLP + COLI * 7.6f + COLT * along + V(0, 21 + lift, 0); colHand.localRotation = Quaternion.LookRotation(COLI);
+        foreach (Transform c in colHand)
+        {
+            if (c.name.StartsWith("fg")) { c.localRotation = Quaternion.Euler(-8 + grip * 52, 0, 0); var tp = c.Find("tip"); if (tp != null) tp.localRotation = Quaternion.Euler(grip * 48, 0, 0); }
+            else if (c.name == "thumb") c.localRotation = Quaternion.Euler(grip * 20, 40, 0);
+        }
+    }
+
     // where the head is: height, towards the base, along the wall, then nod / turn / tilt
     void ColPose(float y, float inward, float along, float pitch, float yaw, float roll)
     {
@@ -69,7 +89,7 @@ public partial class Game
     {
         if (colHead == null) return;
         bool done = State.Get(S.dx, "colossus") > 0, on = !done || (ez != null && ez.kind == 8);
-        colHead.Vis(on); if (!on) { levG.Vis(false); levHook.Vis(false); levRope.enabled = false; return; }
+        colHead.Vis(on); if (!on) { colHand.Vis(false); levG.Vis(false); levHook.Vis(false); levRope.enabled = false; return; }
         if (ez != null && ez.kind == 8) return;
         // peeking over the wall: breathing slowly, puffing steam
         ColPose(COLY + Mathf.Sin(clock * .6f) * .5f, 0, Mathf.Sin(clock * .23f) * 1.2f, Mathf.Sin(clock * .5f) * 2, Mathf.Sin(clock * .31f) * 6, 0);
@@ -89,15 +109,18 @@ public partial class Game
         float lo = Ph(t, 0, LOW), hitK = Mathf.Clamp01((t - HIT) / .9f), recoil = hitK > 0 ? Mathf.Sin(hitK * Mathf.PI) * (1 - hitK * .4f) : 0;
         float turn = Ph(t, RUN, RUN + .7f), rt = Mathf.Max(0, t - RUN), along = 4.5f * rt * rt + 3f * rt, away = Ph(t, RUN, RUN + 2f) * 10;
         float bob = rt > 0 ? Mathf.Abs(Mathf.Sin(rt * 6.5f)) * 1.1f : 0;
-        float y = Mathf.Lerp(COLY, 20.5f, lo) + bob + Ph(t, RUN + 1, RUN + 3) * 4;
-        ColPose(y, 3.5f * lo - 1.5f * recoil - away, along, 12 * lo - 12 * recoil, 90 * turn + Mathf.Sin(t * 20) * recoil * 6, Mathf.Sin(t * 14) * recoil * 4 * (1 - turn));
-        if (!z.f1 && t > LOW) { z.f1 = true; Sfx("crash", .8f); me.shake = .5f; var p = COLP + COLI * 1.5f; fx.Dust(p.x, 15, p.z, 16, 0xb09a7a, 2, 3); fx.Wave(p.x, p.z, 0xb09a7a, 8); }
+        float y = Mathf.Lerp(COLY, 25.5f, lo) + bob + Ph(t, RUN + 1, RUN + 3) * 4;
+        ColPose(y, 2.5f * lo - 1.5f * recoil - away, along, 12 * lo - 12 * recoil, 90 * turn + Mathf.Sin(t * 20) * recoil * 6, Mathf.Sin(t * 14) * recoil * 4 * (1 - turn));
+        if (!z.f1 && t > LOW) { z.f1 = true; Sfx("crash", .8f); me.shake = .5f; var p = COLP + COLI * 7.6f; fx.Dust(p.x, 20, p.z, 16, 0xb09a7a, 2, 3); fx.Wave(p.x, p.z, 0xb09a7a, 8); }
         if (t < LOW && Mathf.Repeat(t, .5f) < dt) Sfx("creak", .5f);
-        if (rt > 0 && Mathf.Repeat(rt, .55f) < dt) { Sfx("crash", .35f); me.shake = Mathf.Max(me.shake, .15f); var h = colHead.localPosition; fx.Dust(h.x, 15, h.z, 8, 0xb09a7a, 2, 3); }
+        if (rt > 0 && Mathf.Repeat(rt, .55f) < dt) { Sfx("crash", .35f); me.shake = Mathf.Max(me.shake, .15f); var h = colHead.localPosition; fx.Dust(h.x, 20, h.z, 8, 0xb09a7a, 2, 3); }
         if (t > 1 && Mathf.Repeat(t, 1.2f) < dt) { var tp = colHead.localPosition + V(0, 5.5f, 0); fx.Dust(tp.x, tp.y, tp.z, 5, 0xf2f2f2, 3.2f, 2.5f); }
 
+        // the hand: reaches up out of sight, slams onto the wall top at the same time as the head settles, grips tight (trembles when he is hit), lets go to run
+        float gl = 12 * (1 - Ph(t, .4f, LOW)) + Ph(t, RUN, RUN + 1.5f) * 16, gg = Ph(t, LOW - .8f, LOW + .5f) * (1 - Ph(t, RUN - .2f, RUN + .5f));
+        colHand.Vis(t > .4f && t < RUN + 3.5f); ColHand(gl + Mathf.Sin(t * 40) * recoil * .25f, 9f + along * .6f * Ph(t, RUN, RUN + 1f), gg + Mathf.Sin(t * 30) * recoil * .06f);
         // the camera stays down in the base, looking up at him
-        Vector3 rest = COLP + COLI * 3.5f + V(0, 20.5f, 0), B = V(COLP.x * .48f, 10, COLP.z * .48f) + COLT * 8;
+        Vector3 rest = COLP + COLI * 2.5f + V(0, 25.5f, 0), B = V(COLP.x * .5f, 11, COLP.z * .5f) + COLT * 6;
         Vector3 dirH = (rest - B); dirH.y = 0; dirH.Normalize(); Vector3 right = Vector3.Cross(Vector3.up, dirH);
         Vector3 pos = Vector3.Lerp(Eye(), B, Smooth(t / 2f)) + V(0, Mathf.Sin(t * .8f) * .15f, 0);
         EzLook(pos, Vector3.Lerp(colHead.localPosition, Vector3.Lerp(rest, colHead.localPosition, Smooth((t - RUN) / 2f)), Smooth((t - 1f) / 1f)));
@@ -133,10 +156,10 @@ public partial class Game
         if (!z.f2 && t > FLY) { z.f2 = true; Sfx("hookThrow"); }
         if (!z.f3 && t > HIT) { z.f3 = true; Sfx("crash"); Sfx("power", .6f); me.shake = .8f; HUD.Flash(.35f); fx.Flare(hf.x, hf.y, hf.z, 0xfff0c8, 7, .4f); fx.Dust(hf.x, hf.y, hf.z, 14, 0xe08060, 2, 3); }
 
-        ezSub = t < HIT + .1f ? "" : t < 8.4f ? "Colossus: Is that Levi??" : t > 11.5f ? "The Colossus has left the base." : "";
+        ezSub = t < HIT + .1f ? "" : t < 7.5f ? "Colossus: Is that Levi??" : t < 10 ? "Colossus: NOT AGAIN" : "";
         if (t >= z.dur)
         {
-            ez = null; ezSub = null; levG.Vis(false); levHook.Vis(false); levRope.enabled = false; S.dx["colossus"] = 1; S.dx["colossusSeen"] = 1; Sfx("power");
+            ez = null; ezSub = null; colHand.Vis(false); levG.Vis(false); levHook.Vis(false); levRope.enabled = false; S.dx["colossus"] = 1; S.dx["colossusSeen"] = 1; Sfx("power");
             HUD.Toast("TATAKAE! The Colossus ran off. Who was that guy?", 5); S.Save();
         }
     }
