@@ -250,6 +250,7 @@ public partial class Village
     static (string kind, Vector2 to) Feed(string item)
     {
         if (Data.IsHerb(item)) return (null, ALCHEMY); // herbs go to the bench and build nothing by themselves
+        if (Data.IsLoot(item)) return (null, GEM); // the jeweller buys treasure
         switch (item) { case "stone": return ("stone", KILN); case "coal": return (null, KILN); case "iron": return ("iron", GEM); case "gem": return ("gem", GEM); default: return ("wood", SAW); }
     }
     void SetBricks(int count) { for (int i = 0; i < bricks.Count; i++) bricks[i].Vis(i < count); }
@@ -293,9 +294,9 @@ public partial class Village
                 if (Game.realm != "base") { queue[kv.Key] = (queue.TryGetValue(kv.Key, out var q) ? q : 0) + 1; continue; }
                 if (flights.Count > 50) { if (f.kind != null) Reveal(f.kind); continue; }
                 bool ore = Data.ITEMS[kv.Key].ore;
-                bool herb = Data.IsHerb(kv.Key);
-                var m = herb ? W.HerbBundle(kv.Key) : ore ? Sc.Mesh(W.chunk, FX.ItemMat(kv.Key), null, false) : Sc.Mesh(W.logGeo, W.logMat, null, false);
-                if (!ore && !herb) m.Sc1(.6f); m.Vis(false); m.SetParent(grp, false);
+                bool herb = Data.IsHerb(kv.Key), loot = Data.IsLoot(kv.Key);
+                var m = loot ? W.LootPiece(kv.Key) : herb ? W.HerbBundle(kv.Key) : ore ? Sc.Mesh(W.chunk, FX.ItemMat(kv.Key), null, false) : Sc.Mesh(W.logGeo, W.logMat, null, false);
+                if (loot || !ore && !herb) m.Sc1(.6f); m.Vis(false); m.SetParent(grp, false);
                 flights.Add((m, f.kind, V(from.x, 1, from.y), V(f.to.x, 1.2f, f.to.y), -(d++) * .11f));
             }
     }

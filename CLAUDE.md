@@ -4,7 +4,7 @@ Single-file first-person 3D lumberjack and mining incremental game: `index.html`
 
 ## Game design
 - Realms: Base (village, forge, prestige), Forest (trees), Mine (rocks). 15 districts per realm, a boss per district, gold per piece `2+3*ri`.
-- Classes: Lumberjack, Miner (Skinner, Botanist, Treasure finder are "coming soon").
+- Classes: Lumberjack, Miner, Skinner, Botanist, Treasure finder (realm `isle`, the Lost Isles).
 - Crew with Fibonacci hire costs, relics from first boss kills, throwing tools (F), gear sets (about 2% drops), 7 forge tiers (last = Corrupted, needed for the glitching last district), 4 seasons, character creator, pets (dog fetches, cat +5% crew speed, boar rams rocks), settings with separate volumes and Hard reset.
 - Save: localStorage `timber-trail-v1`; settings `timber-trail-v1-set`.
 

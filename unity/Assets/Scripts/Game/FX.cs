@@ -90,7 +90,7 @@ public class FX
 
     public static Material ItemMat(string item)
     {
-        var W = World.I; return item == "stone" ? W.rockMats[0] : item == "coal" ? W.veinMats[1] : item == "iron" ? W.veinMats[2] : W.gemMat;
+        var W = World.I; if (Data.IsLoot(item)) return W.LootMat(item); return item == "stone" ? W.rockMats[0] : item == "coal" ? W.veinMats[1] : item == "iron" ? W.veinMats[2] : W.gemMat;
     }
 
     void Piece(Geo geo, Material mat, float px, float py, float pz, float vx, float vy, float vz, float size, float life, float drag = 0)

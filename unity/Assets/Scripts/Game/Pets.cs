@@ -109,6 +109,7 @@ public partial class Game
     public void PetIt()
     {
         if (pet == null || menu || !PetNear) return;
+        if (petKind == "parrot") { PetParrot(); return; }
         petRow = pet.y > 0 || pet.vy > 0 ? petRow + 1 : 1;
         petHappy = 45; petWake = 8; S.pt++; pet.vy = 3;
         if (petRow == 30) { petFlew = petKind; CheckAch(); petFlew = null; }
@@ -152,9 +153,10 @@ public partial class Game
     void PetTick(float dt)
     {
         string want = S.pet != null && PETS.ContainsKey(S.pet) ? S.pet : null;
-        if (want != petKind) { PetDrop(); if (pet != null) { Destroy(pet.g.gameObject); pet = null; } petKind = want; petT = 3; petWake = 0; if (want != null) pet = MkPet(want); }
+        if (want != petKind) { PetDrop(); if (pet != null) { Destroy(pet.g.gameObject); pet = null; } petKind = want; petT = 3; petWake = 0; if (want != null) pet = want == "parrot" ? MkParrot() : MkPet(want); }
         if (pet == null) return;
         if (petKind == "cat") { CatTick(dt); return; }
+        if (petKind == "parrot") { ParrotTick(dt); return; }
         float dm = hypot(pet.x - me.x, pet.z - me.z);
         if (dm > 40 && petState == Act.Follow) { pet.x = me.x + 2; pet.z = me.z + 2; }
         if (menu) return;

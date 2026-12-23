@@ -11,9 +11,9 @@ public class Node
     public MeshRenderer[] bodyR; public Material[] bodyMats;
     public float x, z, s = 1, age, hp, max, bend, bendV, sq, sqV, barT, ghost = 1, rotY, bump;
     public bool carried, boss, minion, corrupt;
-    public float healT; /* seconds until it starts to heal, endless only */ public int d, k, variant; public MeshRenderer skin; public bool live, rock, herb;
-    public string rl { get { return herb ? "herb" : rock ? "mine" : "wood"; } }
-    public Kind Kd { get { return Data.KindOf(rock, herb, k); } }
+    public float healT; /* seconds until it starts to heal, endless only */ public int d, k, variant; public MeshRenderer skin; public bool live, rock, herb, dig, big, found; // dig = buried treasure, big = the one a full map leads to, found = you can see where it is
+    public string rl { get { return dig ? "isle" : herb ? "herb" : rock ? "mine" : "wood"; } }
+    public Kind Kd { get { return Data.KindOf(rock, herb, k, dig); } }
     public string state = "up";
     public Transform g, top, trunk, leaves, stump, body, rubble, notch, crack;
     public MeshFilter trunkF, leavesF; public MeshRenderer trunkR, leavesR, stumpR;
@@ -61,7 +61,7 @@ public partial class World
         var go = new GameObject("World (three.js space)");
         root = go.transform; root.localScale = new Vector3(1, 1, -1); Sc.Root = root;
         Tex.Build();
-        Sky(); Ground(); Foliage(); Trees(); Rocks(); GrassAndPebbles(); Materials(); Herbs(); Depots(); HerbDepot(); Portals(); Districts();
+        Sky(); Ground(); Foliage(); Trees(); Rocks(); GrassAndPebbles(); Materials(); Herbs(); IsleScenery(); Digs(); Depots(); HerbDepot(); IsleDepot(); Portals(); Districts();
         weather = new Weather();
     }
 
@@ -98,7 +98,7 @@ public partial class World
         floorMat.shader = M.Sh("TT/Ground"); floorMat.SetTexture("_Tex2", Tex.dirt); floorMat.SetTextureScale("_Tex2", new Vector2(18, 18)); // splat: dirt patches show through where the turbulence mask is high
         floor = Sc.Mesh(Geo.Plane(240, 240), floorMat, root, false); floor.Rot(-Mathf.PI / 2, 0, 0);
         // simple dirt paths from the middle to the portals and to the south gate
-        foreach (var to in new[] { new Vector2(-17, -10), new Vector2(17, -10), new Vector2(0, 10), new Vector2(0, -27), HERB_GATE, new Vector2(18.5f, 2), new Vector2(18.5f, 23.5f), new Vector2(Fish.LAKE.x - Fish.RAD - 1, Fish.LAKE.y) }) Path(new Vector2(0, -3), to, 2.2f);
+        foreach (var to in new[] { new Vector2(-17, -10), new Vector2(17, -10), new Vector2(0, 10), new Vector2(0, -27), HERB_GATE, ISLE_GATE, new Vector2(18.5f, 2), new Vector2(18.5f, 23.5f), new Vector2(Fish.LAKE.x - Fish.RAD - 1, Fish.LAKE.y) }) Path(new Vector2(0, -3), to, 2.2f);
     }
 
     // a narrow, slightly winding dirt track with ragged soft edges; the dirt keeps its real size along the whole length
@@ -326,7 +326,7 @@ public partial class World
     }
     void Trees()
     {
-        for (int i = 0; i < DIST.Length; i++) { var D = DIST[i]; if (!D.rock && !D.herb) foreach (var p in Spots(D, 14)) trees.Add(MakeTree(p.x, p.y, true, i)); }
+        for (int i = 0; i < DIST.Length; i++) { var D = DIST[i]; if (!D.rock && !D.herb && !D.dig) foreach (var p in Spots(D, 14)) trees.Add(MakeTree(p.x, p.y, true, i)); }
     }
 
     // ---------- rocks
@@ -353,7 +353,7 @@ public partial class World
         rockMats = new Material[4];
         for (int i = 0; i < 4; i++) rockMats[i] = M.Std(ROCKS[i].col, Tex.stone, Tex.stoneN, rough: .85f, vcol: true);
         distRock = new Material[DIST.Length];
-        for (int i = 0; i < DIST.Length; i++) distRock[i] = DIST[i].herb ? rockMats[0] : DIST[i].col >= 0 ? M.Std(DIST[i].col, Tex.stone, Tex.stoneN, rough: .8f, vcol: true) : rockMats[DIST[i].k];
+        for (int i = 0; i < DIST.Length; i++) distRock[i] = DIST[i].herb || DIST[i].dig ? rockMats[0] : DIST[i].col >= 0 ? M.Std(DIST[i].col, Tex.stone, Tex.stoneN, rough: .8f, vcol: true) : rockMats[DIST[i].k];
         gemMat = M.Std(0x4fe0ff, emissive: 0x1a8fc0, rough: .1f, metal: .3f);
         veinMats = new[] { null, M.Std(0x15151a, rough: .18f, metal: .6f), M.Std(0xc8793c, rough: .3f, metal: .85f), gemMat };
         var parts = new List<Geo>();
@@ -608,7 +608,7 @@ public partial class World
     void Portals()
     {
         MakePortal(-17, -10, "#58e07a", "FOREST", "wood"); MakePortal(17, -10, "#ff9a4a", "MINE", "mine"); MakePortal(0, 10, "#8fd0ff", "BASE", "base");
-        MakePortal(HERB_GATE.x, HERB_GATE.y, "#b06aff", "HERB WILDS", "herb"); MakePortal(HUNT_GATE.x, HUNT_GATE.y, "#ff7a3a", "THE HUNT", "hunt");
+        MakePortal(HERB_GATE.x, HERB_GATE.y, "#b06aff", "HERB WILDS", "herb"); MakePortal(HUNT_GATE.x, HUNT_GATE.y, "#ff7a3a", "THE HUNT", "hunt"); MakePortal(ISLE_GATE.x, ISLE_GATE.y, "#3fd8e0", "LOST ISLES", "isle");
     }
 
     // ---------- districts: fences, gates, signs, gravel and fog walls
@@ -729,14 +729,14 @@ public partial class World
 
     public void PaintGates()
     {
-        var S = Game.S; string rl = Game.realm == "mine" || Game.realm == "herb" ? Game.realm : "wood";
+        var S = Game.S; string rl = Game.realm == "mine" || Game.realm == "herb" || Game.realm == "isle" ? Game.realm : "wood";
         foreach (var g in gates)
         {
             if (g.D.rl != rl || (Game.loopShut >= 0 && g.D.ri >= Mathf.Max(1, Game.loopShut))) continue; // the reset sweep has not shut this one yet
             int ri = g.D.ri; bool done = S.level > ri, now = S.level == ri, locked = !Game.Open(g.i);
             g.title.text = g.D.num + ". " + g.D.n;
             g.sub.color = Painter.Hex(done ? "#8ee86a" : now ? "#ffd23f" : "#ff8a70");
-            g.sub.text = done ? "CLEARED" : now ? (S.prog >= g.D.goal ? (Game.bs != null ? "BOSS FIGHT" : "PRESS T") : S.prog + " / " + g.D.goal + (g.D.herb ? " herbs" : g.D.rock ? " rocks" : " trees")) : "LOCKED";
+            g.sub.text = done ? "CLEARED" : now ? (S.prog >= g.D.goal ? (Game.bs != null ? "BOSS FIGHT" : "PRESS T") : S.prog + " / " + g.D.goal + (g.D.dig ? " treasures" : g.D.herb ? " herbs" : g.D.rock ? " rocks" : " trees")) : "LOCKED";
             g.frontF.sharedMesh = (locked ? (g.D.herb ? closedH : closedGeo) : (g.D.herb ? openH : openGeo)).Mesh();
             int n = Data.Count(rl); g.side.Vis(locked || !Game.Open(Data.First(rl) + (ri + n - 1) % n));
         }
@@ -745,23 +745,24 @@ public partial class World
     public string cullKey; List<Transform> scenery; public List<Transform> soils = new List<Transform>();
     public void FogTick()
     {
-        string rl = Game.realm == "mine" || Game.realm == "herb" ? Game.realm : "wood"; bool inBase = Game.realm == "base";
+        string rl = Game.realm == "mine" || Game.realm == "herb" || Game.realm == "isle" ? Game.realm : "wood"; bool inBase = Game.realm == "base";
         string key = Game.realm; for (int i = 0; i < Game.Cnt(); i++) key += Game.Open(Game.Off() + i) ? '1' : '0';
         if (key == cullKey) return;
         cullKey = key;
         for (int i = 0; i < gates.Count; i++) fogW[i].Vis(!inBase && Game.realm != "hunt" && gates[i].D.rl == rl && !Game.Open(gates[i].i));
-        outerWall.Vis(!inBase); baseWall.Vis(inBase);
+        outerWall.Vis(!inBase && Game.realm != "isle"); IsleVis(); baseWall.Vis(inBase);
         foreach (var t in trees) t.g.Vis(Game.realm == "wood" && Game.Open(t.d));
         foreach (var t in rocks) t.g.Vis(Game.realm == "mine" && Game.Open(t.d));
         foreach (var t in herbs) t.g.Vis(Game.realm == "herb" && Game.Open(t.d));
         foreach (var t in soils) t.Vis(Game.realm == "herb");
+        foreach (var t in digs) t.g.Vis(Game.realm == "isle" && Game.Open(t.d));
         if (scenery == null)
         {
             scenery = new List<Transform>();
             void Add(Transform t) { var p = t.localPosition; if (hypot(p.x, p.z) > 27) scenery.Add(t); }
             foreach (var d in decor) if (d.localPosition == Vector3.zero) foreach (Transform c in d) Add(c); else Add(d);
         }
-        foreach (var t in scenery) { var p = t.localPosition; float r = hypot(p.x, p.z); t.Vis(inBase ? r < BASE_R + 2 : r <= ROUT + 1 && (Game.realm == "hunt" || Game.Open(Game.Off() + SectorOf(p.x, p.z)))); }
+        foreach (var t in scenery) { var p = t.localPosition; float r = hypot(p.x, p.z); t.Vis(Game.realm != "isle" && (inBase ? r < BASE_R + 2 : r <= ROUT + 1 && (Game.realm == "hunt" || Game.Open(Game.Off() + SectorOf(p.x, p.z))))); }
     }
 
     // ---------- seasons
@@ -778,14 +779,14 @@ public partial class World
     Vector3 curHor = V(.86f, .70f, .52f), curZen = V(.2f, .4f, .8f); float curCov = .55f;
     public void SeasonTick(float dt, Vector3 me)
     {
-        var S_ = SEAS[seaIdx]; float k = Mathf.Min(1, dt * .8f); bool mine = Game.realm == "mine";
-        curHor = Vector3.Lerp(curHor, S_.hor, k); curZen = Vector3.Lerp(curZen, S_.zen, k); curCov += (S_.cov - curCov) * k;
+        var S_ = SEAS[seaIdx]; float k = Mathf.Min(1, dt * .8f); bool isle = Game.realm == "isle", mine = Game.realm == "mine" || isle; // the isles have their own weather: always sunny
+        curHor = Vector3.Lerp(curHor, isle ? V(.80f, .88f, .93f) : S_.hor, k); curZen = Vector3.Lerp(curZen, isle ? V(.16f, .42f, .82f) : S_.zen, k); curCov += ((isle ? .35f : S_.cov) - curCov) * k;
         skyMat.SetVector("_H", curHor); skyMat.SetVector("_Z", curZen); skyMat.SetFloat("_Cov", curCov);
         var E = ENV[Game.realm]; var f = C(E.fog); if (!mine) f = Color.Lerp(f, C(S_.fog), .7f); f = LoopFog(f, Game.realm);
         var fl = Color.Lerp(RenderSettings.fogColor.linear, f.linear, k); RenderSettings.fogColor = fl.gamma;
         float dens = E.dens * (mine ? 1 : S_.dens); RenderSettings.fogDensity += (dens - RenderSettings.fogDensity) * k;
         sun.intensity += ((mine ? E.sun : S_.sun) - sun.intensity) * k;
-        floorMat.SetTexture("_MainTex", mine ? Tex.ground : Tex.seaGround[seaIdx]);
+        floorMat.SetTexture("_Tex2", isle ? sandTex : Tex.dirt); floorMat.SetTexture("_MainTex", isle ? sandTex : mine ? Tex.ground : Tex.seaGround[seaIdx]);
         { var L = Rules.LookOf(Game.realm); floorMat.SetColor("_Color", L == null ? C(E.floor) : Color.Lerp(C(E.floor), C(L.fog), .45f)); }
         weather.Tick(dt, !mine, me);
     }

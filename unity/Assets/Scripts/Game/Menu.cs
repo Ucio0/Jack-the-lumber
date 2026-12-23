@@ -315,13 +315,13 @@ public static partial class Menu
         int n = S.wk.Count, beds = Rules.Beds(); long k = Rules.HireCost(); bool full = n >= WMAX, nob = !full && n >= beds;
         Note((Base ? "" : "Visit your Base to train. ") + "Beds " + Mathf.Min(n, beds) + "/" + beds + (n > beds ? " · build more houses so everyone can sleep" : "") + " · Crew " + n + "/" + WMAX, 14);
         sy += 14;
-        var hire = new[] { ("lumberjack", "axe", "Hire a lumberjack", "Fells trees in the Forest"), ("miner", "pick", "Hire a miner", "Breaks rocks in the Mine") };
+        var hire = new[] { ("lumberjack", "axe", "Hire a lumberjack", "Fells trees in the Forest"), ("miner", "pick", "Hire a miner", "Breaks rocks in the Mine"), ("finder", "shovel", "Hire a treasure finder", "Digs up treasure on the Lost Isles") };
         if (S.herbOpen != 0) hire = hire.Append(("botanist", "sickle", "Hire a botanist", "Cuts herbs in the Herb Wilds")).ToArray();
         Card Hc(int i) { var h = hire[i]; return new Card { icon = h.Item2, nm = h.Item3, ds = h.Item4 + " · next hire costs more each time", cost = full ? "Crew full" : nob ? "No free bed" : N(k) + " coins", maxed = full, disabled = full || nob || S.coins < k }; }
         Grid(hire.Length, 270, (i, w) => CardH(Hc(i), w), (i, r) => { if (DrawCard(Hc(i), r)) Game.I.Hire(hire[i].Item1); });
         // send a whole class to one district
         sy += 8; float bx = x0;
-        foreach (var (c, rl, lab) in new[] { ("lumberjack", "wood", "Send all lumberjacks"), ("miner", "mine", "Send all miners"), ("botanist", "herb", "Send all botanists") })
+        foreach (var (c, rl, lab) in new[] { ("lumberjack", "wood", "Send all lumberjacks"), ("miner", "mine", "Send all miners"), ("botanist", "herb", "Send all botanists"), ("finder", "isle", "Send all treasure finders") })
         {
             if (rl == "herb" && S.herbOpen == 0) continue;
             int mx = Mathf.Min(Data.Count(rl) - 1, S.lv[rl]); if (!bulkSel.ContainsKey(c)) bulkSel[c] = 0; bulkSel[c] = Mathf.Clamp(bulkSel[c], 0, mx);
@@ -359,17 +359,17 @@ public static partial class Menu
     {
         sy += 12; string rl = Rules.Wrl(w); int mx = Mathf.Min(Data.Count(rl) - 1, S.lv[rl]), ri = Mathf.Min(w.d, mx), off = Data.First(rl);
         int pl = Rules.ProfLv(w, ri); float px = w.Px(ri), lo = pl * pl * 3, hi = (pl + 1) * (pl + 1) * 3;
-        string trait = "Trait: " + Rules.TRAITS[w.tr][0] + " · " + Rules.TRAITS[w.tr][1] + " · " + (w.c == "miner" ? "digs" : w.c == "botanist" ? "gathers" : "chops") + " " + (1 + .1f * (w.str - 1)).ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) + "× speed";
+        string trait = "Trait: " + Rules.TRAITS[w.tr][0] + " · " + Rules.TRAITS[w.tr][1] + " · " + (w.c == "miner" || w.c == "finder" ? "digs" : w.c == "botanist" ? "gathers" : "chops") + " " + (1 + .1f * (w.str - 1)).ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) + "× speed";
         float inner = cw - 28; int barCols = inner >= 368 ? 2 : 1; float trH = TextH(trait, 12, inner);
         float h = 12 + 32 + 8 + 16 + 8 + (barCols == 2 ? 16 : 40) + 8 + 32 + 8 + 46 + 8 + trH + 38 + 12; var r = new Rect(x0, sy, cw, h);
         if (Vis(r))
         {
             Grad(r, Hex("#ffffff0c"), Hex("#ffffff05"), 14); Border(r, Hex("#ffffff14"), 1, 14);
             float y = r.y + 12, x = r.x + 14;
-            Icon(new Rect(x, y + 6, 20, 20), w.c == "miner" ? "pick" : w.c == "botanist" ? "sickle" : "axe");
+            Icon(new Rect(x, y + 6, 20, 20), w.c == "miner" ? "pick" : w.c == "botanist" ? "sickle" : w.c == "finder" ? "shovel" : "axe");
             w.n = NameField(new Rect(x + 28, y, 130, 32), w.n);
             float cx = x + 28 + 138;
-            foreach (var (t, lvChip) in new[] { (w.c == "miner" ? "Miner" : w.c == "botanist" ? "Botanist" : "Lumberjack", false), (Mathf.RoundToInt(w.tot) + " jobs done", true), ("~" + N(Mathf.RoundToInt(CoinRate(w))) + "/min" + (w == crewBest && S.wk.Count > 1 ? " · best" : ""), true), (N((long)w.earned) + " earned", true) })
+            foreach (var (t, lvChip) in new[] { (w.c == "miner" ? "Miner" : w.c == "botanist" ? "Botanist" : w.c == "finder" ? "Treasure finder" : "Lumberjack", false), (Mathf.RoundToInt(w.tot) + " jobs done", true), ("~" + N(Mathf.RoundToInt(CoinRate(w))) + "/min" + (w == crewBest && S.wk.Count > 1 ? " · best" : ""), true), (N((long)w.earned) + " earned", true) })
             { float tw = TextW(t, 11, true) + 16; var cr = new Rect(cx, y + 6, tw, 20); Box(cr, Hex("#ffffff14"), 10); Text(cr, t, 11, goldT, true, TextAnchor.MiddleCenter); cx += tw + 8; }
             y += 40; Text(new Rect(x, y, inner, 16), string.IsNullOrEmpty(w.st) ? "Ready to work" : w.st, 12, mute2); y += 24;
             float bw = barCols == 2 ? (inner - 8) / 2 : inner;
@@ -432,8 +432,8 @@ public static partial class Menu
         foreach (var kv in PETS)
         {
             if (kv.Key == "salamander" && S.herbOpen == 0) continue;
-            var k = kv.Key; var p = kv.Value; bool own = State.Get(S.pets, k) != 0, on = S.pet == k;
-            string bt = own ? (on ? "Send home" : "Call") : Base ? "Adopt · " + N(p.c) : "Adopt at Base"; float bw = TextW(bt, 14, true) + 26, tw = cw - 24 - 44 - 20 - bw;
+            var k = kv.Key; var p = kv.Value; bool own = State.Get(S.pets, k) != 0, on = S.pet == k, need = k == "parrot" && !own && !Game.ParrotReady;
+            string bt = own ? (on ? "Send home" : "Call") : need ? "Needs all other pets" : Base ? "Adopt · " + N(p.c) : "Adopt at Base"; float bw = TextW(bt, 14, true) + 26, tw = cw - 24 - 44 - 20 - bw;
             float h = Mathf.Max(44, 18 + TextH(p.d, 12, tw)) + 24; var r = new Rect(x0, sy, cw, h);
             if (Vis(r))
             {
@@ -441,11 +441,11 @@ public static partial class Menu
                 Icon(new Rect(r.x + 12 + 7, r.y + h / 2 - 15, 30, 30), p.i);
                 Text(new Rect(r.x + 66, r.y + 12, tw, 18), p.n + (on ? " · with you" : ""), 14, Hex("#efe8da"), true);
                 Text(new Rect(r.x + 66, r.y + 30, tw, h - 36), p.d, 12, mute2, false, TextAnchor.UpperLeft, true);
-                bool en = own || (Base && S.coins >= p.c); var br = new Rect(r.xMax - 12 - bw, r.y + h / 2 - 17, bw, 34);
+                bool en = own || (!need && Base && S.coins >= p.c); var br = new Rect(r.xMax - 12 - bw, r.y + h / 2 - 17, bw, 34);
                 if (Btn(br, bt, Hex("#f0a04b"), Hex("#241505"), 14, en, 10, null, true))
                 {
                     if (own) { S.pet = S.pet == k ? null : k; Game.I.Sfx("step"); S.Save(); }
-                    else if (Base && S.coins >= p.c) { S.coins -= p.c; S.pets[k] = 1; S.pet = k; Game.I.Sfx("power"); HUD.Toast(p.n + (k == "cat" ? " adopted! It naps at your Base." : " adopted! It follows you now."), 4); S.Save(); }
+                    else if (!need && Base && S.coins >= p.c) { S.coins -= p.c; S.pets[k] = 1; S.pet = k; Game.I.Sfx("power"); HUD.Toast(p.n + (k == "cat" ? " adopted! It naps at your Base." : k == "parrot" ? " adopted! Press " + "F3 to see it on your shoulder, and E to pet it." : " adopted! It follows you now."), 4); S.Save(); }
                 }
             }
             sy += h + 8;
@@ -476,7 +476,7 @@ public static partial class Menu
     {
         var parts = new List<string>(); foreach (var t in RELIC_T) parts.Add("<b>+" + Mathf.RoundToInt(Rules.Ab(t.k) * 100) + "%</b> " + System.Text.RegularExpressions.Regex.Replace(t.d, @"^\+\d+% ", ""));
         Note("Relics are earned the first time you defeat a district guardian and stay forever, even after rebirth.\n" + string.Join(" · ", parts));
-        foreach (var (rl, title) in new[] { ("wood", "Forest guardians"), ("mine", "Mine guardians"), ("herb", "Herb Wilds guardians") })
+        foreach (var (rl, title) in new[] { ("wood", "Forest guardians"), ("mine", "Mine guardians"), ("herb", "Herb Wilds guardians"), ("isle", "Lost Isles guardians") })
         {
             if (rl == "herb" && S.herbOpen == 0) continue;
             Sec(title); int off = Data.First(rl);
@@ -490,7 +490,7 @@ public static partial class Menu
     static void GearStation()
     {
         Box(new Rect(0, 0, W, H), Hex("#0a0705e8"));
-        float w = Mathf.Min(940, W * .96f), h = 420, x = (W - w) / 2, y = Mathf.Max(8, (H - h) / 2), cardW = (w - 60) / 3;
+        float w = Mathf.Min(1180, W * .96f), h = 420, x = (W - w) / 2, y = Mathf.Max(8, (H - h) / 2), cardW = (w - 36 - 12 * (GEAR.Count - 1)) / GEAR.Count;
         Panel(new Rect(x, y, w, h), Hex("#1a140d"), Hex("#ffffff20"), 14);
         Text(new Rect(x + 18, y + 14, w - 36, 28), "Gear", 22, cream, true, TextAnchor.UpperLeft, false, true);
         Text(new Rect(x + 18, y + 44, w - 36, 18), "You can wear one set at a time. Pieces drop while you work.", 12, mute2);
@@ -537,14 +537,14 @@ public static partial class Menu
         float w = Mathf.Min(520, W * .94f), h = 500, x = (W - w) / 2, y = Mathf.Max(4, (H - h) / 2), inner = w - 36;
         Panel(new Rect(x, y, w, h), Hex("#1a120c"), Hex("#ff8a3040"), 14);
         Text(new Rect(x + 18, y + 14, inner, 28), "Forge", 22, cream, true, TextAnchor.UpperLeft, false, true);
-        int tab = 0, tabs = S.herbOpen != 0 ? 3 : 2;
-        foreach (var (k, nm) in new[] { ("a", "Axe"), ("p", "Pickaxe"), ("s", "Sickle") })
+        int tab = 0, tabs = S.herbOpen != 0 ? 4 : 3;
+        foreach (var (k, nm) in new[] { ("a", "Axe"), ("p", "Pickaxe"), ("s", "Sickle"), ("d", "Shovel") })
         {
-            if (k == "s" && tabs < 3) continue;
-            var tr = new Rect(x + w - 18 - tabs * 102 + 4 + tab++ * 102, y + 12, 98, 30); bool on = forgeK == k;
+            if (k == "s" && tabs < 4) continue;
+            var tr = new Rect(x + w - 18 - tabs * 94 + 4 + tab++ * 94, y + 12, 90, 30); bool on = forgeK == k;
             if (Btn(tr, nm, on ? accent : Hex("#ffffff12"), on ? Hex("#25170a") : mute, 14, true, 10, null, true)) { forgeK = k; forgeHits = 0; forgeDone = null; }
         }
-        int t = S.fg[forgeK]; var F = FG[t]; var Nx = t + 1 < FG.Length ? FG[t + 1] : null; string tool = forgeK == "a" ? "Axe" : forgeK == "p" ? "Pickaxe" : "Sickle";
+        int t = S.fg[forgeK]; var F = FG[t]; var Nx = t + 1 < FG.Length ? FG[t + 1] : null; string tool = forgeK == "a" ? "Axe" : forgeK == "p" ? "Pickaxe" : forgeK == "d" ? "Shovel" : "Sickle";
         Text(new Rect(x + 18, y + 50, inner, 20), Nx != null ? F.n + " (level " + (t + 1) + ")  →  " + Nx.n + " (level " + (t + 2) + ")" : F.n + " · highest level", 15, Hex("#ffe19a"), true, TextAnchor.MiddleCenter);
         if (Nx != null) Text(new Rect(x + 18, y + 70, inner, 16), "+" + Mathf.RoundToInt(Nx.dmg * 100) + "% damage · +" + Mathf.RoundToInt(Nx.luck * 100) + "% lucky hits · +" + Mathf.RoundToInt(Nx.x * 100) + "% extra drops" + (t + 1 == 6 ? " · opens the corrupted district" : ""), 12, mute2, false, TextAnchor.MiddleCenter);
 
@@ -561,8 +561,8 @@ public static partial class Menu
         Turned(toolR.center, 90, () =>
         {
             var hr = new Rect(toolR.x, toolR.y, toolR.width, toolR.height);
-            Tinted(hr, "haft", Color.white); Tinted(hr, forgeK == "a" ? "axehead" : forgeK == "p" ? "pickhead" : "sicklehead", metal);
-            if (t > 0 || forgeDone != null) Tinted(hr, forgeK == "a" ? "axeedge" : forgeK == "p" ? "pickedge" : "sickleedge", new Color(1, 1, 1, .35f + .45f * shine));
+            Tinted(hr, "haft", Color.white); Tinted(hr, forgeK == "a" ? "axehead" : forgeK == "p" ? "pickhead" : forgeK == "d" ? "shovelhead" : "sicklehead", metal);
+            if (t > 0 || forgeDone != null) Tinted(hr, forgeK == "a" ? "axeedge" : forgeK == "p" ? "pickedge" : forgeK == "d" ? "shoveledge" : "sickleedge", new Color(1, 1, 1, .35f + .45f * shine));
         });
         // hammer: rests raised, slams down on a strike
         if (Nx != null)

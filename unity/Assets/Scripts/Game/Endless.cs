@@ -18,7 +18,7 @@ public static partial class Rules
         new Look{n="Crimson",leaf=0xff4a3a,rock=0x9a3030,fog=0xa85a4a}, new Look{n="Spectral",leaf=0xb08aff,rock=0x6a58a0,fog=0x8a7ab8},
         new Look{n="Gilded",leaf=0xffc83a,rock=0xc89a3a,fog=0xc8a860}, new Look{n="Void",leaf=0x40e0c0,rock=0x2a2440,fog=0x3a3458}};
     public static readonly string[] TWISTS = {
-        "Guardians have two abilities", "Trees, rocks and herbs heal when left alone", "Guardians hit 25% harder", "Goals are 50% longer, rewards are doubled" };
+        "Guardians have two abilities", "Trees, rocks, herbs and dig spots heal when left alone", "Guardians hit 25% harder", "Goals are 50% longer, rewards are doubled" };
 
     public static readonly Dictionary<string, int> testLp = new Dictionary<string, int>(); // extra loops while the test switch is on, never saved
     public static int Loop(string rl) { if (S == null) return 0; return State.Get(S.lp, rl) + (Settings.free ? State.Get(testLp, rl) : 0); }
@@ -41,7 +41,7 @@ public static partial class Rules
     }
 
     // upgrades get this many extra levels per loop; the ones left out would break the game or do nothing more
-    static readonly Dictionary<string, int> EXTRA = new Dictionary<string, int> { { "swing", 2 }, { "luck", 1 }, { "bonus", 3 }, { "thrdmg", 5 }, { "thrcd", 3 }, { "boots", 1 }, { "reach", 1 }, { "luckorb", 2 }, { "long", 3 }, { "compost", 3 }, { "satchel", 4 }, { "seeds", 3 }, { "geo", 3 }, { "train", 4 }, { "crewpay", 5 }, { "carry", 2 }, { "crewstr", 5 } };
+    static readonly Dictionary<string, int> EXTRA = new Dictionary<string, int> { { "swing", 2 }, { "luck", 1 }, { "bonus", 3 }, { "thrdmg", 5 }, { "thrcd", 3 }, { "boots", 1 }, { "reach", 1 }, { "luckorb", 2 }, { "long", 3 }, { "compost", 3 }, { "satchel", 4 }, { "tide", 3 }, { "fortune", 2 }, { "seeds", 3 }, { "geo", 3 }, { "train", 4 }, { "crewpay", 5 }, { "carry", 2 }, { "crewstr", 5 } };
     public static int Limit(ShopItem s)
     {
         if (s.g == "Endless") return 25 * MaxLoop();
@@ -114,7 +114,7 @@ public partial class Game
         {
             // loop 3 and up: what you leave alone heals
             if (realm != "base" && realm != "hunt" && Rules.Twist(realm, 1))
-                foreach (var t in realm == "mine" ? wld.rocks : realm == "herb" ? wld.herbs : wld.trees) if (t.state == "up" && t.hp < t.max && (t.healT -= dt) <= 0) t.hp = Mathf.Min(t.max, t.hp + t.max * .03f * dt);
+                foreach (var t in wld.NodesOf(realm)) if (t.state == "up" && t.hp < t.max && (t.healT -= dt) <= 0) t.hp = Mathf.Min(t.max, t.hp + t.max * .03f * dt);
             return;
         }
         if (cine == null || !cine.loop || realm != loopRl) { LoopEnd(); return; } // cut short: finish everything at once
@@ -146,7 +146,7 @@ public partial class Game
         for (; loopLook < n; loopLook++) LoopDistrict(loopLook, false);
         for (int i = 0; i < n; i++) wld.fogW[off + i].Sc3(1, 1, 1);
         loopLook = loopShut = -1; if (cine != null && cine.loop) EndCine();
-        lockKey = ""; wld.cullKey = null; ApplyLocks(); wld.FogTick(); wld.PaintGates(); me.inv = 1.5f;
+        if (rl == "isle") SyncBig(); lockKey = ""; wld.cullKey = null; ApplyLocks(); wld.FogTick(); wld.PaintGates(); me.inv = 1.5f;
         int l = Rules.Loop(rl); HUD.Toast("Loop " + (l + 1) + ": " + Rules.TwistText(l) + ". Health and coins keep growing", 8); S.Save();
     }
     // give one district (0 = the first of the realm) the health and colours of the current loop
@@ -155,17 +155,17 @@ public partial class Game
         int d = Data.First(loopRl) + i; var L = Rules.LookOf(loopRl); int col = L == null ? 0xffe0a0 : L.leaf;
         ReNode(d); if (!show) return;
         var c = World.Polar(World.GateAngle(i), 44); int k = 0;
-        fx.Wave(c.x, c.y, col, 17); fx.Flare(c.x, 3, c.y, col, 16, .5f); Sfx(loopRl == "mine" ? "shatter" : loopRl == "herb" ? "snip" : "crash", .4f); Sfx("bonus", i % 9); me.shake = Mathf.Max(me.shake, .15f);
-        foreach (var t in loopRl == "mine" ? wld.rocks : loopRl == "herb" ? wld.herbs : wld.trees)
+        fx.Wave(c.x, c.y, col, 17); fx.Flare(c.x, 3, c.y, col, 16, .5f); Sfx(loopRl == "isle" ? "dig" : loopRl == "mine" ? "shatter" : loopRl == "herb" ? "snip" : "crash", .4f); Sfx("bonus", i % 9); me.shake = Mathf.Max(me.shake, .15f);
+        foreach (var t in wld.NodesOf(loopRl))
         {
             if (t.d != d || k++ % 3 != 0) continue;
-            fx.Dust(t.x, .4f, t.z, 5, col, 2.2f, .8f); fx.Burst(t.x, 1.5f, t.z, fx.sparkMat, 8, 5); if (!t.rock) fx.Leaves(t.x, 3, t.z, 10, 1.5f, t.herb ? 0 : t.k);
+            fx.Dust(t.x, .4f, t.z, 5, col, 2.2f, .8f); fx.Burst(t.x, 1.5f, t.z, fx.sparkMat, 8, 5); if (!t.rock && !t.dig) fx.Leaves(t.x, 3, t.z, 10, 1.5f, t.herb ? 0 : t.k);
         }
     }
     void ReNode(int d)
     {
-        var D = DIST[d]; if (D.rock) wld.LoopRock(d);
-        foreach (var t in D.rock ? wld.rocks : D.herb ? wld.herbs : wld.trees)
+        var D = DIST[d]; if (D.rock) wld.LoopRock(d); if (D.dig) wld.LoopSand(d);
+        foreach (var t in wld.NodesOf(D.rl))
         {
             if (t.d != d) continue;
             t.lucky = false; t.carried = false;
@@ -173,6 +173,7 @@ public partial class Game
             else
             {
                 foreach (var r in t.g.GetComponentsInChildren<Renderer>(true)) if (origMats.TryGetValue(r, out var om)) { r.sharedMaterials = om; origMats.Remove(r); }
+                if (D.dig) { wld.GrowDig(t); continue; }
                 t.top.At(0, 0, 0); if (D.herb) wld.GrowHerb(t); else wld.Grow(t);
             }
         }

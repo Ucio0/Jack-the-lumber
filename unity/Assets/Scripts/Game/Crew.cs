@@ -40,7 +40,7 @@ public partial class Game
 
     Helper MakeHelper(Worker w)
     {
-        bool miner = w.c == "miner", herb = w.c == "botanist"; var g = wld.Person(miner ? wld.linen : herb ? wld.apron : wld.plaidGreen, miner ? "helmet" : "beanie");
+        bool miner = w.c == "miner", herb = w.c == "botanist", dig = w.c == "finder"; var g = wld.Person(miner || dig ? wld.linen : herb ? wld.apron : wld.plaidGreen, miner ? "helmet" : "beanie");
         var b = new Helper { g = g, w = w };
         int li = 0, ai = 0;
         foreach (Transform c in g)
@@ -49,7 +49,7 @@ public partial class Game
             if (Mathf.Abs(c.localPosition.y - .92f) < .01f && li < 2) b.legs[li++] = c;
             else if (Mathf.Abs(c.localPosition.y - 1.43f) < .01f && ai < 2) b.arms[ai++] = c;
         }
-        vil.ToolIn(b.arms[1], miner ? "pick" : herb ? "sickle" : "axe");
+        vil.ToolIn(b.arms[1], miner ? "pick" : herb ? "sickle" : dig ? "shovel" : "axe");
         // everything above the hips hangs off one group so they can bend over
         b.upper = Sc.Group(0, .92f, 0, g);
         var up = new List<Transform>(); foreach (Transform c in g) if (c != b.upper && c != b.legs[0] && c != b.legs[1]) up.Add(c);
@@ -85,6 +85,7 @@ public partial class Game
     Transform Piece(string item, Transform parent)
     {
         Transform m;
+        if (IsLoot(item)) { m = wld.LootPiece(item); m.SetParent(parent, false); m.Sc1(.24f); return m; }
         if (item == "gem") { m = Sc.Mesh(Geo.Octahedron(.05f), wld.gemMat, parent); }
         else if (IsHerb(item)) { m = wld.HerbBundle(item); m.SetParent(parent, false); m.Sc1(.55f); }
         else if (ITEMS[item].ore) { m = Sc.Mesh(wld.chunk, FX.ItemMat(item), parent); m.Sc1(.75f); }
@@ -112,7 +113,7 @@ public partial class Game
     const float PICK = .95f;
     void StartPick(Helper b, Node t, string item)
     {
-        b.pick = PICK; b.fly = Piece(item, null); if (item != "gem") b.fly.Sc1(IsHerb(item) ? .9f : ITEMS[item].ore ? 1.1f : .6f);
+        b.pick = PICK; b.fly = Piece(item, null); if (item != "gem") b.fly.Sc1(IsLoot(item) ? .55f : IsHerb(item) ? .9f : ITEMS[item].ore ? 1.1f : .6f);
         b.flyFrom = V(t.x, t.rock ? .5f : .3f, t.z); b.fly.localPosition = b.flyFrom; b.face = Mathf.Atan2(t.x - b.x, t.z - b.z);
     }
     void EndPick(Helper b) { b.pick = 0; if (b.fly != null) Destroy(b.fly.gameObject); b.fly = null; FillBag(b); }
@@ -145,7 +146,7 @@ public partial class Game
     public void Hire(string c)
     {
         long k = Rules.HireCost(); if (S.wk.Count >= Rules.Beds()) { HUD.Toast(S.houses > 0 ? "No free bed. Build another house first." : "Build a house first: every worker needs a bed.", 3); Sfx("deny"); return; } if (S.wk.Count >= WMAX || S.coins < k) { Sfx("deny"); return; }
-        S.coins -= k; var w = Rules.MkW(c, Mathf.Min(S.lv[c == "miner" ? "mine" : c == "botanist" ? "herb" : "wood"], (c == "botanist" ? NH : NR) - 1)); S.wk.Add(w); HUD.Toast(w.n + " joined as a " + c + "!", 3); Sfx("buy"); S.Save();
+        S.coins -= k; var w = Rules.MkW(c, Mathf.Min(S.lv[Data.RealmOf(c)], Data.Count(Data.RealmOf(c)) - 1)); S.wk.Add(w); HUD.Toast(w.n + " joined as a " + Data.ClsName(c) + "!", 3); Sfx("buy"); S.Save();
     }
 
     void CrewTick(float dt)
@@ -156,7 +157,7 @@ public partial class Game
             foreach (var w in S.wk)
             {
                 if (Rules.Wrl(w) == realm) continue; int ri = Mathf.Min(w.d, S.lv[Rules.Wrl(w)]); w.d = ri; w.en = Mathf.Min(100, w.en + dt * 3);
-                w.st = "Working the " + (w.c == "miner" ? "Mine" : w.c == "botanist" ? "Herb Wilds" : "Forest") + " while you are away"; { float wr = Rules.WkRate(w, ri, bf); inc += wr; w.earned += wr * dt; } w.AddPx(ri, dt * .05f * (w.tr == 2 ? 1.5f : 1));
+                w.st = "Working the " + (w.c == "finder" ? "Lost Isles" : w.c == "miner" ? "Mine" : w.c == "botanist" ? "Herb Wilds" : "Forest") + " while you are away"; { float wr = Rules.WkRate(w, ri, bf); inc += wr; w.earned += wr * dt; } w.AddPx(ri, dt * .05f * (w.tr == 2 ? 1.5f : 1));
             }
             passAcc += inc * dt; if (passAcc >= 1) { int c = Mathf.FloorToInt(passAcc); passAcc -= c; Earn(c); }
         }
@@ -168,7 +169,7 @@ public partial class Game
         float quick = (1 + S.up["train"] * .2f + S.pk["meals"] * .08f) * (1 + Rules.Pot("p_morale", .05f)) * (1 + Rules.Ab("crew")) * (S.pet == "cat" ? 1.05f : 1);
         if (realm != "base" && realm != "hunt")
         {
-            var nodes = realm == "wood" ? wld.trees : realm == "herb" ? wld.herbs : wld.rocks; string want = Data.ClassOf(realm);
+            var nodes = wld.NodesOf(realm); string want = Data.ClassOf(realm);
             foreach (var b in helpers)
             {
                 var w = b.w; if (w.c != want) continue;
@@ -206,36 +207,38 @@ public partial class Game
                     if (b.goal == null || b.goal.state != "up" || b.goal.d != Off() + ri)
                     {
                         Node best = null; float bd = 1e9f;
-                        foreach (var t in nodes) if (t.state == "up" && t.d == Off() + ri && !Blocked(t) && !helpers.Exists(o => o != b && o.goal == t)) { float d = hypot(t.x - b.x, t.z - b.z); if (d < bd) { bd = d; best = t; } }
+                        foreach (var t in nodes) if (t.state == "up" && t.d == Off() + ri && !t.big && !Blocked(t) && !helpers.Exists(o => o != b && o.goal == t)) { float d = hypot(t.x - b.x, t.z - b.z); if (d < bd) { bd = d; best = t; } }
                         b.goal = best;
                     }
                     var tg = b.goal;
                     // nothing left nearby: take what is in the bag home
                     if (b.load != null && (tg == null || hypot(tg.x - b.x, tg.z - b.z) > 17)) { b.haul = true; continue; }
-                    if (tg == null) { w.st = "Waiting for " + (realm == "mine" ? "rocks" : realm == "herb" ? "herbs" : "trees") + " to return in " + dn; if (hypot(b.x, b.z) > 6) Go(2, 3); continue; }
+                    if (tg == null) { w.st = "Waiting for " + (realm == "isle" ? "treasure" : realm == "mine" ? "rocks" : realm == "herb" ? "herbs" : "trees") + " to return in " + dn; if (hypot(b.x, b.z) > 6) Go(2, 3); continue; }
                     if (hypot(tg.x - b.x, tg.z - b.z) > (tg.rock ? 1.45f : 1.15f)) { w.st = "Walking to " + dn; Go(tg.x, tg.z); }
                     else
                     {
-                        w.st = (tg.rock ? "Mining in " : tg.herb ? "Gathering in " : "Chopping in ") + dn; b.face = Mathf.Atan2(tg.x - b.x, tg.z - b.z);
+                        if (tg.dig && !tg.found) { tg.found = true; wld.ShowDig(tg); }
+                        w.st = (tg.dig ? "Digging in " : tg.rock ? "Mining in " : tg.herb ? "Gathering in " : "Chopping in ") + dn; b.face = Mathf.Atan2(tg.x - b.x, tg.z - b.z);
                         w.en -= dt * 100 / Rules.WorkSeconds(w); b.work += dt * quick * (1 + .1f * (w.str - 1)) * (1 + .07f * prof) * (w.en < 20 ? .6f : 1);
                         if ((b.tap += dt) > .9f)
                         {
                             b.tap = 0;
-                            if (tg.rock) { tg.sqV += 1.4f; fx.Shards(tg.x, .9f, tg.z, tg.mat, 2, 2, .03f, .08f); }
+                            if (tg.dig) { fx.Dust(tg.x, .2f, tg.z, 3, DIST[tg.d].col, .5f, .3f); fx.Burst(tg.x, .2f, tg.z, wld.SandMat(tg.d), 5, 2); }
+                            else if (tg.rock) { tg.sqV += 1.4f; fx.Shards(tg.x, .9f, tg.z, tg.mat, 2, 2, .03f, .08f); }
                             else
                             {
                                 float dx = tg.x - b.x, dz = tg.z - b.z, l = hypot(dx, dz); if (l == 0) l = 1;
                                 tg.axis = Quaternion.AngleAxis(-tg.rotY * Mathf.Rad2Deg, Vector3.up) * V(dz / l, 0, -dx / l); tg.bendV += .5f; fx.Burst(tg.x - dx / l * .3f, 1.1f, tg.z - dz / l * .3f, fx.chipMat, 5, 2);
                             }
                         }
-                        if (b.work > 2 + Mathf.Min(tg.max, 60) * .4f)
+                        if (b.work > (2 + Mathf.Min(tg.max, 60) * .4f) * (tg.dig ? 1.8f : 1)) // finding it takes a while
                         {
                             b.work = 0; var K = tg.Kd; if (b.load == null) b.load = new Dictionary<string, int>();
                             b.load[K.item] = State.Get(b.load, K.item) + K.drops; b.slots++;
                             b.extra += ITEMS[K.item].v * K.drops * (DIST[tg.d].val * (float)Rules.CrewMul() * (1 + .06f * prof) * (1 + .04f * (w.str - 1)) - 1);
                             if (b.slots < CarryCap() && Random.value < .06f) { b.load["gem"] = State.Get(b.load, "gem") + 1; b.slots++; }
                             StartPick(b, tg, K.item);
-                            if (tg.herb) HerbCut(tg, false, true); else if (tg.rock) Shatter(tg, false, true); else { Fell(tg); tg.carried = true; }
+                            if (tg.dig) DigOut(tg, false, true); else if (tg.herb) HerbCut(tg, false, true); else if (tg.rock) Shatter(tg, false, true); else { Fell(tg); tg.carried = true; }
                             int was = prof; w.AddPx(ri, w.tr == 2 ? 1.5f : 1); w.tot += 1;
                             if (Rules.ProfLv(w, ri) > was) { HUD.Toast(w.n + " reached proficiency " + Rules.ProfLv(w, ri) + " in " + dn, 4); Sfx("power"); }
                         }
@@ -260,6 +263,11 @@ public partial class Game
             { // one-handed axe chop: swing it high over the shoulder, then bring it down on the trunk as the chips fly
                 float u = Mathf.Clamp01(b.tap / .9f), up = u < .7f ? Mathf.SmoothStep(0, 1, u / .7f) : 1 - Mathf.Pow((u - .7f) / .3f, 2);
                 a1 = Mathf.Lerp(-.5f, -2.9f, up); a0 = -.5f - up * .35f; az = .05f; az0 = -.12f; lean = Mathf.Lerp(.5f, -.08f, up); y = -.02f * (1 - up);
+            }
+            else if (working && b.w.c == "finder")
+            { // both hands on the shovel: push it into the sand, then throw a load over the side
+                float u = Mathf.Clamp01(b.tap / .9f), lift = u < .55f ? Mathf.SmoothStep(0, 1, u / .55f) : 1 - Mathf.SmoothStep(0, 1, (u - .55f) / .45f);
+                a1 = Mathf.Lerp(-.35f, -1.25f, lift); a0 = a1 - .25f; az = -.12f; az0 = .28f; lean = Mathf.Lerp(.75f, .25f, lift); y = -.06f * (1 - lift);
             }
             else if (working && b.w.c == "miner")
             { // two-handed pickaxe swing: heave it up, then strike as the shards fly (when tap wraps)

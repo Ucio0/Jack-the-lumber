@@ -74,6 +74,13 @@ public static class Icons
     static void S(string d, float w, string c) { foreach (var l in P(d)) if (l.Count > 1) g.Stroke(l, w * K, C(c)); }
     static void E(float x, float y, float rx, float ry, string c, float rot = 0) { g.Ellipse(x * K, y * K, rx * K, ry * K, rot, C(c)); }
     static void O(float x, float y, float r, float w, string c) { var l = new List<Vector2>(); for (int i = 0; i <= 40; i++) { float a = i / 40f * Mathf.PI * 2; l.Add(new Vector2((x + Mathf.Cos(a) * r) * K, (y + Mathf.Sin(a) * r) * K)); } g.Stroke(l, w * K, C(c)); }
+    // a chest full of gold in a 32 grid, moved to x, y and scaled
+    static void Chest(float x, float y, float k)
+    {
+        void B(float a, float b, float w, float h, float r, string c) { Rr(x + a * k, y + b * k, w * k, h * k, r * k, c); }
+        B(4, 3, 24, 11, 5, "#8a4a22"); B(6, 6, 20, 8, 2, "#3a1c0c"); for (int i = 0; i < 7; i++) E(x + (8 + i * 2.7f) * k, y + (13 - i % 2 * 2) * k, 2.4f * k, 1.9f * k, i % 2 == 0 ? "#ffd23f" : "#ffe98a");
+        B(3, 14, 26, 14, 1.5f, "#a55c2c"); B(3, 14, 26, 2.4f, 1, "#ffcf4a"); B(6.5f, 14, 2.6f, 14, 0, "#ffcf4a"); B(23, 14, 2.6f, 14, 0, "#ffcf4a"); B(13.5f, 16, 5, 6, 1, "#ffcf4a"); E(x + 16 * k, y + 18.6f * k, 1.1f * k, 1.3f * k, "#3a1c0c");
+    }
     static void Rr(float x, float y, float w, float h, float r, string c)
     {
         r = Mathf.Min(r, Mathf.Min(w, h) / 2); var l = new List<Vector2>();
@@ -138,6 +145,15 @@ public static class Icons
             case "sickle": S("M11 30 L15 19", 3.6f, "#c99255"); F("M13 20 Q4 5 17 2 Q29 2 30 17 Q25 7 17 7 Q10 8 16 19 Z", "#cfd8de"); S("M30 17 Q25 7 17 7 Q10 8 16 19", 1.1f, "#ffffff"); break;
             case "sicklehead": F("M15 11 Q6 0 18 0 Q30 1 30 14 Q25 5 18 5 Q11 5 17 11 Z", "#ffffff"); break;
             case "sickleedge": S("M30 14 Q25 5 18 5 Q11 5 17 11", .9f, "#ffffff"); break;
+            case "shovel": S("M7 26 L18 15", 2.8f, "#c99255"); S("M3.5 26.5 L8.5 30", 2.8f, "#8a5a32"); F("M14.5 13.5 L20 19 Q27 17 29.5 3.5 Q16 5 14.5 13.5 Z", "#cfd8de"); S("M18 15.5 L24.5 8.5", 1.4f, "#8f9aa4"); S("M20 19 Q27 17 29.5 3.5", 1, "#ffffff"); break;
+            case "shovelhead": F("M10 13 L10 7 Q10.5 1.5 16 0 Q21.5 1.5 22 7 L22 13 L18 13 L18 16 L14 16 L14 13 Z", "#ffffff"); break;
+            case "shoveledge": S("M10.4 7 Q11 2 16 .6 Q21 2 21.6 7", 1.1f, "#ffffff"); break;
+            case "detector": S("M27 3 L13 21", 2.2f, "#4a5058"); Rr(20, 5, 8, 6, 1.5f, "#e8a02a"); O(10.5f, 24, 6.5f, 2.6f, "#e8a02a"); O(10.5f, 24, 3, 1.3f, "#4ab8ff"); break;
+            case "idol": F("M9 4 L23 4 L25 17 L22 20 L22 29 L10 29 L10 20 L7 17 Z", "#e0b040"); E(12.5f, 11, 2.2f, 2.6f, "#c02040"); E(19.5f, 11, 2.2f, 2.6f, "#c02040"); Rr(11, 16, 10, 3, .8f, "#5a3a10"); S("M10 24 L22 24", 1.4f, "#9a7020"); break;
+            case "chest": Chest(0, 0, 1); break;
+            case "cloudchest": // a treasure chest riding on a cloud
+                Rr(0, 0, 32, 32, 7, "#3f8fd8"); E(7, 24, 6.5f, 5, "#dcecf8"); E(25, 24, 6.5f, 5, "#dcecf8"); E(16, 25.5f, 11, 5, "#eef6fc"); Chest(7.5f, 3.5f, .54f); E(9.5f, 21.5f, 5, 3.6f, "#ffffff"); E(22, 21.5f, 5.5f, 3.8f, "#ffffff"); E(15.5f, 22.8f, 6, 3.4f, "#ffffff"); Star(26, 6, 1, 3, 4, "#ffe9a0"); Star(5, 8, .8f, 2.2f, 4, "#ffe9a0"); break;
+            case "parrot": F("M12 20 Q9 26 6 31 L10 30 L12 31.5 Q15 26 17 22 Z", "#1f6ad8"); F("M20 3 Q11 2 10 11 Q8 19 13 24 Q21 23 23 13 Q26 4 20 3 Z", "#e0301e"); F("M10.5 11 Q17 10 18 16 Q18 21 13 25 Q8 19 10.5 11 Z", "#ffc928"); F("M10 15 Q15 15 16 19 Q15 23 11.5 26 Q8.5 21 10 15 Z", "#1f6ad8"); E(20.5f, 7.5f, 3.4f, 3.2f, "#f6efe4"); E(20.8f, 7.2f, 1.2f, 1.3f, "#140c08"); F("M23 5 Q29 5.5 28 12.5 Q26 10.5 23 10.5 Z", "#2a2624"); break;
             case "cauldron": S("M9 27 L6 31 M23 27 L26 31", 2.4f, "#3a3f46"); E(16, 21, 12, 9, "#4a5058"); E(16, 14, 12, 4, "#2a2e34"); E(16, 14, 9.5f, 2.8f, "#4aff8a"); O(12, 9, 2.4f, 1.2f, "#8affb0"); O(19, 6, 1.8f, 1, "#8affb0"); O(22, 10, 1.3f, .9f, "#8affb0"); break;
             case "p_might": Bottle("#ff6a4a"); break;
             case "p_swift": Bottle("#4aa8ff"); break;
