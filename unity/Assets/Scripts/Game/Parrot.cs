@@ -71,13 +71,14 @@ public partial class Game
         float look = sit ? Mathf.Sin(Mathf.Floor(clock * .7f) * 2.4f) * .7f : 0; parLook += (look - parLook) * ease(9, dt); pet.hd.Rot(.7f * parFold + dance * .18f, parLook, sit ? parLook * .25f : 0); pet.jaw.Rot(petHappy > 43.6f ? .3f + .3f * Mathf.Sin(clock * 26) : 0, 0, 0);
         pet.blink -= dt; if (pet.blink < -.1f) pet.blink = rnd(1.5f, 4.5f); foreach (var e in pet.eyes) e.Sc3(1, pet.blink < 0 ? .1f : 1, 1);
     }
-    float parLook;
+    float parLook, parPet = -9;
     void TakeOff(float air) { par = Par.Fly; parT = air; parA = Mathf.Atan2(pet.x - me.x, pet.z - me.z); fx.Burst(pet.x, parY, pet.z, Kit.Flat(0xe0301e), 4, 1.2f); }
-    // E: off your shoulder and round you, or a pat while it flies past. Thirty of them earn the hidden achievement
+    // E: off your shoulder and round you, or a pat while it flies past. Thirty in a row earn the hidden achievement
     void PetParrot()
     {
         if (par != Par.Fly) TakeOff(rnd(30, 50)); else parT = Mathf.Max(parT, 10);
-        petHappy = 45; S.pt++; S.par++; Sfx("squawk"); if (S.par == 30) CheckAch();
+        petRow = clock - parPet < 1 ? petRow + 1 : 1; parPet = clock; // in a row, like the other pets: a second without a pat starts over
+        petHappy = 45; S.pt++; Sfx("squawk"); if (petRow == 30) { petFlew = "parrot"; CheckAch(); petFlew = null; }
         for (int i = 0; i < 3; i++) HUD.Floater("♥", Painter.Hex("#ff7a9a"), HUD.vw / 2 + rnd(-60, 60), HUD.vh * .5f + rnd(-20, 20), rnd(22, 34), -90, 1200, rnd(-20, 20));
         if (S.pt % 10 == 1) HUD.Toast("Happy parrot! It flies a few rounds for you.", 3); S.Save();
     }

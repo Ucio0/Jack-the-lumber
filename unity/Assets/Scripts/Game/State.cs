@@ -47,7 +47,6 @@ public class State
     public Dictionary<string, int> pot = new Dictionary<string, int>(); // bottled potions from the alchemy bench
     // fishing: the bucket (x = species, y = kg), catches per species, heaviest per species in 1/100 kg, total caught
     public List<Vector2> fish = new List<Vector2>(); public Dictionary<string, int> fishDex = new Dictionary<string, int>(), fishBest = new Dictionary<string, int>(); public int fishN;
-    public int par; // how often the parrot was petted this run
     public int maps, bigD, bigS; // the Lost Isles: map pieces held (0-3), and the big treasure: its district + 1 (0 = none) and the seed of its spot
     // the collection book: finds per kind ("t0", "r2", "h1"), golden finds ("g") and finished sections ("d_t")
     public Dictionary<string, int> dx = new Dictionary<string, int>(), hunt = new Dictionary<string, int>();
@@ -87,7 +86,7 @@ public class State
         return new Dictionary<string, object> {
             {"lp",lp},{"rec",rec},{"ord",ordL},{"ordN",ordN},
             {"dx",dx},{"hunt",hunt},{"fish",fishL},{"fishDex",fishDex},{"fishBest",fishBest},{"fishN",fishN},
-            {"coins",coins},{"run",run},{"life",life},{"t",t},{"clsT",clsT},{"chT",chT},{"acorns",acorns},{"rebirths",rebirths},{"total",total},{"mined",mined},{"picked",picked},{"dug",dug},{"maps",maps},{"bigD",bigD},{"bigS",bigS},{"houses",houses},{"hc",hc},{"pl",pl},{"br",br},{"pt",pt},{"par",par},
+            {"coins",coins},{"run",run},{"life",life},{"t",t},{"clsT",clsT},{"chT",chT},{"acorns",acorns},{"rebirths",rebirths},{"total",total},{"mined",mined},{"picked",picked},{"dug",dug},{"maps",maps},{"bigD",bigD},{"bigS",bigS},{"houses",houses},{"hc",hc},{"pl",pl},{"br",br},{"pt",pt},
             {"extra",extra},{"cls",cls},{"rl",rl},{"pet",pet},{"pk",pk},{"ach",ach},{"up",up},{"inv",inv},{"made",made},{"cut",cut},{"cq",cq},{"art",art},{"gear",gear},{"geq",geq},{"mat",mat},{"fg",fg},
             {"pts",pts},{"bestW",bestW},{"bestM",bestM},{"herbOpen",herbOpen},{"herbSeen",herbSeen},{"daniel",daniel},{"pot",pot},{"bk",bk},{"pets",pets},{"lv",lv},{"pg",pg},{"cos",new Dictionary<string,object>{{"own",cosOwn},{"eq",cosEq}}},{"acc",accL},{"ch",ch},{"wk",WkL()}};
     }
@@ -119,7 +118,7 @@ public class State
                 foreach (var kv in o) if (kv.Value is double x) into[kv.Key] = (int)x;
             }
             S.coins = L("coins"); S.run = L("run"); S.life = L("life"); S.t = L("t"); S.clsT = L("clsT"); S.chT = L("chT"); S.acorns = I("acorns"); S.rebirths = I("rebirths"); S.total = I("total"); S.mined = I("mined"); S.picked = I("picked"); S.dug = I("dug"); S.maps = Mathf.Clamp(I("maps"), 0, 3); S.bigD = Mathf.Clamp(I("bigD"), 0, Data.NR); S.bigS = I("bigS");
-            S.houses = I("houses"); S.hc = I("hc"); S.pl = I("pl"); S.br = I("br"); S.pt = I("pt"); S.par = I("par");
+            S.houses = I("houses"); S.hc = I("hc"); S.pl = I("pl"); S.br = I("br"); S.pt = I("pt");
             S.extra = d.TryGetValue("extra", out var ex) && ex is double exd ? (float)exd : 0;
             S.pts = I("pts"); S.bestW = I("bestW"); S.bestM = I("bestM"); S.herbOpen = 1; S.herbSeen = I("herbSeen"); S.daniel = I("daniel");
             S.cls = Str("cls", ""); S.rl = Str("rl", "base"); if (S.rl != "wood" && S.rl != "mine" && !(S.rl == "herb" && S.herbOpen != 0) && S.rl != "hunt" && S.rl != "isle") S.rl = "base";

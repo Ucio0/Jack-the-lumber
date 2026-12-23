@@ -154,7 +154,7 @@ public static partial class Data
         ("TATAKAE","Get close to the wall and see who looks over it",S=>State.Get(S.dx,"colossusSeen")>0,3000),
         ("Treasure hunter","Dig up 1 treasure",S=>S.dug>=1,100),("Gold fever","Dig up 300 treasures",S=>S.dug>=300,5000),("X marks the spot","Follow a full map to a big treasure",S=>State.Get(S.dx,"bigT")>0,5000),
         ("Island legend","Clear all 15 island districts",S=>Rules.Depth("isle")>=15,250000),
-        (Game.PARROT_ACH,"Pet your parrot 30 times",S=>S.par>=30,1000)};
+        (Game.PARROT_ACH,"Pet your parrot 30 times in a row",S=>Game.petFlew=="parrot",1000)};
 }
 
 // The bonus and cost formulas, word for word from index.html.
