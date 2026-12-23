@@ -185,7 +185,7 @@ public static partial class Menu
     // ---------- upgrades
     static void Upgrades()
     {
-        var groups = new List<string>(); foreach (var s in SHOP) if (!groups.Contains(s.g)) groups.Add(s.g);
+        var groups = new List<string>(); foreach (var s in SHOP) if (!groups.Contains(s.g) && (s.g != "Endless" || Rules.MaxLoop() > 0)) groups.Add(s.g);
         foreach (var gname in groups)
         {
             string gg = gname; bool any = Array.Exists(SHOP, q => q.g == gg && S.up[q.k] < Rules.Limit(q) && S.coins >= Rules.Price(q));
@@ -196,8 +196,8 @@ public static partial class Menu
             var items = Array.FindAll(SHOP, s => s.g == gname && (S.herbOpen != 0 || (s.k != "sickle" && s.k != "press" && s.k != "compost" && s.k != "satchel"))); var cards = new Card[items.Length];
             for (int i = 0; i < items.Length; i++)
             {
-                var s = items[i]; int lv = S.up[s.k]; bool done = s.max > 0 && lv >= s.max;
-                cards[i] = new Card { icon = UIC.TryGetValue(s.k, out var ic) ? ic : null, nm = s.n, ds = s.d, pips = s.max > 0 && s.max <= 12 ? s.max : -1, levelText = !(s.max > 0 && s.max <= 12), lv = lv, maxed = done, cost = done ? "Maxed" : Rules.Cost2(s), disabled = done || S.coins < Rules.Price(s) };
+                var s = items[i]; int lv = S.up[s.k]; int lim = Rules.Limit(s); bool done = lv >= lim, pip = s.max > 0 && lim <= 12;
+                cards[i] = new Card { icon = UIC.TryGetValue(s.k, out var ic) ? ic : null, nm = s.n, ds = s.d, pips = pip ? lim : -1, levelText = !pip, lv = lv, maxed = done, cost = done ? "Maxed" : Rules.Cost2(s), disabled = done || S.coins < Rules.Price(s) };
             }
             Grid(items.Length, 270, (i, w) => CardH(cards[i], w), (i, r) => { if (DrawCard(cards[i], r) && Rules.Buy(items[i])) { Game.I.Sfx("buy"); S.Save(); } });
         }
@@ -325,7 +325,7 @@ public static partial class Menu
         {
             if (rl == "herb" && S.herbOpen == 0) continue;
             int mx = Mathf.Min(Data.Count(rl) - 1, S.lv[rl]); if (!bulkSel.ContainsKey(c)) bulkSel[c] = 0; bulkSel[c] = Mathf.Clamp(bulkSel[c], 0, mx);
-            string dn = (bulkSel[c] + 1) + ". " + DIST[Data.First(rl) + bulkSel[c]].n; float sw = Mathf.Max(150, TextW(dn, 14, true) + 56), bw = TextW(lab, 14, true) + 26;
+            string dn = DIST[Data.First(rl) + bulkSel[c]].num + ". " + DIST[Data.First(rl) + bulkSel[c]].n; float sw = Mathf.Max(150, TextW(dn, 14, true) + 56), bw = TextW(lab, 14, true) + 26;
             if (bx + sw + bw + 6 > x0 + cw) { bx = x0; sy += 40; }
             int v = Stepper(new Rect(bx, sy, sw, 32), dn, bulkSel[c], mx, true); bulkSel[c] = v; bx += sw + 6;
             if (Btn(new Rect(bx, sy, bw, 32), lab, Hex("#ffffff10"), cream, 14, true, 10, Hex("#ffffff14"), true))
@@ -382,7 +382,7 @@ public static partial class Menu
                 Text(new Rect(br.x, br.y + 1, br.width, br.height), t, 10, Color.black, true, TextAnchor.MiddleCenter); Text(br, t, 10, Color.white, true, TextAnchor.MiddleCenter);
             }
             y += (barCols == 2 ? 16 : 40) + 8;
-            int nd = Stepper(new Rect(x, y, inner, 32), "District " + (ri + 1) + " · " + DIST[off + ri].n, ri, mx, true);
+            int nd = Stepper(new Rect(x, y, inner, 32), "District " + DIST[off + ri].num + " · " + DIST[off + ri].n, ri, mx, true);
             if (nd != ri) { w.d = nd; S.Save(); }
             y += 40; float sw = (inner - 12) / 3;
             int si = 0;
@@ -480,7 +480,7 @@ public static partial class Menu
         {
             if (rl == "herb" && S.herbOpen == 0) continue;
             Sec(title); int off = Data.First(rl);
-            Card Mk(int i) { int gi = off + i; bool own = State.Get(S.bk, gi.ToString()) != 0; var t = RELIC_T[gi % 6]; return new Card { icon = own ? t.i : "lock", nm = own ? Game.RelicName(gi) : "Locked relic", ds = own ? t.d : "Defeat the " + DIST[gi].n + " guardian", grey = !own, lockDim = !own }; }
+            Card Mk(int i) { int gi = off + i; bool own = State.Get(S.bk, gi.ToString()) != 0; var t = RELIC_T[gi % 6]; return new Card { icon = own ? t.i : "lock", nm = own ? Game.RelicName(gi) : "Locked relic", ds = own ? t.d : "Defeat the " + DIST[gi].bn + " guardian", grey = !own, lockDim = !own }; }
             Grid(Data.Count(rl), 270, (i, w) => CardH(Mk(i), w), (i, r) => DrawCard(Mk(i), r));
         }
     }
@@ -634,7 +634,7 @@ public static partial class Menu
         {
             int pend = Rules.Pending(); bool ok = Rules.Cl() >= 3 && pend >= 1; bool armed = Time.unscaledTime - rbArm < 5;
             string bt = armed ? "Tap again to confirm" : Rules.Cl() < 3 ? "Clear 3 districts first" : ok ? "Rebirth · +" + pend + " prestige points" : "Earn more coins this run";
-            string d = "Start over with a tougher valley that pays more, and bank prestige points to spend on the tree below. You keep only your prestige points and achievements; everything else starts over. Rebirths so far: " + S.rebirths + ".";
+            string d = "Start over with a tougher valley that pays more, and bank prestige points to spend on the tree below. You keep only your prestige points and achievements; everything else starts over. Rebirths so far: " + S.rebirths + "." + (Rules.EndlessBonus() > 0 ? " Endless districts add +" + Mathf.RoundToInt(Rules.EndlessBonus() * 100) + "% points, with extra for every one past your record." : "") + (REALMS.Any(q => Rules.Best(q) > Data.Count(q)) ? " Deepest: " + string.Join(", ", REALMS.Where(q => Rules.Best(q) > 0).Select(q => (q == "wood" ? "Forest " : q == "mine" ? "Mine " : "Herbs ") + Rules.Best(q))) + "." : "");
             float bw = TextW("Rebirth · +9999 prestige points", 15, true) + 30, tw = cw - 32 - 30 - 16 - bw - 16, h = Mathf.Max(60, 22 + TextH(d, 13, tw)) + 28; var r = new Rect(x0, sy, cw, h);
             if (Vis(r))
             {

@@ -7,8 +7,18 @@ public class Kind { public string n, item; public float hp; public int drops; pu
 
 public class District
 {
-    public string n; public bool rock; public int k, ri; public string rl;
-    public int goal, val, reward; public float hp;
+    // the numbers of the first round; past it they grow by formula (see Endless.cs)
+    public string bn; public bool rock; public int k, ri; public string rl;
+    public int goal0, val0, reward0; public float hp0;
+    int L { get { return Rules.Loop(rl); } }
+    double Past(double g) { int c = Data.Count(rl); return Math.Pow(g, L * c + ri - c + 1); } // growth since the last district of the first round
+    District Last { get { return Data.DIST[Data.First(rl) + Data.Count(rl) - 1]; } }
+    public string n { get { return L > 0 ? Rules.LoopName(rl) + " " + bn : bn; } }
+    public int num { get { return L * Data.Count(rl) + ri + 1; } }
+    public int goal { get { return Rules.Twist(rl, 3) ? goal0 * 3 / 2 : goal0; } }
+    public float val { get { return L > 0 ? (float)(Last.val0 * Past(Rules.CoinGrow(rl))) : val0; } }
+    public long reward { get { return L > 0 ? Rules.Sat(Last.reward0 * Past(Rules.CoinGrow(rl)) * (Rules.Twist(rl, 3) ? 2 : 1)) : reward0; } }
+    public float hp { get { return L > 0 ? (float)(Last.hp0 * Last.Kd.hp * Past(Rules.HpGrow(rl)) / Kd.hp) : hp0; } }
     public bool herb;
     public Kind Kd { get { return Data.KindOf(rock, herb, k); } }
     public string mat; public int tint = -1, col = -1, vein = -1; public float size = 1;
@@ -78,7 +88,7 @@ public static partial class Data
                 bool rock = (int)r[1] == 1; if (rock != (rl == "mine")) continue;
                 float H = 8f * Mathf.Pow(1.19f, ri) * (rock ? 1.15f : 1f);
                 int k = (int)r[2];
-                var d = new District { n = (string)r[0], rock = rock, k = k, ri = ri, rl = rl, goal = 14 + ri * 4, hp = H / (rock ? ROCKS : KINDS)[k].hp, val = 2 + 3 * ri, reward = 50 * (2 + 3 * ri) };
+                var d = new District { bn = (string)r[0], rock = rock, k = k, ri = ri, rl = rl, goal0 = 14 + ri * 4, hp0 = H / (rock ? ROCKS : KINDS)[k].hp, val0 = 2 + 3 * ri, reward0 = 50 * (2 + 3 * ri) };
                 for (int i = 3; i + 1 < r.Length; i += 2)
                 {
                     var key = (string)r[i];
@@ -88,7 +98,7 @@ public static partial class Data
             }
         }
         for (int i = 0; i < NH; i++)
-            l.Add(new District { n = HERB_DN[i], herb = true, k = i, ri = i, rl = "herb", goal = 24 + i * 8, hp = 14f * Mathf.Pow(1.42f, i) / HERBS[i].hp, val = 8 + 6 * i, reward = 200 * (2 + 3 * i) });
+            l.Add(new District { bn = HERB_DN[i], herb = true, k = i, ri = i, rl = "herb", goal0 = 24 + i * 8, hp0 = 14f * Mathf.Pow(1.42f, i) / HERBS[i].hp, val0 = 8 + 6 * i, reward0 = 200 * (2 + 3 * i) });
         return l.ToArray();
     }
 
@@ -129,7 +139,11 @@ public static partial class Data
         new ShopItem{g="Helpers",k="train",n="Helper training",d="Helpers move and work 20% faster",c=400,m=2.2f,max=8},
         new ShopItem{g="Helpers",k="crewpay",n="Crew wages",d="Helpers earn 8% more per level",c=250,m=2,max=10},
         new ShopItem{g="Helpers",k="carry",n="Carry capacity",d="Workers carry 3 more loads before walking back to sell",c=500,m=2.2f,max=6},
-        new ShopItem{g="Helpers",k="crewstr",n="Crew strength",d="Helpers get 5% stronger per level",c=300,m=2,max=10}};
+        new ShopItem{g="Helpers",k="crewstr",n="Crew strength",d="Helpers get 5% stronger per level",c=300,m=2,max=10},
+        // only in endless: 25 levels per loop (see Rules.Limit)
+        new ShopItem{g="Endless",k="e_edge",n="Endless edge",d="25% more damage to trees, rocks, herbs and guardians, and it multiplies",c=60000,m=1.3f,max=1},
+        new ShopItem{g="Endless",k="e_trade",n="Endless trade",d="Everything sells for 10% more, and it multiplies",c=90000,m=1.45f,max=1},
+        new ShopItem{g="Endless",k="e_crew",n="Endless crew",d="Workers bring in 15% more, and it multiplies",c=75000,m=1.4f,max=1}};
 
     // seasons and realm lighting
     public class Season { public string n, e; public Vector3 hor, zen; public float cov; public int fog; public float dens, sun; public Vector3 grass; public int part; public float psz, pv, sway; public string b; }

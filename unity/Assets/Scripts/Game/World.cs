@@ -11,7 +11,7 @@ public class Node
     public MeshRenderer[] bodyR; public Material[] bodyMats;
     public float x, z, s = 1, age, hp, max, bend, bendV, sq, sqV, barT, ghost = 1, rotY, bump;
     public bool carried, boss, minion, corrupt;
-    public int d, k; public bool live, rock, herb;
+    public float healT; /* seconds until it starts to heal, endless only */ public int d, k, variant; public MeshRenderer skin; public bool live, rock, herb;
     public string rl { get { return herb ? "herb" : rock ? "mine" : "wood"; } }
     public Kind Kd { get { return Data.KindOf(rock, herb, k); } }
     public string state = "up";
@@ -258,10 +258,11 @@ public partial class World
     }
     public Material LeafFor(District D)
     {
-        if (D.tint < 0) return leafMats[D.k];
-        Material m; if (tinted.TryGetValue(D.n, out m)) return m;
+        var L = Rules.LookOf(D.rl); if (D.tint < 0 && L == null) return leafMats[D.k];
+        string key = D.bn + (L == null ? "" : "|" + L.n); Material m; if (tinted.TryGetValue(key, out m)) return m;
+        int tint = D.tint < 0 ? 0xffffff : D.tint; if (L != null) { Color32 c = Color.Lerp(Painter.Hex(tint), Painter.Hex(L.leaf), .75f); tint = c.r << 16 | c.g << 8 | c.b; }
         var leafTex = new[] { Tex.needle, Tex.oakLeaf, Tex.birchLeaf };
-        m = SeaLeaf(LeafMat(leafTex[D.k], D.tint), D.k); SeasonColor(m); tinted[D.n] = m; return m;
+        m = SeaLeaf(LeafMat(leafTex[D.k], tint), D.k); SeasonColor(m); tinted[key] = m; return m;
     }
     public float hs() { return 1 + .35f * Game.S.rebirths; }
 
@@ -364,7 +365,7 @@ public partial class World
         veinGeo = Geo.Merge(parts);
         for (int v = 0; v < rockVar.Length; v++) veinVar[v] = VeinsOn(rockVar[v], nugget);
         hotVein = M.Std(0xff3a28, emissive: 0x801000, rough: .2f, metal: .6f);
-        for (int i = 0; i < DIST.Length; i++) { var D = DIST[i]; if (D.rock) foreach (var p in Spots(D, 14)) MakeRock(p.x, p.y, i); }
+        for (int i = 0; i < DIST.Length; i++) { var D = DIST[i]; if (D.rock) { LoopRock(i); foreach (var p in Spots(D, 14)) MakeRock(p.x, p.y, i); } }
         chunk = Geo.Dodecahedron(.2f);
         logGeo = Geo.Cylinder(.17f, .19f, 1.1f, 14).RotateZ(Mathf.PI / 2);
     }
@@ -422,7 +423,7 @@ public partial class World
         // random shape and size per rock: scale the shape group so the veins follow
         float sz = rnd(.7f, 1.5f), sy = sz * rnd(.65f, 1.3f);
         var sh = Sc.Group(0, 0, 0, t.body); sh.Sc3(sz * rnd(.85f, 1.2f), sy, sz * rnd(.85f, 1.2f));
-        int rv = UnityEngine.Random.Range(0, rockVar.Length); var b = Sc.Mesh(rockVar[rv], RockSkin(d, rv), sh); b.At(0, .5f, 0).Sc3(1.1f, .85f, 1);
+        int rv = UnityEngine.Random.Range(0, rockVar.Length); var b = Sc.Mesh(rockVar[rv], RockSkin(d, rv), sh); t.variant = rv; t.skin = b.GetComponent<MeshRenderer>(); b.At(0, .5f, 0).Sc3(1.1f, .85f, 1);
         if (k > 0) Sc.Mesh(veinVar[rv], D.vein >= 0 ? HotVein(D.vein) : veinMats[k], sh);
         Contact(t.g, 3.4f * sz);
         t.rubble = Sc.Group(0, 0, 0, t.g);
@@ -731,9 +732,9 @@ public partial class World
         var S = Game.S; string rl = Game.realm == "mine" || Game.realm == "herb" ? Game.realm : "wood";
         foreach (var g in gates)
         {
-            if (g.D.rl != rl) continue;
+            if (g.D.rl != rl || (Game.loopShut >= 0 && g.D.ri >= Mathf.Max(1, Game.loopShut))) continue; // the reset sweep has not shut this one yet
             int ri = g.D.ri; bool done = S.level > ri, now = S.level == ri, locked = !Game.Open(g.i);
-            g.title.text = (ri + 1) + ". " + g.D.n;
+            g.title.text = g.D.num + ". " + g.D.n;
             g.sub.color = Painter.Hex(done ? "#8ee86a" : now ? "#ffd23f" : "#ff8a70");
             g.sub.text = done ? "CLEARED" : now ? (S.prog >= g.D.goal ? (Game.bs != null ? "BOSS FIGHT" : "PRESS T") : S.prog + " / " + g.D.goal + (g.D.herb ? " herbs" : g.D.rock ? " rocks" : " trees")) : "LOCKED";
             g.frontF.sharedMesh = (locked ? (g.D.herb ? closedH : closedGeo) : (g.D.herb ? openH : openGeo)).Mesh();
@@ -780,12 +781,12 @@ public partial class World
         var S_ = SEAS[seaIdx]; float k = Mathf.Min(1, dt * .8f); bool mine = Game.realm == "mine";
         curHor = Vector3.Lerp(curHor, S_.hor, k); curZen = Vector3.Lerp(curZen, S_.zen, k); curCov += (S_.cov - curCov) * k;
         skyMat.SetVector("_H", curHor); skyMat.SetVector("_Z", curZen); skyMat.SetFloat("_Cov", curCov);
-        var E = ENV[Game.realm]; var f = C(E.fog); if (!mine) f = Color.Lerp(f, C(S_.fog), .7f);
+        var E = ENV[Game.realm]; var f = C(E.fog); if (!mine) f = Color.Lerp(f, C(S_.fog), .7f); f = LoopFog(f, Game.realm);
         var fl = Color.Lerp(RenderSettings.fogColor.linear, f.linear, k); RenderSettings.fogColor = fl.gamma;
         float dens = E.dens * (mine ? 1 : S_.dens); RenderSettings.fogDensity += (dens - RenderSettings.fogDensity) * k;
         sun.intensity += ((mine ? E.sun : S_.sun) - sun.intensity) * k;
         floorMat.SetTexture("_MainTex", mine ? Tex.ground : Tex.seaGround[seaIdx]);
-        floorMat.SetColor("_Color", C(E.floor));
+        { var L = Rules.LookOf(Game.realm); floorMat.SetColor("_Color", L == null ? C(E.floor) : Color.Lerp(C(E.floor), C(L.fog), .45f)); }
         weather.Tick(dt, !mine, me);
     }
 }

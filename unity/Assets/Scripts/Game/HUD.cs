@@ -113,7 +113,7 @@ public class HUD : MonoBehaviour
         if (Event.current.type == EventType.Repaint && flashT < .35f) { if (flashTex == null) flashTex = MakeFlash(); GUI.DrawTexture(new Rect(0, 0, W, H), flashTex, ScaleMode.StretchToFill, true, 0, new Color(1, 1, 1, flashA * (1 - flashT / .35f)), 0, 0); }
         if (Event.current.type == EventType.Repaint && hurtT < .56f) { if (hurtTex == null) hurtTex = MakeHurt(); GUI.DrawTexture(new Rect(0, 0, W, H), hurtTex, ScaleMode.StretchToFill, true, 0, new Color(1, 1, 1, .95f * (1 - hurtT / .56f)), 0, 0); }
         if (Game.ezActive) { Game.EzHud(); Floaters(); return; }
-        if (Game.cine != null) { CineBars(); Floaters(); return; }
+        if (Game.cine != null) { if (Game.cine.loop) LoopBars(); else CineBars(); Floaters(); return; }
         if (Game.fishing != null) { g.DrawFishing(); Floaters(); return; }
         Names(); Bars(); Floaters(); BossBar(); PlayerHp(); PotionAnim();
         Wallet(S); Goal(S); Realms(S); if (Game.realm == "hunt") Hunt.Overlay(); Buffs(S); Map(S);
@@ -126,6 +126,7 @@ public class HUD : MonoBehaviour
             float tw = TextW(prompt, 20, true); if (Click(new Rect(W / 2 - tw / 2, r.y, tw, r.height)) && !g.BenchPrompt) g.Interact(); // benches need the E key
         }
         if (bossPrompt != null && !Menu.Open) { Text(new Rect(40, H - 196 + 2, W - 80, 28), bossPrompt, 24, new Color(0, 0, 0, .9f), true, TextAnchor.MiddleCenter); Text(new Rect(40, H - 196, W - 80, 28), bossPrompt, 24, gold, true, TextAnchor.MiddleCenter); }
+        if (Game.LoopReady && bossPrompt == null) EndlessButton();
         if (toastA > 0 && toast != null) Text(new Rect(40, H - 100 - 26, W - 80, 26), toast, 18, A(Color.white, toastA), true, TextAnchor.MiddleCenter, false, false, true);
         Text(new Rect(12, H - 74 - 20, W - 24, 20), PackInfo(S), 14, Color.white, true, TextAnchor.MiddleCenter, false, false, true);
         Corner(S); Hotbar(); ToolButtons(); AchBanner();
@@ -158,10 +159,31 @@ public class HUD : MonoBehaviour
         Box(new Rect(0, 0, W, H * .12f), Color.black); Box(new Rect(0, H * .88f, W, H * .12f + 1), Color.black);
         float a = c.ttlT < 0 ? 0 : Mathf.Min(1, c.ttlT / .6f); if (a <= 0) return;
         float sz = Mathf.Clamp(W * .06f, 26, 46), y = H * .84f - sz * 1.3f;
-        string over = c.fish ? Game.I.CatchRank : "District " + (B.D.ri + 1) + " guardian · " + B.D.n, name = c.fish ? Game.I.CatchTitle : B.name;
+        string over = c.fish ? Game.I.CatchRank : "District " + B.D.num + " guardian · " + B.D.n, name = c.fish ? Game.I.CatchTitle : B.name;
         Text(new Rect(0, y - 20, W, 16), Spaced(over), 12, A(c.fish ? Game.I.CatchColor : Hex("#ff9a7a"), a), true, TextAnchor.MiddleCenter);
         Text(new Rect(0, y + 2, W, sz * 1.3f), name, sz, new Color(0, 0, 0, .8f * a), true, TextAnchor.MiddleCenter, false, true);
         Text(new Rect(0, y, W, sz * 1.3f), name, sz, A(Hex("#fff3dc"), a), true, TextAnchor.MiddleCenter, false, true);
+    }
+    // every guardian of the realm is beaten: a pulsing button under the crosshair area, worked by the L key (or a click when the mouse is free)
+    static void EndlessButton()
+    {
+        bool test = Settings.free; string t = test ? "Test: press L to preview the next loop" : "Press L to make it ENDLESS"; float sz = test ? 14 : 24, pulse = test ? 0 : .5f + .5f * Mathf.Sin(Time.unscaledTime * 3.5f);
+        float w = TextW(t, sz, true) + 56, h = test ? 30 : 48; var r = new Rect(W / 2 - w / 2, H - (test ? 190 : 214), w, h);
+        if (!test) Box(new Rect(r.x - 6, r.y - 6, r.width + 12, r.height + 12), A(gold, .12f + .16f * pulse), 30);
+        Box(r, Hex("#15100bee"), h / 2); Border(r, A(gold, .55f + .45f * pulse), 2, h / 2); Text(r, t, sz, gold, true, TextAnchor.MiddleCenter);
+        if (!test) Text(new Rect(0, r.y - 30, W, 20), "Every guardian here is beaten. The districts start over, tougher and richer", 14, Color.white, true, TextAnchor.MiddleCenter, false, false, true);
+        if (Click(r)) Game.I.StartLoop();
+    }
+    static void LoopBars()
+    {
+        Box(new Rect(0, 0, W, H * .1f), Color.black); Box(new Rect(0, H * .9f, W, H * .1f + 1), Color.black);
+        float a = Mathf.Clamp01(Game.loopTitle / .5f); if (a <= 0) return;
+        string rl = Game.realm; int l = Rules.Loop(rl); float sz = Mathf.Clamp(W * .07f, 30, 60), y = H * .3f, pop = 1 + .4f * (1 - a) * (1 - a); var L = Rules.LookOf(rl); if (L == null) return;
+        Text(new Rect(0, y - 26, W, 20), Spaced("Endless · from district " + (l * Data.Count(rl) + 1)), 14, A(gold, a), true, TextAnchor.MiddleCenter);
+        string t = "LOOP " + (l + 1) + " · " + Rules.LoopName(rl).ToUpperInvariant();
+        Text(new Rect(0, y + 3, W, sz * 1.4f), t, sz * pop, new Color(0, 0, 0, .8f * a), true, TextAnchor.MiddleCenter, false, true);
+        Text(new Rect(0, y, W, sz * 1.4f), t, sz * pop, A(Color.Lerp(Painter.Hex(L.leaf), Color.white, .35f), a), true, TextAnchor.MiddleCenter, false, true);
+        Text(new Rect(0, y + sz * 1.5f, W, 24), "New twist: " + Rules.TwistText(l), 18, A(Color.white, a), true, TextAnchor.MiddleCenter, false, false, true);
     }
     static string Spaced(string t) { var sb = new System.Text.StringBuilder(); foreach (var ch in t.ToUpperInvariant()) { sb.Append(ch); sb.Append('\u2009'); } return sb.ToString(); }
     static void BossBar()
@@ -276,9 +298,9 @@ public class HUD : MonoBehaviour
         else
         {
             var D = DIST[Game.Off() + Mathf.Min(S.level, NR - 1)];
-            if (S.level > NR - 1) { b = nm + " fully cleared"; sm = "Rebirth to push further"; }
-            else if (S.prog >= D.goal) { ic = "sword"; b = nm + " " + (S.level + 1) + " · " + D.n; sm = "Defeat the guardian to open the next district"; }
-            else { b = nm + " " + (S.level + 1) + "/" + NR + " · " + D.n; sm = (D.rock ? "Break rocks " : D.herb ? "Cut herbs " : "Fell trees ") + S.prog + " / " + D.goal + " · reward " + D.reward; prog = S.prog / (float)D.goal; }
+            if (S.level > NR - 1) { ic = "trophy"; b = nm + " fully cleared"; sm = "Press L to make it ENDLESS, or rebirth"; }
+            else if (S.prog >= D.goal) { ic = "sword"; b = nm + " " + D.num + " · " + D.n; sm = "Defeat the guardian to open the next district"; }
+            else { b = nm + " " + D.num + (Rules.Loop(Game.realm) > 0 ? "" : "/" + NR) + " · " + D.n; sm = (D.rock ? "Break rocks " : D.herb ? "Cut herbs " : "Fell trees ") + S.prog + " / " + D.goal + " · reward " + N(D.reward) + (Rules.Best(Game.realm) > Data.Count(Game.realm) ? " · record " + Rules.Best(Game.realm) : ""); prog = S.prog / (float)D.goal; }
         }
         float iw = ic != null ? 20 : 0, hb = TextH(b, 14, w - 20 - iw, true), hs = TextH(sm, 11, w - 20, true), h = 6 + hb + hs + (prog >= 0 ? 12 : 0) + 6;
         var r = new Rect(x, y, w, h); goalBot = r.yMax; Panel(r, Hex("#15100bd9"), Hex("#ffe2a855"), 8);
@@ -296,7 +318,7 @@ public class HUD : MonoBehaviour
         {
             if (r == "herb" && S.herbOpen == 0) continue;
             if (r == "hunt" && S.cls != "skinner" && Hunt.Get("seen") == 0 && !Settings.free) continue;
-            string sub = r == "hunt" ? (Hunt.All() ? "Cleared" : "Tier " + (Hunt.Cur() + 1)) : r == "base" ? "Home" : S.lv[r] >= Data.Count(r) ? "Cleared" : "Level " + (S.lv[r] + 1);
+            string sub = r == "hunt" ? (Hunt.All() ? "Cleared" : "Tier " + (Hunt.Cur() + 1)) : r == "base" ? "Home" : S.lv[r] >= Data.Count(r) ? "Cleared" : "Level " + (Rules.Depth(r) + 1);
             float tw = TextW(nm, 12) + 16, w = Mathf.Max(tw, TextW(sub, 10)) + 18, h = 36; var rr = new Rect(x, y, w, h); bool on = r == Game.realm;
             if (on) Box(new Rect(rr.x - 3, rr.y - 3, rr.width + 6, rr.height + 6), Hex("#ffc43b22"), 11);
             Box(rr, on ? Hex("#3a2a10e6") : Hex("#14100bd9"), 8); Border(rr, on ? Hex("#ffd66b") : Hex("#ffffff30"), 1, 8);
@@ -335,7 +357,7 @@ public class HUD : MonoBehaviour
         int n = S.Bag(); bool full = n >= S.Cap(); var l = new List<string>();
         foreach (var kv in S.inv) if (kv.Value > 0) l.Add(ITEMS[kv.Key].n + " " + kv.Value);
         string next = ""; ShopItem best = null; long bc = 0;
-        foreach (var s in SHOP) { if (s.max > 0 && S.up[s.k] >= s.max) continue; long c = Rules.Price(s); if (best == null || c < bc) { best = s; bc = c; } }
+        foreach (var s in SHOP) { if (S.up[s.k] >= Rules.Limit(s)) continue; long c = Rules.Price(s); if (best == null || c < bc) { best = s; bc = c; } }
         if (best != null) next = " · Next: " + best.n + (bc <= S.coins ? " (ready!)" : " in " + N(bc - S.coins));
         return "Backpack " + n + "/" + S.Cap() + (l.Count > 0 ? " · " + string.Join(", ", l) : "") + (full ? " · full, go to the market" : "") + " · " + N(S.coins) + " coins" + next;
     }
@@ -343,7 +365,7 @@ public class HUD : MonoBehaviour
     // ---------- buttons in the right column
     static void Corner(State S)
     {
-        int can = 0; foreach (var s in SHOP) if (!(s.max > 0 && S.up[s.k] >= s.max) && S.coins >= Rules.Price(s)) can++;
+        int can = 0; foreach (var s in SHOP) if (S.up[s.k] < Rules.Limit(s) && S.coins >= Rules.Price(s)) can++;
         Color bg = Hex("#1a140dcc");
         string o = "Upgrades (Tab)" + (can > 0 ? " · " + can + " affordable" : "");
         float w = TextW(o, 13) + 24; if (Btn(new Rect(W - 8 - w, 136, w, 26), o, bg, Color.white, 13, true, 6)) Menu.Toggle(true);

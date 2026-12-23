@@ -20,16 +20,17 @@ public static partial class Rules
         ("Barrel Bo", "has a cart to fix"), ("Captain Reed", "is mending the pier"), ("Mayor Pell", "is planning a feast"), ("Nib the tinker", "will not say what it is for") };
     static Order NewOrder()
     {
-        var pool = new List<(string k, int val)>(); int w = Mathf.Min(S.lv["wood"], NR - 1), m = Mathf.Min(S.lv["mine"], NR - 1), h = Mathf.Min(S.lv["herb"], NH - 1);
-        pool.Add(("wood", 2 + 3 * w)); pool.Add(("wood", 2 + 3 * w)); pool.Add(("stone", 2 + 3 * m));
-        if (m >= 2) pool.Add(("coal", 2 + 3 * m)); if (m >= 4) pool.Add(("iron", 2 + 3 * m)); if (m >= 7) pool.Add(("gem", 5 * (2 + 3 * m)));
-        if (S.herbOpen != 0 && (S.cls == "botanist" || S.lv["herb"] > 0)) for (int i = Mathf.Max(0, h - 2); i <= h; i++) pool.Add((HERBS[i].item, (8 + 6 * i) * ITEMS[HERBS[i].item].v));
+        var pool = new List<(string k, float val)>(); int w = Mathf.Min(S.lv["wood"], NR - 1), m = Mathf.Min(S.lv["mine"], NR - 1), h = Mathf.Min(S.lv["herb"], NH - 1);
+        float wv = DIST[First("wood") + w].val, mv = DIST[First("mine") + m].val; int md = Depth("mine");
+        pool.Add(("wood", wv)); pool.Add(("wood", wv)); pool.Add(("stone", mv));
+        if (md >= 2) pool.Add(("coal", mv)); if (md >= 4) pool.Add(("iron", mv)); if (md >= 7) pool.Add(("gem", 5 * mv));
+        if (S.herbOpen != 0 && (S.cls == "botanist" || Depth("herb") > 0)) for (int i = Mathf.Max(0, h - 2); i <= h; i++) pool.Add((HERBS[i].item, DIST[First("herb") + i].val * ITEMS[HERBS[i].item].v));
         // three different materials on the board where possible
         var free = pool.FindAll(q => !S.ord.Exists(o => o.wait <= 0 && o.k == q.k)); if (free.Count > 0) pool = free;
         var p = pool[UnityEngine.Random.Range(0, pool.Count)]; int lv = p.k == "wood" ? w : IsHerb(p.k) ? h : m;
         int n = Mathf.RoundToInt((12 + 4 * lv) * UnityEngine.Random.Range(.7f, 1.4f)); if (p.k == "gem") n = Mathf.Max(2, n / 8);
         int who = UnityEngine.Random.Range(0, FOLK.Length); for (int i = 0; i < FOLK.Length && S.ord.Exists(o => o.wait <= 0 && o.who == who); i++) who = (who + 1) % FOLK.Length;
-        return new Order { k = p.k, n = n, who = who, pay = Math.Max(5, (long)Math.Round(n * (double)p.val * 2 * Boost())) };
+        return new Order { k = p.k, n = n, who = who, pay = Math.Max(5, Sat(Math.Round(n * (double)p.val * 2 * Boost()))) };
     }
     public static void OrderTick(float dt)
     {
