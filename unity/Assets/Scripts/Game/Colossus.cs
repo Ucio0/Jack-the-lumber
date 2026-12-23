@@ -32,7 +32,15 @@ public partial class Game
             Kit.Box(colHead, .16f, 1.8f + (i % 3) * .7f, .1f, glow, Mathf.Sin(a) * 4.0f, y, Mathf.Cos(a) * 3.7f).RotY(a);
         }
         foreach (int sd in new[] { -1, 1 }) Sc.Ball(.8f, red, sd * 4.4f, -.3f, -.2f, colHead, .6f, 1.3f, .9f);   // ears
-        Label.Make("Colossus", colHead, new Vector3(0, 8.5f, 0), 1.5f);
+        // the body behind the wall: neck, wide shoulders, chest with glowing streaks and two arms hanging down (he is hidden below the wall)
+        Kit.Box(colHead, 5, 6, 5, red, 0, -6.5f, -2.2f);                                                    // neck
+        Kit.Box(colHead, 22, 7, 9, red, 0, -11, -4.5f); Kit.Box(colHead, 17, 34, 8.5f, red, 0, -28, -5);   // shoulders and chest
+        foreach (int sd in new[] { -1, 1 })
+        {
+            Sc.Ball(4.6f, red, sd * 11.5f, -11, -4.5f, colHead);                                                 // shoulder joints
+            Kit.Box(colHead, 4.6f, 30, 5, red, sd * 12.5f, -27, -4.5f);                                         // upper arms
+            for (int i = 0; i < 5; i++) Kit.Box(colHead, .2f, 7 + (i % 2) * 3, .12f, glow, sd * (5 + i * 2.4f), -20 - (i % 3) * 2.5f, .1f);   // streaks on the chest
+        }
 
         // his hand, gripping the top of the wall: local +z points over the wall towards the base, fingers curl down over the edge
         colHand = Sc.Group(0, 0, 0, eRoot); colHand.Vis(false); colFing = Sc.Group(0, 0, 0, colHand);
@@ -88,7 +96,9 @@ public partial class Game
     void ColossusTick(float dt)
     {
         if (colHead == null) return;
-        bool done = State.Get(S.dx, "colossus") > 0, on = !done || (ez != null && ez.kind == 8);
+        bool done = State.Get(S.dx, "colossus") > 0, cut = ez != null && ez.kind == 8;
+        // a hidden interaction: he only shows once you are near the edge of the base
+        bool near = realm == "base" && hypot(me.x - COLP.x, me.z - COLP.z) < 45f, on = cut || (!done && near);
         colHead.Vis(on); if (!on) { colHand.Vis(false); levG.Vis(false); levHook.Vis(false); levRope.enabled = false; return; }
         if (ez != null && ez.kind == 8) return;
         // peeking over the wall: breathing slowly, puffing steam
@@ -118,7 +128,7 @@ public partial class Game
 
         // the hand: reaches up out of sight, slams onto the wall top at the same time as the head settles, grips tight (trembles when he is hit), lets go to run
         float gl = 12 * (1 - Ph(t, .4f, LOW)) + Ph(t, RUN, RUN + 1.5f) * 16, gg = Ph(t, LOW - .8f, LOW + .5f) * (1 - Ph(t, RUN - .2f, RUN + .5f));
-        colHand.Vis(t > .4f && t < RUN + 3.5f); ColHand(gl + Mathf.Sin(t * 40) * recoil * .25f, 9f + along * .6f * Ph(t, RUN, RUN + 1f), gg + Mathf.Sin(t * 30) * recoil * .06f);
+        colHand.Vis(t > .4f && t < RUN);   // the hand just vanishes when he runs ColHand(gl + Mathf.Sin(t * 40) * recoil * .25f, 9f + along * .6f * Ph(t, RUN, RUN + 1f), gg + Mathf.Sin(t * 30) * recoil * .06f);
         // the camera stays down in the base, looking up at him
         Vector3 rest = COLP + COLI * 2.5f + V(0, 25.5f, 0), B = V(COLP.x * .5f, 11, COLP.z * .5f) + COLT * 6;
         Vector3 dirH = (rest - B); dirH.y = 0; dirH.Normalize(); Vector3 right = Vector3.Cross(Vector3.up, dirH);
@@ -156,7 +166,7 @@ public partial class Game
         if (!z.f2 && t > FLY) { z.f2 = true; Sfx("hookThrow"); }
         if (!z.f3 && t > HIT) { z.f3 = true; Sfx("crash"); Sfx("power", .6f); me.shake = .8f; HUD.Flash(.35f); fx.Flare(hf.x, hf.y, hf.z, 0xfff0c8, 7, .4f); fx.Dust(hf.x, hf.y, hf.z, 14, 0xe08060, 2, 3); }
 
-        ezSub = t < HIT + .1f ? "" : t < 7.5f ? "Colossus: Is that Levi??" : t < 10 ? "Colossus: NOT AGAIN" : "";
+        ezSub = t < HIT + .1f ? "" : t < 7.5f ? "Colossus: Is that Levi??" : t < 10 ? "Colossus: NOT AGAIN" : t < 13 ? "Levi: Give up on your dream and die" : "";
         if (t >= z.dur)
         {
             ez = null; ezSub = null; colHand.Vis(false); levG.Vis(false); levHook.Vis(false); levRope.enabled = false; S.dx["colossus"] = 1; S.dx["colossusSeen"] = 1; Sfx("power");
